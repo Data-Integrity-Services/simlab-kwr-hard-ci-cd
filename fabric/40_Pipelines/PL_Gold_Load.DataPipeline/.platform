@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "PL_Gold_Load",
+    "description": ""
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff"
+  }
+}

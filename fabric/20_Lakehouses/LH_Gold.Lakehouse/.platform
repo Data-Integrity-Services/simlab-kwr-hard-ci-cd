@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "LH_Gold",
+    "description": "Gold star schema (IMP-14..16)"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "38b57e92-f8c3-bf7f-42be-4e5ec3c431ec"
+  }
+}

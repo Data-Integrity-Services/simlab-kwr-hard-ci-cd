@@ -1,0 +1,173 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT target_table, object_type, build_level, business_key, source_tables, grain, builder_sql, load_enabled FROM config.gold_control WHERE load_enabled = 1 ORDER BY CASE WHEN object_type = 'DIM' THEN 0 ELSE 1 END, build_level, target_table",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Gold_Control",
+        "dependsOn": []
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT portfolio_id, portfolio_name, database_id, enabled FROM config.portfolio WHERE enabled = 1",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Portfolios",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "gold_control_json": {
+              "value": {
+                "value": "@string(activity('Lookup_Gold_Control').output.value)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolio_config_json": {
+              "value": {
+                "value": "@string(activity('Lookup_Portfolios').output.value)",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "NB_Silver_Gold",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Gold_Control",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Lookup_Portfolios",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "run_id": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "portfolios": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "from_month": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "to_month": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    }
+  }
+}

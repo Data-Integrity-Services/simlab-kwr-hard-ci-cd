@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Silver_Gold",
+    "description": "Builds Gold dimensions and facts in LH_Gold from LH_Silver using config.gold_control"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422"
+  }
+}
