@@ -35,7 +35,7 @@ portfolios = "[]"       # JSON of the Lookup_Due rows: [{"portfolio_id", "load_m
 run_id = ""             # @pipeline().RunId
 from_override = ""      # pipeline FromDate / ToDate: both set = backfill of that range
 to_override = ""
-bronze_keep_days = "30" # Bronze rows older than this are deleted (refused below 7)
+bronze_keep_days = "30" # Bronze rows older than this are deleted (refused below 7) 
 
 
 # METADATA ********************
