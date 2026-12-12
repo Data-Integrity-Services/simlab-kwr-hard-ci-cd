@@ -1,0 +1,77 @@
+{
+  "formatVersion": "202502",
+  "computeEngineSettings": {
+    "allowModernEvaluationEngine": true
+  },
+  "name": "DF_YDC_Bronze",
+  "queryGroups": [],
+  "documentLocale": "en-US",
+  "gatewayObjectId": "31d84408-e834-4222-951d-22d67de0f53a",
+  "queriesMetadata": {
+    "Creds": {
+      "queryId": "7c024d90-77d7-416c-ac1c-936b1e91271a",
+      "queryName": "Creds",
+      "loadEnabled": false
+    },
+    "DatabaseId": {
+      "queryId": "058a4ea3-8de5-4298-84c5-5b205d218e12",
+      "queryName": "DatabaseId",
+      "loadEnabled": false
+    },
+    "Entities": {
+      "queryId": "6b23bd67-28a6-421f-882d-596ea0cf3653",
+      "queryName": "Entities",
+      "loadEnabled": false
+    },
+    "FromDate": {
+      "queryId": "7e7cbdde-c3f2-41f9-855e-c3a496cb628b",
+      "queryName": "FromDate",
+      "loadEnabled": false
+    },
+    "PortfolioId": {
+      "queryId": "f3474126-a04b-407f-899a-b2a464b4d5c8",
+      "queryName": "PortfolioId",
+      "loadEnabled": false
+    },
+    "RunId": {
+      "queryId": "63a87a53-9df2-4d04-8ae5-aa4de749b99a",
+      "queryName": "RunId",
+      "loadEnabled": false
+    },
+    "ToDate": {
+      "queryId": "17a2d851-2b0f-46d5-81a5-2260780ef694",
+      "queryName": "ToDate",
+      "loadEnabled": false
+    },
+    "Version": {
+      "queryId": "2828528e-a1cf-4f11-a708-b5dc5e7797cc",
+      "queryName": "Version",
+      "loadEnabled": false
+    },
+    "bronze_raw": {
+      "queryId": "fe4ad6e4-e848-4fcb-9f08-0d2591c84b66",
+      "queryName": "bronze_raw",
+      "loadEnabled": false
+    },
+    "bronze_raw_DataDestination": {
+      "queryId": "e4d3d9f4-8c0c-4e07-b007-16ea53b0b022",
+      "queryName": "bronze_raw_DataDestination",
+      "isHidden": true,
+      "loadEnabled": false
+    }
+  },
+  "connections": [
+    {
+      "path": "https://kw-ydc.lab.internal:8443/",
+      "kind": "Web",
+      "connectionId": "{\"ClusterId\":\"31d84408-e834-4222-951d-22d67de0f53a\",\"DatasourceId\":\"bab71578-8304-438a-8ccc-b98f530d868e\"}"
+    },
+    {
+      "path": "Lakehouse",
+      "kind": "Lakehouse",
+      "connectionId": "{\"ClusterId\":\"7bd39345-adc9-415f-81d5-65fa4f268bbe\",\"DatasourceId\":\"d843f0ba-6525-43a5-9b20-fa870e4331bf\"}"
+    }
+  ],
+  "allowNativeQueries": false,
+  "parametric": true
+}

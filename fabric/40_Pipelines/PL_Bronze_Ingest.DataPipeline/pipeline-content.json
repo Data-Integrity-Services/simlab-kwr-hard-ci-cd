@@ -1,0 +1,328 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT * FROM config.v_portfolio_due",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Due",
+        "dependsOn": []
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT STRING_AGG(entity, ',') AS entities\nFROM config.source_control\nWHERE enabled = 1",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Entities",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Due",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": false,
+          "batchCount": 3,
+          "items": {
+            "value": "@activity('Lookup_Due').output.value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "WebActivity",
+              "typeProperties": {
+                "method": "GET",
+                "relativeUrl": {
+                  "value": "@concat('secrets/', item().secret_name, '?api-version=7.4')",
+                  "type": "Expression"
+                },
+                "headers": {}
+              },
+              "externalReferences": {
+                "connection": "feb89ff6-fa27-4451-8fd9-3251fd53d40c"
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": true,
+                "secureOutput": true
+              },
+              "name": "KV_Creds",
+              "dependsOn": []
+            },
+            {
+              "type": "RefreshDataflow",
+              "typeProperties": {
+                "dataflowId": "64faf616-8b29-9efe-4c28-66f878013a58",
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "notifyOption": "NoNotification",
+                "dataflowType": "DataflowFabric",
+                "parameters": {
+                  "Version": {
+                    "value": "25.09",
+                    "type": "String"
+                  },
+                  "PortfolioId": {
+                    "value": {
+                      "value": "@item().portfolio_id",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "DatabaseId": {
+                    "value": {
+                      "value": "@string(item().database_id)",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "Entities": {
+                    "value": {
+                      "value": "@activity('Lookup_Entities').output.firstRow.entities",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "FromDate": {
+                    "value": {
+                      "value": "@formatDateTime(item().from_date, 'yyyy-MM-dd')",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "ToDate": {
+                    "value": {
+                      "value": "@formatDateTime(item().to_date, 'yyyy-MM-dd')",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "RunId": {
+                    "value": {
+                      "value": "@pipeline().RunId",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "Creds": {
+                    "value": {
+                      "value": "@activity('KV_Creds').output.value",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  }
+                },
+                "executeMashupQueriesOnly": true
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": true,
+                "secureOutput": true
+              },
+              "name": "Run_dataflow",
+              "dependsOn": [
+                {
+                  "activity": "KV_Creds",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "AppendVariable",
+              "typeProperties": {
+                "variableName": "run_results",
+                "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Succeeded\"}'))"
+              },
+              "name": "Add_success",
+              "dependsOn": [
+                {
+                  "activity": "Run_dataflow",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "AppendVariable",
+              "typeProperties": {
+                "variableName": "run_results",
+                "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Failed\"}'))"
+              },
+              "name": "Add_failure",
+              "dependsOn": [
+                {
+                  "activity": "Run_dataflow",
+                  "dependencyConditions": [
+                    "Failed",
+                    "Skipped"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "For_each_portfolio",
+        "description": "Loads each portfolio into Bronze",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Entities",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[config].[usp_finish_all]",
+          "storedProcedureParameters": {
+            "results": {
+              "value": "@string(variables('run_results'))",
+              "type": "String"
+            },
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SP_Finish_all",
+        "dependsOn": [
+          {
+            "activity": "For_each_portfolio",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@contains(string(variables('run_results')), 'Failed')",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "Fail",
+              "typeProperties": {
+                "message": "One or more portfolios failed. See log.etl_log for which.",
+                "errorCode": "500"
+              },
+              "name": "Fail1",
+              "description": "",
+              "dependsOn": []
+            }
+          ],
+          "ifFalseActivities": []
+        },
+        "name": "Check_failures",
+        "dependsOn": [
+          {
+            "activity": "SP_Finish_all",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "run_results": {
+        "type": "Array"
+      }
+    }
+  }
+}

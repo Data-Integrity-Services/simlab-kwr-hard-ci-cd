@@ -1,0 +1,256 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT STRING_AGG(entity, ',') AS entities,\n       '[' + STRING_AGG(CONCAT('{\"entity\":\"', entity, '\",\"load_type\":\"', load_type, '\",\"key_columns\":\"', key_columns, '\"}'), ',') + ']' AS detail\nFROM config.source_control\nWHERE enabled = 1",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": true
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Entities",
+        "dependsOn": []
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "SELECT l.portfolio_id, p.database_id, l.load_mode, l.from_date, l.to_date, l.run_id\nFROM log.etl_log l JOIN config.portfolio p ON p.portfolio_id = l.portfolio_id\nWHERE l.status = 'Succeeded' AND l.run_id = COALESCE(NULLIF('@{pipeline().parameters.bronze_run_id}', ''),\n      (SELECT TOP 1 run_id FROM log.etl_log WHERE status = 'Succeeded' AND portfolio_id <> 'T' ORDER BY log_ts DESC))",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Run",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "0ff63f52-f657-ab16-41e2-1ade776b37a3",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "entities": {
+              "value": "@activity('Lookup_Entities').output.firstRow.detail",
+              "type": "string"
+            },
+            "portfolios": {
+              "value": "@string(activity('Lookup_Run').output.value)",
+              "type": "string"
+            },
+            "run_id": {
+              "value": "@activity('Lookup_Run').output.value[0].run_id",
+              "type": "string"
+            },
+            "bronze_keep_days": {
+              "value": "30",
+              "type": "string"
+            },
+            "mode": {
+              "value": "check",
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Check",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Entities",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Lookup_Run",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "0ff63f52-f657-ab16-41e2-1ade776b37a3",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "entities": {
+              "value": "@activity('Lookup_Entities').output.firstRow.detail",
+              "type": "string"
+            },
+            "portfolios": {
+              "value": "@string(activity('Lookup_Run').output.value)",
+              "type": "string"
+            },
+            "run_id": {
+              "value": "@activity('Lookup_Run').output.value[0].run_id",
+              "type": "string"
+            },
+            "bronze_keep_days": {
+              "value": "365",
+              "type": "string"
+            },
+            "mode": {
+              "value": "finish",
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Finish",
+        "dependsOn": [
+          {
+            "activity": "ForEach1",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "batchCount": 8,
+          "items": {
+            "value": "@json(activity('Lookup_Entities').output.firstRow.detail)",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "TridentNotebook",
+              "typeProperties": {
+                "notebookId": "0ff63f52-f657-ab16-41e2-1ade776b37a3",
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "parameters": {
+                  "mode": {
+                    "value": "entity",
+                    "type": "string"
+                  },
+                  "entity": {
+                    "value": "@string(item())",
+                    "type": "string"
+                  },
+                  "portfolios": {
+                    "value": "@string(json(activity('Check').output.result.exitValue).ok)",
+                    "type": "string"
+                  },
+                  "run_id": {
+                    "value": "@activity('Lookup_Run').output.value[0].run_id",
+                    "type": "string"
+                  },
+                  "timing_tag": {
+                    "value": "@pipeline().parameters.timing_tag",
+                    "type": "string"
+                  },
+                  "force_fail": {
+                    "value": "@pipeline().parameters.force_fail",
+                    "type": "string"
+                  }
+                }
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Load_Entity",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "ForEach1",
+        "dependsOn": [
+          {
+            "activity": "Check",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "bronze_run_id": {
+        "type": "string",
+        "defaultValue": "3fc2b514-e8ac-4273-810d-129188ea45e4"
+      },
+      "timing_tag": {
+        "type": "string"
+      },
+      "force_fail": {
+        "type": "string"
+      }
+    }
+  }
+}
