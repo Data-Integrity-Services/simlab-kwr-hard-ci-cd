@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Gold_Seed_Common",
+    "description": "Helper for the Gold seed notebooks: upserts config.gold_control"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "dd392f21-1ed3-a776-4057-9b516badd77b"
+  }
+}
