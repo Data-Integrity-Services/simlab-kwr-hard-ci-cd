@@ -1,0 +1,97 @@
+table DimMonth
+	lineageTag: 18d8a932-efd2-4522-b872-52459966f89a
+	sourceLineageTag: [dbo].[dimmonth]
+
+	column MonthKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 22269166-ccf1-47ec-a567-093175bc99ac
+		sourceLineageTag: MonthKey
+		summarizeBy: none
+		sourceColumn: MonthKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 99c3d639-d5b6-4a52-bc2c-106149a354d5
+		sourceLineageTag: MonthDate
+		summarizeBy: none
+		sourceColumn: MonthDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearNum
+		dataType: int64
+		formatString: 0
+		lineageTag: 944fd25f-40b2-4bfe-87ef-20a9e43a5715
+		sourceLineageTag: YearNum
+		summarizeBy: sum
+		sourceColumn: YearNum
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthNum
+		dataType: int64
+		formatString: 0
+		lineageTag: e2689806-4147-46e1-a61e-cbfd483d5a65
+		sourceLineageTag: MonthNum
+		summarizeBy: sum
+		sourceColumn: MonthNum
+
+		annotation SummarizationSetBy = Automatic
+
+	column QuarterNum
+		dataType: int64
+		formatString: 0
+		lineageTag: d253d8aa-eb9a-4129-92bf-ff3a243c6e93
+		sourceLineageTag: QuarterNum
+		summarizeBy: sum
+		sourceColumn: QuarterNum
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonth
+		dataType: string
+		lineageTag: 6e4625f7-770d-4ca0-9076-9baf581bfcd2
+		sourceLineageTag: YearMonth
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthLabel
+		dataType: string
+		lineageTag: 5c613ae3-2a3f-4b63-ae22-9eb24790c420
+		sourceLineageTag: MonthLabel
+		summarizeBy: none
+		sourceColumn: MonthLabel
+		sortByColumn: MonthKey
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column DaysInMonth
+		dataType: int64
+		formatString: 0
+		lineageTag: a3182517-5ae7-4195-8b6d-81c0fee8961d
+		sourceLineageTag: DaysInMonth
+		summarizeBy: sum
+		sourceColumn: DaysInMonth
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimMonth = entity
+		mode: directLake
+		source
+			entityName: dimmonth
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+

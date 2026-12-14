@@ -1,0 +1,74 @@
+table DimBook
+	lineageTag: 04f8adc8-4b5d-440a-9e43-89b8a3b5a4d3
+	sourceLineageTag: [dbo].[dimbook]
+
+	column BookKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4b7ec92a-9133-4c98-bca8-fa3918140c46
+		sourceLineageTag: BookKey
+		summarizeBy: none
+		sourceColumn: BookKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column Book
+		dataType: string
+		lineageTag: d48b580c-3974-42ed-a0e8-bb29badfe6ab
+		sourceLineageTag: Book
+		summarizeBy: none
+		sourceColumn: Book
+
+		annotation SummarizationSetBy = Automatic
+
+	column PortfolioCode
+		dataType: string
+		lineageTag: 11586c07-7f3b-43e7-b045-16ab48e3f88f
+		sourceLineageTag: PortfolioCode
+		summarizeBy: none
+		sourceColumn: PortfolioCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCashBook
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5d142175-1a39-4e6a-8ba2-5db0c529d474
+		sourceLineageTag: IsCashBook
+		summarizeBy: none
+		sourceColumn: IsCashBook
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsReportingActualBook
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 02a15750-97ea-45c2-bdd8-bad36c9cc173
+		sourceLineageTag: IsReportingActualBook
+		summarizeBy: none
+		sourceColumn: IsReportingActualBook
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsReportingBudgetBook
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6b4ee375-7892-4a00-a7a5-3f0de0f8dedc
+		sourceLineageTag: IsReportingBudgetBook
+		summarizeBy: none
+		sourceColumn: IsReportingBudgetBook
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimBook = entity
+		mode: directLake
+		source
+			entityName: dimbook
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+
