@@ -2,239 +2,83 @@
   "properties": {
     "activities": [
       {
-        "type": "Lookup",
+        "type": "TridentNotebook",
         "typeProperties": {
-          "source": {
-            "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT target_table, object_type, build_level, business_key, source_tables, grain, builder_sql, load_enabled FROM config.gold_control WHERE load_enabled = 1 AND object_type = 'DIM' ORDER BY build_level, target_table",
-            "partitionOption": "None",
-            "queryTimeout": "02:00:00"
-          },
-          "datasetSettings": {
-            "type": "DataWarehouseTable",
-            "schema": [],
-            "linkedService": {
-              "name": "WH_Config",
-              "properties": {
-                "type": "DataWarehouse",
-                "typeProperties": {
-                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
-                  "workspaceId": "00000000-0000-0000-0000-000000000000"
-                },
-                "annotations": []
-              }
-            },
-            "annotations": []
-          },
-          "firstRowOnly": false
-        },
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Lookup_Dims",
-        "description": "Reads the enabled dimension rows of config.gold_control",
-        "dependsOn": []
-      },
-      {
-        "type": "Lookup",
-        "typeProperties": {
-          "source": {
-            "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT target_table, object_type, build_level, business_key, source_tables, grain, builder_sql, load_enabled FROM config.gold_control WHERE load_enabled = 1 AND object_type = 'FACT' ORDER BY build_level, target_table",
-            "partitionOption": "None",
-            "queryTimeout": "02:00:00"
-          },
-          "datasetSettings": {
-            "type": "DataWarehouseTable",
-            "schema": [],
-            "linkedService": {
-              "name": "WH_Config",
-              "properties": {
-                "type": "DataWarehouse",
-                "typeProperties": {
-                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
-                  "workspaceId": "00000000-0000-0000-0000-000000000000"
-                },
-                "annotations": []
-              }
-            },
-            "annotations": []
-          },
-          "firstRowOnly": false
-        },
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Lookup_Facts",
-        "description": "Reads the enabled fact rows of config.gold_control",
-        "dependsOn": []
-      },
-      {
-        "type": "ForEach",
-        "typeProperties": {
-          "isSequential": false,
-          "batchCount": 8,
-          "items": {
-            "value": "@activity('Lookup_Dims').output.value",
-            "type": "Expression"
-          },
-          "activities": [
-            {
-              "type": "TridentNotebook",
-              "typeProperties": {
-                "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
-                "workspaceId": "00000000-0000-0000-0000-000000000000",
-                "parameters": {
-                  "control_json": {
-                    "value": {
-                      "value": "@string(item())",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "run_id": {
-                    "value": {
-                      "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "portfolios": {
-                    "value": {
-                      "value": "@pipeline().parameters.portfolios",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "from_month": {
-                    "value": {
-                      "value": "@pipeline().parameters.from_month",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "to_month": {
-                    "value": {
-                      "value": "@pipeline().parameters.to_month",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  }
-                },
-                "sessionTag": "gold"
+          "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
               },
-              "policy": {
-                "timeout": "0.02:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
               },
-              "name": "Build_Dim",
-              "description": "Builds one Gold dimension from its control row and writes its own row to log.gold_run",
-              "dependsOn": []
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
+              "type": "String"
             }
-          ]
-        },
-        "name": "ForEach_Dims",
-        "description": "Builds every dimension, up to 8 at a time",
-        "dependsOn": [
-          {
-            "activity": "Lookup_Dims",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "Lookup_Facts",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
           }
-        ]
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Run_Gold",
+        "description": "Runs NB_Gold_Table: builds every enabled Gold table in one loop and writes one row per table to log.gold_run",
+        "dependsOn": []
       },
       {
-        "type": "ForEach",
+        "type": "TridentNotebook",
         "typeProperties": {
-          "isSequential": false,
-          "batchCount": 4,
-          "items": {
-            "value": "@activity('Lookup_Facts').output.value",
-            "type": "Expression"
-          },
-          "activities": [
-            {
-              "type": "TridentNotebook",
-              "typeProperties": {
-                "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
-                "workspaceId": "00000000-0000-0000-0000-000000000000",
-                "parameters": {
-                  "control_json": {
-                    "value": {
-                      "value": "@string(item())",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "run_id": {
-                    "value": {
-                      "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "portfolios": {
-                    "value": {
-                      "value": "@pipeline().parameters.portfolios",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "from_month": {
-                    "value": {
-                      "value": "@pipeline().parameters.from_month",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  },
-                  "to_month": {
-                    "value": {
-                      "value": "@pipeline().parameters.to_month",
-                      "type": "Expression"
-                    },
-                    "type": "String"
-                  }
-                },
-                "sessionTag": "gold"
+          "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
               },
-              "policy": {
-                "timeout": "0.02:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Build_Fact",
-              "description": "Builds one Gold fact from its control row and writes its own row to log.gold_run",
-              "dependsOn": []
+              "type": "String"
+            },
+            "layer": {
+              "value": "",
+              "type": "String"
             }
-          ]
+          }
         },
-        "name": "ForEach_Facts",
-        "description": "Builds every fact, up to 4 at a time, only when all dimensions succeeded",
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Run_DQ",
+        "description": "Runs NB_DQ_Checks: every active rule of config.dq_rule on Silver and Gold, results in log.dq_result; an error rule that fails stops the run before Finish_Gold",
         "dependsOn": [
           {
-            "activity": "ForEach_Dims",
+            "activity": "Run_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -284,10 +128,10 @@
           "secureOutput": false
         },
         "name": "Finish_Gold",
-        "description": "Writes the refresh time and scope to log.gold_refresh",
+        "description": "Writes the refresh time and scope to log.gold_refresh, only after the build and the data-quality checks succeeded",
         "dependsOn": [
           {
-            "activity": "ForEach_Facts",
+            "activity": "Run_DQ",
             "dependencyConditions": [
               "Succeeded"
             ]

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_DQ_Seed",
+    "description": "Saves the data-quality rules into WH_Config.config.dq_rule (source of truth for the rule SQL)"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "53d77575-8757-8b1e-4ce7-fd964afe315e"
+  }
+}

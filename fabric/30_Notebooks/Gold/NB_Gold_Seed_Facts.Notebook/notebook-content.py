@@ -26,7 +26,23 @@
 # MARKDOWN ********************
 
 # # NB_Gold_Seed_Facts
-# Writes the Gold fact builders into `WH_Config.config.gold_control`. This notebook is the source of truth for the builder SQL. Run all, or the first cell and one table's cell. Add `preview=True` to a call to see 20 rows and save nothing.
+# **What it does:** saves the SQL that builds each Gold fact into the control table `WH_Config.config.gold_control`. `NB_Gold_Table` reads that table and runs the SQL, so this notebook is the source of truth for the SQL (it is kept in Git).
+# 
+# **How to use**
+# 1. Run the first code cell (`%run NB_Gold_Seed_Common`). It loads the helper `seed_gold_table`.
+# 2. Run the cell of one table to save only that table, or run all cells to save every table.
+# 3. To try a builder first, add `preview=True` to the call: it shows 20 rows and saves nothing.
+# 
+# **To add a table:** copy a table's cell, change its name, key, grain and SQL, then run it. No pipeline change is needed.
+# 
+# Every dimension has an extra row with key -1 (Unknown). A fact row with a missing key uses -1.
+
+
+# MARKDOWN ********************
+
+# ## Setup
+# Loads the helper `seed_gold_table` from `NB_Gold_Seed_Common`.
+
 
 # CELL ********************
 
@@ -42,6 +58,12 @@
 # MARKDOWN ********************
 
 # ## FactArrears
+# One row per portfolio, property, tenant, charge code and month: the unpaid balance split by age (0-30, 31-60, 61-90, over 90 days) plus prepays. `TotalBalance` and `PastDueOver30` are sums of those buckets. If a tenant has several leases, one is picked (current first, then past, then the newest start), so rows are never doubled.
+# 
+# **Built from:** `fact_tenantaging`, `dim_lease`, `dim_chargetype`, `dim_property`, `dim_database`
+# 
+# **Key:** portfolio, property, lease, tenant, charge code, month
+
 
 # CELL ********************
 
@@ -114,6 +136,12 @@ LEFT JOIN LH_Silver.dbo.dim_chargetype cc
 # MARKDOWN ********************
 
 # ## FactFinancial
+# One row per portfolio, property, account, book, month and amount type (Actual or Budget). Only the reporting books of each portfolio are kept (from `config.portfolio_book`); cash books are left out. `SignedAmount` is the Silver amount; `DisplayedAmount` flips its sign for accounts marked negate in the `kw_is` tree. `IsUnmapped` marks accounts that are not in the tree.
+# 
+# **Built from:** `fact_financialmeasures`, `dim_book`, `dim_account`, `dim_accounttree`, `dim_accounttreeaccount`, `dim_property`, `dim_database`, `cfg_portfolio_book`
+# 
+# **Key:** portfolio, property, account, book, month, amount type
+
 
 # CELL ********************
 
@@ -195,6 +223,12 @@ WHERE f.AmountType IN ('Actual', 'Budget')
 # MARKDOWN ********************
 
 # ## FactLeaseActivity
+# One row per portfolio, property, unit, lease, month and lease event (for example New or Renewal), with the rent, the previous rent and the trade-out percentage. `IsTradeOutEligible` marks New and Renewal rows that have both a rent and a previous rent; `IsInTradeOutBand` marks trade-outs between -30% and +30%.
+# 
+# **Built from:** `fact_leasemeasures`, `dim_lease`, `dim_unit`, `dim_property`, `dim_database`
+# 
+# **Key:** portfolio, property, unit, lease, month, lease event
+
 
 # CELL ********************
 
@@ -305,6 +339,12 @@ FROM base""")
 # MARKDOWN ********************
 
 # ## FactUnitOccupancy
+# One row per portfolio, property, unit and month: the days the unit was occupied, leased and vacant (from the unit status days), with the total days and the days in the month.
+# 
+# **Built from:** `fact_unitmeasures`, `dim_unit`, `dim_property`, `dim_database`
+# 
+# **Key:** portfolio, property, unit, month
+
 
 # CELL ********************
 

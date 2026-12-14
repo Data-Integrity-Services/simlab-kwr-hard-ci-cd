@@ -26,7 +26,13 @@
 # MARKDOWN ********************
 
 # # NB_Gold_Seed_Common
-# `seed_gold_table(...)`, used by `NB_Gold_Seed_Dims` and `NB_Gold_Seed_Facts` through `%run`. It finds `WH_Config` in the current workspace, so the notebook is the same in DEV, TEST and PROD.
+# Helper code shared by `NB_Gold_Seed_Dims` and `NB_Gold_Seed_Facts` (they load it with `%run`). Nothing runs here by itself.
+# 
+# **What is in it**
+# - `endpoint()`: finds the SQL address of `WH_Config` in the current workspace, so the same notebook works in DEV, TEST and PROD.
+# - `register_views()`: loads the portfolios and reporting books as the temp views `cfg_portfolio` and `cfg_portfolio_book`, which the builder SQL uses. Only needed for `preview=True`.
+# - `seed_gold_table(...)`: saves one builder into `config.gold_control` by calling the procedure `config.usp_gold_control_upsert` (insert, or update when the table already exists). With `preview=True` it shows 20 rows of the SQL result and saves nothing.
+
 
 # CELL ********************
 

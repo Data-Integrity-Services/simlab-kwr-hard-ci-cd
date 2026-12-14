@@ -26,7 +26,23 @@
 # MARKDOWN ********************
 
 # # NB_Gold_Seed_Dims
-# Writes the Gold dimension builders into `WH_Config.config.gold_control`. This notebook is the source of truth for the builder SQL. Run all, or the first cell and one table's cell. Add `preview=True` to a call to see 20 rows and save nothing.
+# **What it does:** saves the SQL that builds each Gold dimension into the control table `WH_Config.config.gold_control`. `NB_Gold_Table` reads that table and runs the SQL, so this notebook is the source of truth for the SQL (it is kept in Git).
+# 
+# **How to use**
+# 1. Run the first code cell (`%run NB_Gold_Seed_Common`). It loads the helper `seed_gold_table`.
+# 2. Run the cell of one table to save only that table, or run all cells to save every table.
+# 3. To try a builder first, add `preview=True` to the call: it shows 20 rows and saves nothing.
+# 
+# **To add a table:** copy a table's cell, change its name, key, grain and SQL, then run it. No pipeline change is needed.
+# 
+# Every dimension has an extra row with key -1 (Unknown). A fact row with a missing key uses -1.
+
+
+# MARKDOWN ********************
+
+# ## Setup
+# Loads the helper `seed_gold_table` from `NB_Gold_Seed_Common`.
+
 
 # CELL ********************
 
@@ -42,6 +58,12 @@
 # MARKDOWN ********************
 
 # ## DimAccount
+# One row per GL account, with its place in the `kw_is` income-statement tree (tree line, parent line, section, negate and hide flags), plus an Unknown row. Accounts that are not in the tree get the section `Unmapped accounts`. The build fails on purpose if the tree is deeper than 7 levels.
+# 
+# **Built from:** `dim_account`, `dim_accounttree`, `dim_accounttreeaccount`
+# 
+# **Key:** `AccountKey`
+
 
 # CELL ********************
 
@@ -154,6 +176,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimBook
+# One row per accounting book, with flags that say whether it is a cash book and whether it is a reporting book for Actual or for Budget (from `config.portfolio_book`), plus an Unknown row.
+# 
+# **Built from:** `dim_book`, `cfg_portfolio_book`
+# 
+# **Key:** `BookKey`
+
 
 # CELL ********************
 
@@ -205,6 +233,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimChargeCode
+# One row per charge type, plus an Unknown row.
+# 
+# **Built from:** `dim_chargetype`
+# 
+# **Key:** `ChargeCodeKey`
+
 
 # CELL ********************
 
@@ -244,6 +278,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimLease
+# One row per lease, together with its tenant's details, plus an Unknown row.
+# 
+# **Built from:** `dim_lease`, `dim_tenant`
+# 
+# **Key:** `LeaseKey`
+
 
 # CELL ********************
 
@@ -313,6 +353,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimMonth
+# One row per calendar month, from the first to the last month found in the four Silver fact tables, with year, month and quarter columns, plus an Unknown row.
+# 
+# **Built from:** `fact_financialmeasures`, `fact_unitmeasures`, `fact_leasemeasures`, `fact_tenantaging`
+# 
+# **Key:** `MonthKey` (yyyymm)
+
 
 # CELL ********************
 
@@ -380,6 +426,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimPortfolio
+# One row per portfolio (A, B, C), with its name from `config.portfolio`. The key is the database number (8, 15, 6), plus an Unknown row.
+# 
+# **Built from:** `dim_database`, `cfg_portfolio`
+# 
+# **Key:** `PortfolioKey`
+
 
 # CELL ********************
 
@@ -421,6 +473,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimProperty
+# One row per property, together with its property-list details, plus an Unknown row.
+# 
+# **Built from:** `dim_property`, `dim_propertylist`
+# 
+# **Key:** `PropertyKey`
+
 
 # CELL ********************
 
@@ -511,6 +569,12 @@ SELECT
 # MARKDOWN ********************
 
 # ## DimUnit
+# One row per unit, together with its unit-type details, plus an Unknown row.
+# 
+# **Built from:** `dim_unit`, `dim_unittype`
+# 
+# **Key:** `UnitKey`
+
 
 # CELL ********************
 
