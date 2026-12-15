@@ -4,6 +4,37 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
+          "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "layer": {
+              "value": "SILVER",
+              "type": "String"
+            }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Check_Silver",
+        "description": "Runs NB_DQ_Checks on the Silver rules (keys, reporting tree, loaded portfolios, load window) before anything is built; an error rule that fails stops the run",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
           "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
@@ -35,7 +66,8 @@
               },
               "type": "String"
             }
-          }
+          },
+          "sessionTag": "gold"
         },
         "policy": {
           "timeout": "0.02:00:00",
@@ -44,9 +76,16 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Run_Gold",
-        "description": "Runs NB_Gold_Table: builds every enabled Gold table in one loop and writes one row per table to log.gold_run",
-        "dependsOn": []
+        "name": "Build_Gold",
+        "description": "Runs NB_Gold_Table: builds every enabled Gold table into its staging table in LH_Gold.stg; nothing is written to Gold",
+        "dependsOn": [
+          {
+            "activity": "Check_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
       },
       {
         "type": "TridentNotebook",
@@ -62,10 +101,36 @@
               "type": "String"
             },
             "layer": {
-              "value": "",
+              "value": "GOLD",
+              "type": "String"
+            },
+            "source": {
+              "value": "stage",
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
               "type": "String"
             }
-          }
+          },
+          "sessionTag": "gold"
         },
         "policy": {
           "timeout": "0.01:00:00",
@@ -74,11 +139,66 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Run_DQ",
-        "description": "Runs NB_DQ_Checks: every active rule of config.dq_rule on Silver and Gold, results in log.dq_result; an error rule that fails stops the run before Finish_Gold",
+        "name": "Check_Gold",
+        "description": "Runs NB_DQ_Checks on the Gold rules, reading the staged tables (Gold as it will be after publishing); an error rule that fails stops the run before Gold changes",
         "dependsOn": [
           {
-            "activity": "Run_Gold",
+            "activity": "Build_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "0ff27eef-baf3-b11b-4d60-b9ba0ef715b2",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Publish_Gold",
+        "description": "Runs NB_Gold_Publish: copies the checked staging tables to LH_Gold.dbo and writes one row per table to log.gold_run",
+        "dependsOn": [
+          {
+            "activity": "Check_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -128,10 +248,10 @@
           "secureOutput": false
         },
         "name": "Finish_Gold",
-        "description": "Writes the refresh time and scope to log.gold_refresh, only after the build and the data-quality checks succeeded",
+        "description": "Writes the refresh time and scope to log.gold_refresh, only after the checked Gold was published",
         "dependsOn": [
           {
-            "activity": "Run_DQ",
+            "activity": "Publish_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]

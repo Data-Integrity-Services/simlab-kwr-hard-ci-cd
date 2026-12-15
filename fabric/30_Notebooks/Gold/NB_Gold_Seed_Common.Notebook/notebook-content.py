@@ -30,7 +30,7 @@
 # 
 # **What is in it**
 # - `endpoint()`: finds the SQL address of `WH_Config` in the current workspace, so the same notebook works in DEV, TEST and PROD.
-# - `register_views()`: loads the portfolios and reporting books as the temp views `cfg_portfolio` and `cfg_portfolio_book`, which the builder SQL uses. Only needed for `preview=True`.
+# - `register_views()`: loads the portfolios, the reporting books, the exclusion list and the manager changes as the temp views `cfg_portfolio`, `cfg_portfolio_book`, `cfg_property_exclusion` and `cfg_property_manager`, and builds `property_scope` from its saved row. The builder SQL uses them. Only needed for `preview=True`.
 # - `seed_gold_table(...)`: saves one builder into `config.gold_control` by calling the procedure `config.usp_gold_control_upsert` (insert, or update when the table already exists). With `preview=True` it shows 20 rows of the SQL result and saves nothing.
 
 
@@ -41,6 +41,13 @@ import sempy.fabric as fabric
 import com.microsoft.spark.fabric  # enables spark.read.synapsesql
 
 DB = "WH_Config"
+
+# config tables that change what Gold shows; an empty view while the table does not exist yet
+CONFIG_VIEWS = [
+    ("property_exclusion", "cfg_property_exclusion", "portfolio_id string, property_id bigint, property_code string"),
+    ("property_manager", "cfg_property_manager",
+     "kw_property_code string, portfolio_id string, property_id bigint, valid_from_month date, valid_to_month date"),
+]
 
 
 def endpoint():
@@ -59,6 +66,14 @@ def register_views():
         .selectExpr("CAST(portfolio_id AS STRING) AS portfolio_id", "CAST(amount_type AS STRING) AS amount_type",
                     "CAST(book AS STRING) AS book") \
         .createOrReplaceTempView("cfg_portfolio_book")
+    for table, view, columns in CONFIG_VIEWS:
+        if spark.catalog.tableExists(f"LH_Gold.cfg.{table}"):
+            spark.table(f"LH_Gold.cfg.{table}").createOrReplaceTempView(view)
+        else:
+            spark.createDataFrame([], columns).createOrReplaceTempView(view)
+    scope = spark.read.synapsesql(f"{DB}.config.gold_control").where("target_table = 'property_scope'").collect()
+    if scope:
+        spark.sql(scope[0]["builder_sql"]).createOrReplaceTempView("property_scope")
 
 
 def seed_gold_table(target_table, object_type, build_level, business_key, source_tables, grain, builder_sql,

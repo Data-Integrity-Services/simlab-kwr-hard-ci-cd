@@ -72,7 +72,7 @@ seed_gold_table(
     object_type="FACT",
     build_level=2,
     business_key="PortfolioKey,PropertyKey,LeaseKey,TenantId,ChargeCodeKey,MonthKey",
-    source_tables="fact_tenantaging,dim_lease,dim_chargetype,dim_property,dim_database",
+    source_tables="property_scope,fact_tenantaging,dim_lease,dim_chargetype,dim_property,dim_database",
     grain="One row per portfolio, property, tenant, charge code, and month-end",
     load_enabled=True,
     builder_sql="""\
@@ -99,7 +99,7 @@ lease_pick AS (
 )
 SELECT
     COALESCE(pm.PortfolioKey, CAST(-1 AS BIGINT)) AS PortfolioKey,
-    COALESCE(p.PropertyId, CAST(-1 AS BIGINT)) AS PropertyKey,
+    COALESCE(ps.PropertyKey, CAST(-1 AS BIGINT)) AS PropertyKey,
     COALESCE(lp.LeaseId, CAST(-1 AS BIGINT)) AS LeaseKey,
     f.TenantId,
     COALESCE(cc.ChargeCodeId, CAST(-1 AS BIGINT)) AS ChargeCodeKey,
@@ -118,13 +118,17 @@ SELECT
 FROM LH_Silver.dbo.fact_tenantaging f
 LEFT JOIN port_map pm
     ON pm._portfolio = f._portfolio
-LEFT JOIN LH_Silver.dbo.dim_property p
-    ON p.PropertyId = f.PropertyId
+LEFT JOIN property_scope ps
+    ON ps.PropertyId = f.PropertyId
 LEFT JOIN lease_pick lp
     ON lp.TenantId = f.TenantId
     AND lp.rn = 1
 LEFT JOIN LH_Silver.dbo.dim_chargetype cc
-    ON cc.ChargeCodeId = f.ChargeCodeId""")
+    ON cc.ChargeCodeId = f.ChargeCodeId
+-- BR-14 exclusion list and BR-20 manager change (see property_scope)
+WHERE NOT COALESCE(ps.is_excluded, false)
+  AND (ps.valid_from IS NULL OR f.Month >= ps.valid_from)
+  AND (ps.valid_to IS NULL OR f.Month <= ps.valid_to)""")
 
 # METADATA ********************
 
@@ -150,7 +154,7 @@ seed_gold_table(
     object_type="FACT",
     build_level=2,
     business_key="PortfolioKey,PropertyKey,AccountKey,BookKey,MonthKey,AmountType",
-    source_tables="fact_financialmeasures,dim_book,dim_account,dim_accounttree,dim_accounttreeaccount,dim_property,dim_database",
+    source_tables="property_scope,fact_financialmeasures,dim_book,dim_account,dim_accounttree,dim_accounttreeaccount,dim_property,dim_database",
     grain="One row per portfolio, property, account, book, month, and reporting AmountType (Actual or Budget)",
     load_enabled=True,
     builder_sql="""\
@@ -175,7 +179,7 @@ acct_neg AS (
 )
 SELECT
     COALESCE(pm.PortfolioKey, CAST(-1 AS BIGINT)) AS PortfolioKey,
-    COALESCE(p.PropertyId, CAST(-1 AS BIGINT)) AS PropertyKey,
+    COALESCE(ps.PropertyKey, CAST(-1 AS BIGINT)) AS PropertyKey,
     COALESCE(a.AccountId, CAST(-1 AS BIGINT)) AS AccountKey,
     COALESCE(b.BookId, CAST(-1 AS BIGINT)) AS BookKey,
     COALESCE(CAST(DATE_FORMAT(f.Month, 'yyyyMM') AS INT), -1) AS MonthKey,
@@ -202,8 +206,8 @@ JOIN (
     AND pb.book = LOWER(TRIM(b.Book))
 LEFT JOIN port_map pm
     ON pm._portfolio = f._portfolio
-LEFT JOIN LH_Silver.dbo.dim_property p
-    ON p.PropertyId = f.PropertyId
+LEFT JOIN property_scope ps
+    ON ps.PropertyId = f.PropertyId
 LEFT JOIN LH_Silver.dbo.dim_account a
     ON a.AccountId = f.AccountId
 LEFT JOIN acct_neg an
@@ -211,7 +215,11 @@ LEFT JOIN acct_neg an
 WHERE f.AmountType IN ('Actual', 'Budget')
   AND b.BookId IS NOT NULL
   AND ABS(b.BookId) % 10 <> 0
-  AND LOWER(TRIM(b.Book)) <> 'cash'""")
+  AND LOWER(TRIM(b.Book)) <> 'cash'
+-- BR-14 exclusion list and BR-20 manager change (see property_scope)
+  AND NOT COALESCE(ps.is_excluded, false)
+  AND (ps.valid_from IS NULL OR f.Month >= ps.valid_from)
+  AND (ps.valid_to IS NULL OR f.Month <= ps.valid_to)""")
 
 # METADATA ********************
 
@@ -237,7 +245,7 @@ seed_gold_table(
     object_type="FACT",
     build_level=2,
     business_key="PortfolioKey,PropertyKey,UnitKey,LeaseKey,MonthKey,LeaseEvent",
-    source_tables="fact_leasemeasures,dim_lease,dim_unit,dim_property,dim_database",
+    source_tables="property_scope,fact_leasemeasures,dim_lease,dim_unit,dim_property,dim_database",
     grain="One row per portfolio, property, unit, lease, month, and lease event",
     load_enabled=True,
     builder_sql="""\
@@ -253,7 +261,7 @@ WITH port_map AS (
 base AS (
     SELECT
         COALESCE(pm.PortfolioKey, CAST(-1 AS BIGINT)) AS PortfolioKey,
-        COALESCE(p.PropertyId, CAST(-1 AS BIGINT)) AS PropertyKey,
+        COALESCE(ps.PropertyKey, CAST(-1 AS BIGINT)) AS PropertyKey,
         COALESCE(u.UnitId, CAST(-1 AS BIGINT)) AS UnitKey,
         COALESCE(l.LeaseId, CAST(-1 AS BIGINT)) AS LeaseKey,
         COALESCE(CAST(DATE_FORMAT(f.Month, 'yyyyMM') AS INT), -1) AS MonthKey,
@@ -292,12 +300,16 @@ base AS (
     FROM LH_Silver.dbo.fact_leasemeasures f
     LEFT JOIN port_map pm
         ON pm._portfolio = f._portfolio
-    LEFT JOIN LH_Silver.dbo.dim_property p
-        ON p.PropertyId = f.PropertyId
+    LEFT JOIN property_scope ps
+        ON ps.PropertyId = f.PropertyId
     LEFT JOIN LH_Silver.dbo.dim_unit u
         ON u.UnitId = f.UnitId
     LEFT JOIN LH_Silver.dbo.dim_lease l
         ON l.LeaseId = f.LeaseId
+    -- BR-14 exclusion list and BR-20 manager change (see property_scope)
+    WHERE NOT COALESCE(ps.is_excluded, false)
+      AND (ps.valid_from IS NULL OR f.Month >= ps.valid_from)
+      AND (ps.valid_to IS NULL OR f.Month <= ps.valid_to)
 )
 SELECT
     PortfolioKey,
@@ -353,7 +365,7 @@ seed_gold_table(
     object_type="FACT",
     build_level=2,
     business_key="PortfolioKey,PropertyKey,UnitKey,MonthKey",
-    source_tables="fact_unitmeasures,dim_unit,dim_property,dim_database",
+    source_tables="property_scope,fact_unitmeasures,dim_unit,dim_property,dim_database",
     grain="One row per portfolio, property, unit, and month aggregated from Type = Status unit-days",
     load_enabled=True,
     builder_sql="""\
@@ -368,7 +380,7 @@ WITH port_map AS (
 )
 SELECT
     COALESCE(pm.PortfolioKey, CAST(-1 AS BIGINT)) AS PortfolioKey,
-    COALESCE(p.PropertyId, CAST(-1 AS BIGINT)) AS PropertyKey,
+    COALESCE(ps.PropertyKey, CAST(-1 AS BIGINT)) AS PropertyKey,
     COALESCE(u.UnitId, CAST(-1 AS BIGINT)) AS UnitKey,
     COALESCE(CAST(DATE_FORMAT(f.Month, 'yyyyMM') AS INT), -1) AS MonthKey,
     f.Month AS MonthDate,
@@ -383,14 +395,18 @@ SELECT
 FROM LH_Silver.dbo.fact_unitmeasures f
 LEFT JOIN port_map pm
     ON pm._portfolio = f._portfolio
-LEFT JOIN LH_Silver.dbo.dim_property p
-    ON p.PropertyId = f.PropertyId
+LEFT JOIN property_scope ps
+    ON ps.PropertyId = f.PropertyId
 LEFT JOIN LH_Silver.dbo.dim_unit u
     ON u.UnitId = f.UnitId
 WHERE f.Type = 'Status'
+-- BR-14 exclusion list and BR-20 manager change (see property_scope)
+  AND NOT COALESCE(ps.is_excluded, false)
+  AND (ps.valid_from IS NULL OR f.Month >= ps.valid_from)
+  AND (ps.valid_to IS NULL OR f.Month <= ps.valid_to)
 GROUP BY
     COALESCE(pm.PortfolioKey, CAST(-1 AS BIGINT)),
-    COALESCE(p.PropertyId, CAST(-1 AS BIGINT)),
+    COALESCE(ps.PropertyKey, CAST(-1 AS BIGINT)),
     COALESCE(u.UnitId, CAST(-1 AS BIGINT)),
     COALESCE(CAST(DATE_FORMAT(f.Month, 'yyyyMM') AS INT), -1),
     f.Month,

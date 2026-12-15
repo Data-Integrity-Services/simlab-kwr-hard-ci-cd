@@ -26,20 +26,20 @@
 # MARKDOWN ********************
 
 # # NB_Gold_Table
-# Builds the whole Gold layer in one run.
+# Builds every Gold table into a **staging** table. Nothing is written to Gold here.
 # 
-# **What it does**
-# 1. Reads the list of Gold tables from `WH_Config.config.gold_control` (one row per table: its SQL, type and key).
-# 2. Builds every enabled table in one loop, 8 at a time, dimensions first. Each table is built in a staging table (`LH_Gold.stg`), then copied to `LH_Gold.dbo`.
-# 3. Writes one row per table to `WH_Config.log.gold_run`: Succeeded with the row counts, or Failed with the error.
-# 4. If any table failed, the notebook fails at the end. A failed table does not stop the other tables.
+# 1. Reads the enabled rows of `WH_Config.config.gold_control` (one row per table: its SQL, type and key).
+# 2. First builds the view `property_scope` (the exclusion list, BR-14, and the manager change, BR-20, which every builder reads). Then builds every table, 8 at a time. Each result goes to `LH_Gold.stg.stg_<table>`, with this run's id in the column `_stg_run_id`.
+# 3. Writes one row per table to `WH_Config.log.gold_run`: **Staged** with the row count, or **Failed** with the error.
 # 
-# **Inputs** (all optional, set by `PL_Gold_Load`): `run_id`, and `portfolios`, `from_month`, `to_month` to rebuild only part of the facts. Empty means everything.
+# Next in `PL_Gold_Load`: `NB_DQ_Checks` checks the staged tables, then `NB_Gold_Publish` copies them to Gold.
+# 
+# **Inputs** (set by `PL_Gold_Load`): `run_id` (required), and `portfolios`, `from_month`, `to_month` to rebuild only part of the facts. Empty means everything. `NB_Gold_Publish` must get the same values.
 
 
 # PARAMETERS CELL ********************
 
-run_id = ""
+run_id = ""          # required: the pipeline run id (publish only copies what this run staged)
 portfolios = ""      # comma-separated portfolio numbers (database ids), empty = all
 from_month = ""      # yyyy-MM-dd, empty = from the first month
 to_month = ""        # yyyy-MM-dd, empty = up to the last month
@@ -54,22 +54,67 @@ to_month = ""        # yyyy-MM-dd, empty = up to the last month
 # MARKDOWN ********************
 
 # ## Step 1: Settings
-# Loads the helper tables the builder SQL needs (portfolios and reporting books), makes sure the `dbo` and `stg` schemas exist, and turns the inputs into one filter for the facts.
+# Checks the inputs, turns the scope into one SQL condition and reads the control rows. Then loads the config the builder SQL reads: portfolios, reporting books, the exclusion list (BR-14) and the manager changes (BR-20).
 
 
 # CELL ********************
 
+NOTEBOOK = "NB_Gold_Table"
 import com.microsoft.spark.fabric  # lets Spark read and write the WH_Config tables
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from functools import reduce
-from operator import and_
 from delta.tables import DeltaTable
-from pyspark.sql import functions as F
 
 start_time = time.time()
+if not run_id:
+    raise ValueError("run_id is required: publish only copies what the same run has staged")
+safe_run_id = run_id.replace("'", "''")
+
+spark.sql("CREATE SCHEMA IF NOT EXISTS LH_Gold.dbo")  # final Gold tables
+spark.sql("CREATE SCHEMA IF NOT EXISTS LH_Gold.stg")  # staging tables
+
+
+def month_start(text):
+    return datetime.strptime(text.strip(), "%Y-%m-%d").strftime("%Y-%m-01")
+
+
+# scope_sql: when portfolios / from_month / to_month are set, only those fact rows are built and replaced
+conditions = []
+portfolio_ids = [int(x.strip()) for x in portfolios.split(",") if x.strip()]
+if portfolio_ids:
+    conditions.append(f"PortfolioKey IN ({', '.join(str(i) for i in portfolio_ids)})")
+if from_month.strip():
+    conditions.append(f"MonthDate >= DATE '{month_start(from_month)}'")
+if to_month.strip():
+    conditions.append(f"MonthDate <= DATE '{month_start(to_month)}'")
+scope_sql = " AND ".join(conditions)  # empty = no scope
+
+
+def utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def log_row(control_row, status, staging_rows=None, gold_rows=None, error=None):
+    return {"run_id": run_id, "target_table": control_row["target_table"], "object_type": control_row["object_type"].upper(),
+            "status": status, "stg_rows": staging_rows, "gold_rows": gold_rows,
+            "error": None if error is None else error[:4000], "log_ts": utc_now()}
+
+
+control_rows = [row.asDict() for row in spark.read.synapsesql("WH_Config.config.gold_control")
+                .where("CAST(load_enabled AS INT) = 1").orderBy("build_level", "target_table").collect()]
+view_rows = [row for row in control_rows if row["object_type"].upper() == "VIEW"]
+table_rows = [row for row in control_rows if row["object_type"].upper() != "VIEW"]
+
+
+def config_view(table, view, columns):
+    """A WH_Config table (through its LH_Gold.cfg shortcut) as a temp view. Empty while the table does not exist yet."""
+    if spark.catalog.tableExists(f"LH_Gold.cfg.{table}"):
+        spark.table(f"LH_Gold.cfg.{table}").createOrReplaceTempView(view)
+    else:
+        spark.createDataFrame([], columns).createOrReplaceTempView(view)
+
 
 # portfolios and reporting books from WH_Config, read through the read-only shortcuts in LH_Gold.cfg
 spark.table("LH_Gold.cfg.portfolio") \
@@ -81,20 +126,10 @@ spark.table("LH_Gold.cfg.portfolio_book") \
     .selectExpr("CAST(portfolio_id AS STRING) AS portfolio_id", "CAST(amount_type AS STRING) AS amount_type",
                 "CAST(book AS STRING) AS book") \
     .createOrReplaceTempView("cfg_portfolio_book")
-
-spark.sql("CREATE SCHEMA IF NOT EXISTS LH_Gold.dbo")  # final Gold tables
-spark.sql("CREATE SCHEMA IF NOT EXISTS LH_Gold.stg")  # staging copies
-
-# scope_filter: when portfolios / from_month / to_month are set, facts are rebuilt only for those rows
-conditions = []
-portfolio_ids = [int(x.strip()) for x in portfolios.split(",") if x.strip()]
-if portfolio_ids:
-    conditions.append(F.col("PortfolioKey").isin(portfolio_ids))
-if from_month.strip():
-    conditions.append(F.col("MonthDate") >= F.trunc(F.lit(from_month.strip()).cast("date"), "month"))
-if to_month.strip():
-    conditions.append(F.col("MonthDate") <= F.trunc(F.lit(to_month.strip()).cast("date"), "month"))
-scope_filter = reduce(and_, conditions) if conditions else None
+# Gold rules: the exclusion list (BR-14) and manager changes (BR-20), config tables of the Silver track (DR-09, DR-10)
+config_view("property_exclusion", "cfg_property_exclusion", "portfolio_id string, property_id bigint, property_code string")
+config_view("property_manager", "cfg_property_manager",
+            "kw_property_code string, portfolio_id string, property_id bigint, valid_from_month date, valid_to_month date")
 
 # METADATA ********************
 
@@ -106,50 +141,29 @@ scope_filter = reduce(and_, conditions) if conditions else None
 # MARKDOWN ********************
 
 # ## Step 2: Build one table
-# `build_table` takes one row of `config.gold_control` and builds that table: run its SQL into staging, copy staging to Gold, set the table comment. It never raises: it returns the log row, either Succeeded or Failed with the error.
+# `build_table` runs the builder SQL of one control row and writes the result to its staging table `LH_Gold.stg.stg_<table>`, with the run id in the column `_stg_run_id`. A scoped run keeps only the fact rows of its scope. A VIEW row (`property_scope`) is staged too, and then read from its staging table as a temporary view by the builders.
 # 
-# Dimensions are always replaced completely. Facts are replaced completely too, unless a scope is set: then only the rows of that portfolio and those months are deleted and added again.
+# It does not raise: it returns its log row, Staged or Failed with the error.
 
 
 # CELL ********************
 
-def utc_now():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
 def build_table(control_row):
     table_name = control_row["target_table"]
-    table_type = control_row["object_type"].upper()  # DIM or FACT
+    table_type = control_row["object_type"].upper()  # VIEW, DIM or FACT
     staging_table = f"LH_Gold.stg.stg_{table_name}"
-    gold_table = f"LH_Gold.dbo.{table_name}"
-
-    def log_row(status, staging_rows=None, gold_rows=None, error=None):
-        return {"run_id": run_id, "target_table": table_name, "object_type": table_type, "status": status,
-                "stg_rows": staging_rows, "gold_rows": gold_rows, "error": error, "log_ts": utc_now()}
-
     try:
-        # 1. run the builder SQL and save the result in the staging table
         df = spark.sql(control_row["builder_sql"])
-        if table_type == "FACT" and scope_filter is not None:
-            df = df.where(scope_filter)
-        df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(staging_table)
-        staging_df = spark.read.table(staging_table)
-        staging_rows = staging_df.count()
-
-        # 2. copy staging to the Gold table: replace everything, or only the scoped rows of a fact
-        if table_type == "DIM" or scope_filter is None or not spark.catalog.tableExists(gold_table):
-            staging_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(gold_table)
-        else:
-            DeltaTable.forName(spark, gold_table).delete(scope_filter)
-            staging_df.write.format("delta").mode("append").saveAsTable(gold_table)
-
-        # 3. store the table's grain (what one row means) as the table comment
-        grain = (control_row.get("grain") or "").replace("\\", "\\\\").replace("'", "\\'")
-        spark.sql(f"COMMENT ON TABLE {gold_table} IS '{grain}'")
-
-        return log_row("Succeeded", staging_rows, spark.read.table(gold_table).count())
+        if table_type == "FACT" and scope_sql:
+            df = df.where(scope_sql)
+        df.selectExpr("*", f"'{safe_run_id}' AS _stg_run_id") \
+            .write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(staging_table)
+        staged = spark.read.table(staging_table)
+        if table_type == "VIEW":  # the builders read the staged view
+            staged.drop("_stg_run_id").createOrReplaceTempView(table_name)
+        return log_row(control_row, "Staged", staged.count())
     except Exception as e:
-        return log_row("Failed", error=str(e)[:4000])
+        return log_row(control_row, "Failed", error=str(e))
 
 # METADATA ********************
 
@@ -161,16 +175,15 @@ def build_table(control_row):
 # MARKDOWN ********************
 
 # ## Step 3: Build all tables (the loop)
-# Reads the enabled rows of `config.gold_control`, dimensions (`build_level` 1) before facts (`build_level` 2), and builds them 8 at a time. The tables do not depend on each other: every builder reads only Silver and the config tables.
+# The views first (`build_level` 0), because the builders read them; if a view fails, no table is built. Then dimensions and facts, 8 at a time. The tables do not depend on each other: every builder reads only Silver, the config and `property_scope`.
 
 
 # CELL ********************
 
-control_rows = [row.asDict() for row in spark.read.synapsesql("WH_Config.config.gold_control")
-                .where("CAST(load_enabled AS INT) = 1").orderBy("build_level", "target_table").collect()]
-
-with ThreadPoolExecutor(8) as pool:
-    log_rows = list(pool.map(build_table, control_rows))
+log_rows = [build_table(row) for row in view_rows]
+if all(row["status"] == "Staged" for row in log_rows):
+    with ThreadPoolExecutor(8) as pool:
+        log_rows += list(pool.map(build_table, table_rows))
 
 # METADATA ********************
 
@@ -182,7 +195,9 @@ with ThreadPoolExecutor(8) as pool:
 # MARKDOWN ********************
 
 # ## Step 4: Write the log and finish
-# Adds the 12 log rows to `WH_Config.log.gold_run` in one write, then fails the notebook if any table failed, so the pipeline run shows the failure.
+# Adds the log rows to `WH_Config.log.gold_run` in one write, then fails the notebook if any table failed, so the pipeline run shows the failure and the next activity does not start.
+# 
+# A table with a `Staged` row and no `Succeeded` row for the run was built but not published.
 
 
 # CELL ********************
@@ -193,10 +208,10 @@ spark.createDataFrame(log_rows, LOG_COLUMNS).write.mode("append").synapsesql("WH
 
 failed = [row for row in log_rows if row["status"] == "Failed"]
 if failed:
-    raise Exception(f"{len(failed)} of {len(log_rows)} tables failed: "
+    raise Exception(f"{NOTEBOOK}: {len(failed)} table(s) failed: "
                     + "; ".join(f"{row['target_table']}: {row['error'][:200]}" for row in failed))
 
-result = {"tables": len(log_rows), "seconds": round(time.time() - start_time)}
+result = {"notebook": NOTEBOOK, "tables": len(log_rows), "seconds": round(time.time() - start_time)}
 print(json.dumps(result))
 notebookutils.notebook.exit(json.dumps(result))
 

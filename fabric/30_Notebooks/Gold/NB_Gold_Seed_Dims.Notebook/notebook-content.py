@@ -33,6 +33,8 @@
 # 2. Run the cell of one table to save only that table, or run all cells to save every table.
 # 3. To try a builder first, add `preview=True` to the call: it shows 20 rows and saves nothing.
 # 
+# **Rules in the builders:** two Gold rules read the view `property_scope`, which is the first cell below: the exclusion list (BR-14) and the manager change (BR-20), configured by the Silver track (DR-09, DR-10). See `docs/confluence/Gold_rules.md`.
+# 
 # **To add a table:** copy a table's cell, change its name, key, grain and SQL, then run it. No pipeline change is needed.
 # 
 # Every dimension has an extra row with key -1 (Unknown). A fact row with a missing key uses -1.
@@ -47,6 +49,105 @@
 # CELL ********************
 
 %run NB_Gold_Seed_Common
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# ## property_scope
+# Not a table: a view that NB_Gold_Table builds first, because the dimension and fact builders read it. It carries two Gold rules, with the config tables of DR-09 and DR-10 (Silver track).
+# 
+# **BR-14, exclusion list.** `is_excluded` is true for every property on `config.property_exclusion` (matched by `property_id`, or by portfolio and `property_code`). The builders drop those properties from every dimension and fact, for all months. They are not in totals, lists or the Unknown row. Silver keeps the rows, so a reversal is deleting the row and rerunning Gold.
+# 
+# **BR-20, manager change.** `config.property_manager` has one row per company period: `kw_property_code`, `portfolio_id`, `property_id`, `valid_from_month`, `valid_to_month` (empty = still managed). `PropertyKey` is the id of the current manager, for both companies, so the property has one key and one history. `valid_from` and `valid_to` keep each company's fact rows to its months (both inclusive). The build fails if two periods of a property overlap, or if one `property_id` has two periods.
+# 
+# With both config tables empty or missing, `property_scope` has one row per property, `PropertyKey` is the property's own id, nothing is excluded, and every builder gives the same result as before.
+# 
+# **Built from:** `dim_property`, `cfg_property_exclusion`, `cfg_property_manager`
+# 
+# **Key:** `PropertyId`
+
+
+# CELL ********************
+
+seed_gold_table(
+    target_table="property_scope",
+    object_type="VIEW",
+    build_level=0,
+    business_key="PropertyId",
+    source_tables="dim_property,cfg_property_exclusion,cfg_property_manager",
+    grain="One row per Silver property: its reporting key, the months it counts for (manager change, inclusive) and whether it is excluded",
+    load_enabled=True,
+    builder_sql="""\
+WITH props AS (
+    SELECT PropertyId, PropertyCode, _portfolio
+    FROM LH_Silver.dbo.dim_property
+),
+periods AS (
+    SELECT kw_property_code, CAST(property_id AS BIGINT) AS property_id,
+           CAST(valid_from_month AS DATE) AS valid_from, CAST(valid_to_month AS DATE) AS valid_to
+    FROM cfg_property_manager
+),
+guard AS (
+    SELECT CASE WHEN COUNT(*) > 0
+                THEN raise_error(concat('config.property_manager: overlapping or repeated periods, first property ', MIN(kw_property_code)))
+                ELSE 0 END AS ok
+    FROM (
+        SELECT a.kw_property_code
+        FROM periods a
+        JOIN periods b
+            ON a.kw_property_code = b.kw_property_code
+            AND (a.property_id < b.property_id OR (a.property_id = b.property_id AND a.valid_from < b.valid_from))
+            AND a.valid_from <= COALESCE(b.valid_to, DATE '9999-12-31')
+            AND b.valid_from <= COALESCE(a.valid_to, DATE '9999-12-31')
+        UNION ALL
+        SELECT a.kw_property_code
+        FROM periods a
+        JOIN periods b
+            ON a.property_id = b.property_id AND a.valid_from < b.valid_from
+    ) AS bad
+),
+current_manager AS (
+    SELECT kw_property_code, property_id AS PropertyKey
+    FROM (
+        SELECT kw_property_code, property_id,
+               ROW_NUMBER() OVER (PARTITION BY kw_property_code
+                                  ORDER BY COALESCE(valid_to, DATE '9999-12-31') DESC, valid_from DESC) AS rn
+        FROM periods
+    ) AS ranked
+    WHERE rn = 1
+),
+excluded AS (
+    SELECT CAST(property_id AS BIGINT) AS PropertyId
+    FROM cfg_property_exclusion
+    WHERE property_id IS NOT NULL
+    UNION
+    SELECT p.PropertyId
+    FROM cfg_property_exclusion ex
+    JOIN props p ON p._portfolio = ex.portfolio_id AND p.PropertyCode = ex.property_code
+)
+SELECT
+    p.PropertyId,
+    COALESCE(cm.PropertyKey, p.PropertyId) AS PropertyKey,
+    w.valid_from,
+    w.valid_to,
+    (e1.PropertyId IS NOT NULL OR e2.PropertyId IS NOT NULL) AS is_excluded
+FROM props p
+CROSS JOIN guard g
+LEFT JOIN periods w
+    ON w.property_id = p.PropertyId
+LEFT JOIN current_manager cm
+    ON cm.kw_property_code = w.kw_property_code
+LEFT JOIN excluded e1
+    ON e1.PropertyId = p.PropertyId
+LEFT JOIN excluded e2
+    ON e2.PropertyId = COALESCE(cm.PropertyKey, p.PropertyId)
+WHERE g.ok = 0""")
 
 # METADATA ********************
 
@@ -292,7 +393,7 @@ seed_gold_table(
     object_type="DIM",
     build_level=1,
     business_key="LeaseKey",
-    source_tables="dim_lease,dim_tenant",
+    source_tables="property_scope,dim_lease,dim_tenant",
     grain="One row per lease (global LeaseId) combined with Tenant attributes plus Unknown (-1)",
     load_enabled=True,
     builder_sql="""\
@@ -320,6 +421,10 @@ SELECT
 FROM LH_Silver.dbo.dim_lease l
 LEFT JOIN LH_Silver.dbo.dim_tenant t
     ON t.TenantId = l.TenantId
+LEFT JOIN property_scope ps
+    ON ps.PropertyId = t.PropertyId
+-- BR-14 leases of excluded properties are left out
+WHERE NOT COALESCE(ps.is_excluded, false)
 UNION ALL
 SELECT
     CAST(-1 AS BIGINT) AS LeaseKey,
@@ -487,7 +592,7 @@ seed_gold_table(
     object_type="DIM",
     build_level=1,
     business_key="PropertyKey",
-    source_tables="dim_property,dim_propertylist",
+    source_tables="property_scope,dim_property,dim_propertylist",
     grain="One row per property (global PropertyId) plus Unknown (-1)",
     load_enabled=True,
     builder_sql="""\
@@ -530,6 +635,11 @@ SELECT
 FROM LH_Silver.dbo.dim_property p
 LEFT JOIN pl
     ON pl.PropertyId = p.PropertyId
+LEFT JOIN property_scope ps
+    ON ps.PropertyId = p.PropertyId
+-- BR-14 excluded properties are left out; BR-20 a moved property keeps one row, the new manager's
+WHERE NOT COALESCE(ps.is_excluded, false)
+  AND ps.PropertyKey = p.PropertyId
 UNION ALL
 SELECT
     CAST(-1 AS BIGINT) AS PropertyKey,
@@ -583,7 +693,7 @@ seed_gold_table(
     object_type="DIM",
     build_level=1,
     business_key="UnitKey",
-    source_tables="dim_unit,dim_unittype",
+    source_tables="property_scope,dim_unit,dim_unittype",
     grain="One row per unit (global UnitId) combined with UnitType attributes plus Unknown (-1)",
     load_enabled=True,
     builder_sql="""\
@@ -609,6 +719,10 @@ SELECT
 FROM LH_Silver.dbo.dim_unit u
 LEFT JOIN LH_Silver.dbo.dim_unittype ut
     ON ut.UnitTypeId = u.UnitTypeId
+LEFT JOIN property_scope ps
+    ON ps.PropertyId = u.PropertyId
+-- BR-14 units of excluded properties are left out
+WHERE NOT COALESCE(ps.is_excluded, false)
 UNION ALL
 SELECT
     CAST(-1 AS BIGINT) AS UnitKey,
