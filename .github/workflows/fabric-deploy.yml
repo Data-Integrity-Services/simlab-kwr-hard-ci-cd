@@ -1,0 +1,107 @@
+# RE-03 / RE-06 / RE-07 / RE-09: promote Fabric items DEV -> TEST -> PROD-like from GitHub.
+# - Merge to main (changes under fabric/) deploys to TEST automatically.
+# - PROD-like waits for the quality gate and a required approval (GitHub environment "prod").
+# - Manual run with a tag/commit = rollback or redeploy of that version.
+name: Fabric deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fabric/**"
+      - "scripts/deploy_fabric.py"
+      - ".github/workflows/fabric-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or commit to deploy (e.g. v1.2.0 for rollback). Empty = main."
+        required: false
+        default: ""
+      target:
+        description: "Where to deploy"
+        type: choice
+        options: [test, test-and-prod]
+        default: test
+
+permissions:
+  id-token: write   # federated credentials (OIDC) - no client secret stored
+  contents: read
+
+concurrency:
+  group: fabric-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-test:
+    name: Deploy to TEST
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install fabric-cicd azure-identity
+
+      - name: Sign in as the deployment identity
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Deploy Fabric items
+        run: python scripts/deploy_fabric.py
+        env:
+          FABRIC_ENVIRONMENT: TEST
+          FABRIC_WORKSPACE_ID: ${{ vars.FABRIC_WORKSPACE_ID }}
+
+  quality-gate:
+    name: Quality gate (TEST)
+    needs: deploy-test
+    if: github.event_name == 'push' || inputs.target == 'test-and-prod'
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      # RE-07 placeholder: replace with data tests against the self-check figures,
+      # data-quality results and the app smoke test. Must exit non-zero on failure.
+      - name: Data tests and smoke test
+        run: |
+          echo "TODO (RE-07): run quality gate checks against TEST"
+          exit 0
+
+  deploy-prod:
+    name: Deploy to PROD-like
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    environment: prod        # required reviewers set on this environment
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install fabric-cicd azure-identity
+
+      - name: Sign in as the deployment identity
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Deploy Fabric items
+        run: python scripts/deploy_fabric.py
+        env:
+          FABRIC_ENVIRONMENT: PROD
+          FABRIC_WORKSPACE_ID: ${{ vars.FABRIC_WORKSPACE_ID }}
