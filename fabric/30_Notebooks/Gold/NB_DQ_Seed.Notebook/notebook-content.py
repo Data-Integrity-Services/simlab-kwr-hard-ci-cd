@@ -365,9 +365,9 @@ seed_dq_rule(
     description="Every enabled portfolio has a successful load in the last 7 days (DP-10)",
     rule_sql="""\
 SELECT c.portfolio_id AS portfolio,
-       CASE WHEN MAX(CASE WHEN l.status = 'Succeeded' THEN l.log_ts END) >= current_timestamp() - INTERVAL 7 DAYS THEN 0 ELSE 1 END AS failed_rows,
+       CASE WHEN MAX(CASE WHEN l.status IN ('Succeeded', 'Silver succeeded') THEN l.log_ts END) >= current_timestamp() - INTERVAL 7 DAYS THEN 0 ELSE 1 END AS failed_rows,
        1 AS checked_rows,
-       concat('last successful load: ', COALESCE(CAST(MAX(CASE WHEN l.status = 'Succeeded' THEN l.log_ts END) AS STRING), 'never')) AS detail
+       concat('last successful load: ', COALESCE(CAST(MAX(CASE WHEN l.status IN ('Succeeded', 'Silver succeeded') THEN l.log_ts END) AS STRING), 'never')) AS detail
 FROM cfg_portfolio AS c
 LEFT JOIN cfg_load_log AS l ON l.portfolio_id = c.portfolio_id
 GROUP BY c.portfolio_id""",
@@ -443,8 +443,8 @@ WITH latest AS (
 ),
 runs AS (
     SELECT run_id, portfolio_id,
-           MAX(CASE WHEN status = 'Succeeded' THEN 1 ELSE 0 END) AS succeeded,
-           MAX(CASE WHEN status <> 'Succeeded' THEN 1 ELSE 0 END) AS other
+           MAX(CASE WHEN status IN ('Succeeded', 'Silver succeeded') THEN 1 ELSE 0 END) AS succeeded,
+           MAX(CASE WHEN status NOT IN ('Succeeded', 'Silver succeeded') THEN 1 ELSE 0 END) AS other
     FROM cfg_load_log
     GROUP BY run_id, portfolio_id
 )
