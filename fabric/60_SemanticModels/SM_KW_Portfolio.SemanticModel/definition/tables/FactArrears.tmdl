@@ -1,0 +1,237 @@
+table FactArrears
+	lineageTag: 141958c0-586f-4d0c-99a0-69cda63f7cd9
+	sourceLineageTag: [dbo].[factarrears]
+
+	/// Sum of the four aging buckets at month end; prepays not offset (BR-19). Use with one month selected.
+	measure 'Total arrears' = SUM ( FactArrears[TotalBalance] )
+		formatString: 0.00
+		displayFolder: Arrears
+		lineageTag: 3d8d82eb-31f9-432f-8288-58bbe8c98075
+
+		changedProperty = Name
+
+		changedProperty = Description
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	/// 31-60 + 61-90 + Over 90 days at month end (BR-19).
+	measure 'Past due over 30' = SUM ( FactArrears[PastDueOver30] )
+		formatString: 0.00
+		displayFolder: Arrears
+		lineageTag: cf7ae6d7-0fde-4518-8a83-9c9d7739b850
+
+		changedProperty = Name
+
+		changedProperty = Description
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	column PortfolioKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1bc7009a-f0f0-4282-bd4f-3b9315df967c
+		sourceLineageTag: PortfolioKey
+		summarizeBy: none
+		sourceColumn: PortfolioKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 960262c0-a52e-47bb-b742-d9e5077dc396
+		sourceLineageTag: PropertyKey
+		summarizeBy: none
+		sourceColumn: PropertyKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b889e52a-d679-4a05-9c7f-a7ac380aa9cb
+		sourceLineageTag: LeaseKey
+		summarizeBy: none
+		sourceColumn: LeaseKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenantId
+		dataType: int64
+		formatString: 0
+		lineageTag: ba418bbe-eec7-415f-9d9d-926144e2c8ba
+		sourceLineageTag: TenantId
+		summarizeBy: count
+		sourceColumn: TenantId
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChargeCodeKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fed9de07-d4b1-4580-b999-5bd81c5e027a
+		sourceLineageTag: ChargeCodeKey
+		summarizeBy: none
+		sourceColumn: ChargeCodeKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3a17c182-7dc2-466d-8f73-20439ba5429e
+		sourceLineageTag: MonthKey
+		summarizeBy: none
+		sourceColumn: MonthKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 57e56b8a-19b1-4dcd-93fe-d8ca7a246f6a
+		sourceLineageTag: MonthDate
+		summarizeBy: none
+		sourceColumn: MonthDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Aging_0_30
+		dataType: double
+		lineageTag: d884beec-d231-4599-9029-1cf5daefe747
+		sourceLineageTag: Aging_0_30
+		summarizeBy: sum
+		sourceColumn: Aging_0_30
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Aging_31_60
+		dataType: double
+		lineageTag: d602291e-aeeb-4ce5-a18f-eeadb40c65d4
+		sourceLineageTag: Aging_31_60
+		summarizeBy: sum
+		sourceColumn: Aging_31_60
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Aging_61_90
+		dataType: double
+		lineageTag: ed512d78-3c8d-4652-8cae-9fd7bbf67f3f
+		sourceLineageTag: Aging_61_90
+		summarizeBy: sum
+		sourceColumn: Aging_61_90
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Over_90
+		dataType: double
+		lineageTag: eb1e8534-f8c1-4aec-a10a-edd0485f36a9
+		sourceLineageTag: Over_90
+		summarizeBy: sum
+		sourceColumn: Over_90
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Prepays
+		dataType: double
+		lineageTag: 8f098168-cb88-44a8-864f-642569da2040
+		sourceLineageTag: Prepays
+		summarizeBy: sum
+		sourceColumn: Prepays
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column TotalBalance
+		dataType: double
+		lineageTag: b6a9b810-3753-465c-8f77-2276164753df
+		sourceLineageTag: TotalBalance
+		summarizeBy: sum
+		sourceColumn: TotalBalance
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column PastDueOver30
+		dataType: double
+		lineageTag: f1c980d5-d397-4366-b60c-c7ead4c1616c
+		sourceLineageTag: PastDueOver30
+		summarizeBy: sum
+		sourceColumn: PastDueOver30
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column IsCurrentTenant
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b1dc0700-91ad-4e62-8d55-6703e021440d
+		sourceLineageTag: IsCurrentTenant
+		summarizeBy: none
+		sourceColumn: IsCurrentTenant
+
+		annotation SummarizationSetBy = Automatic
+
+	column _portfolio
+		dataType: string
+		isHidden
+		lineageTag: 421502b8-b4f8-45bd-a39e-5051df4028cd
+		sourceLineageTag: _portfolio
+		summarizeBy: none
+		sourceColumn: _portfolio
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column _run_id
+		dataType: string
+		isHidden
+		lineageTag: f312a9fb-b21f-4e1e-a9bb-b74ee0bf3bb3
+		sourceLineageTag: _run_id
+		summarizeBy: none
+		sourceColumn: _run_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactArrears = entity
+		mode: directLake
+		source
+			entityName: factarrears
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+

@@ -1,0 +1,330 @@
+table FactLeaseActivity
+	lineageTag: df625328-76d8-4e1d-94da-af5c33bb09fe
+	sourceLineageTag: [dbo].[factleaseactivity]
+
+	/// Average effective rent divided by average previous effective rent minus 1; New and Renewal leases with both rents above zero, inside the -30% to +30% band (BR-18).
+	measure 'Trade-out %' =
+			
+			VAR r =
+			    CALCULATE (
+			        DIVIDE ( AVERAGE ( FactLeaseActivity[EffectiveRent] ), AVERAGE ( FactLeaseActivity[PreviousEffectiveRent] ) ),
+			        FactLeaseActivity[IsTradeOutEligible] = TRUE (),
+			        FactLeaseActivity[IsInTradeOutBand] = TRUE ()
+			    )
+			RETURN IF ( NOT ISBLANK ( r ), r - 1 )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Leasing
+		lineageTag: 8ccd7bd6-cb7d-43fb-bb59-ce4c9acdde82
+
+		changedProperty = Name
+
+		changedProperty = DisplayFolder
+
+		changedProperty = Description
+
+		changedProperty = FormatString
+
+	column PortfolioKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 94a5f6d1-10bc-4d3c-bf64-6f58dd9f3dc4
+		sourceLineageTag: PortfolioKey
+		summarizeBy: none
+		sourceColumn: PortfolioKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d09a6b8a-ca4f-4819-8d17-8e5e37a6ec86
+		sourceLineageTag: PropertyKey
+		summarizeBy: none
+		sourceColumn: PropertyKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2b1b7845-9e34-4d9c-bbe4-619d1e087c22
+		sourceLineageTag: UnitKey
+		summarizeBy: none
+		sourceColumn: UnitKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 23f7b855-6d31-4e07-b006-f956a4b1e2da
+		sourceLineageTag: LeaseKey
+		summarizeBy: none
+		sourceColumn: LeaseKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 85c6bd5e-7979-4208-b357-e9f1656c1556
+		sourceLineageTag: MonthKey
+		summarizeBy: none
+		sourceColumn: MonthKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e70f4c5f-21fb-4281-af5a-f196a9aa59ee
+		sourceLineageTag: MonthDate
+		summarizeBy: none
+		sourceColumn: MonthDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseEvent
+		dataType: string
+		lineageTag: d40ef318-6f7e-4225-97b9-240e6c8e6943
+		sourceLineageTag: LeaseEvent
+		summarizeBy: none
+		sourceColumn: LeaseEvent
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rent
+		dataType: double
+		lineageTag: 6ddbd3a2-9f27-4c4a-b987-34a3a6037612
+		sourceLineageTag: Rent
+		summarizeBy: sum
+		sourceColumn: Rent
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column MonthlyConcessionAmount
+		dataType: double
+		lineageTag: 0cca26e4-9752-40a7-a1f8-fa7f67e69ccd
+		sourceLineageTag: MonthlyConcessionAmount
+		summarizeBy: sum
+		sourceColumn: MonthlyConcessionAmount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column EffectiveRent
+		dataType: double
+		lineageTag: b76cb17f-3840-41ec-b9d5-cf500c0536de
+		sourceLineageTag: EffectiveRent
+		summarizeBy: sum
+		sourceColumn: EffectiveRent
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column PreviousRent
+		dataType: double
+		lineageTag: 4136b92c-206f-4f00-8e6e-c13cc1f9581c
+		sourceLineageTag: PreviousRent
+		summarizeBy: sum
+		sourceColumn: PreviousRent
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column PreviousMonthlyConcessionAmount
+		dataType: double
+		lineageTag: 8b3c5168-8c83-40b7-9b61-917da4db6fb9
+		sourceLineageTag: PreviousMonthlyConcessionAmount
+		summarizeBy: sum
+		sourceColumn: PreviousMonthlyConcessionAmount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column PreviousEffectiveRent
+		dataType: double
+		lineageTag: 62270a5a-523e-44ee-b15d-b7b82011a42c
+		sourceLineageTag: PreviousEffectiveRent
+		summarizeBy: sum
+		sourceColumn: PreviousEffectiveRent
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column IsTradeOutEligible
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 61701cea-28cf-43db-93a9-c2ca839c3b38
+		sourceLineageTag: IsTradeOutEligible
+		summarizeBy: none
+		sourceColumn: IsTradeOutEligible
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseTradeOutPct
+		dataType: double
+		lineageTag: 4ad1547b-6c18-43fc-ac49-2c45f5aa9fb9
+		sourceLineageTag: LeaseTradeOutPct
+		summarizeBy: sum
+		sourceColumn: LeaseTradeOutPct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column IsInTradeOutBand
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 08ed1b55-492d-4a35-951a-0c42b2f34eb3
+		sourceLineageTag: IsInTradeOutBand
+		summarizeBy: none
+		sourceColumn: IsInTradeOutBand
+
+		annotation SummarizationSetBy = Automatic
+
+	column HasNotice
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1131259a-c2cf-4794-a9ec-bc1a2cc8c9c1
+		sourceLineageTag: HasNotice
+		summarizeBy: none
+		sourceColumn: HasNotice
+
+		annotation SummarizationSetBy = Automatic
+
+	column HasRenewal
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6754668a-1c50-4454-acf2-fe734ab79686
+		sourceLineageTag: HasRenewal
+		summarizeBy: none
+		sourceColumn: HasRenewal
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousLeaseTerm
+		dataType: int64
+		formatString: 0
+		lineageTag: 811335a7-f133-40c4-a682-644f12bc5cd2
+		sourceLineageTag: PreviousLeaseTerm
+		summarizeBy: sum
+		sourceColumn: PreviousLeaseTerm
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseArea
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 63734a16-9511-41ef-8394-d0f0d3566cfb
+		sourceLineageTag: LeaseArea
+		summarizeBy: sum
+		sourceColumn: LeaseArea
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column ConcessionOutlier
+		dataType: string
+		lineageTag: 1fad38b7-2748-43e0-849a-2dfbea834457
+		sourceLineageTag: ConcessionOutlier
+		summarizeBy: none
+		sourceColumn: ConcessionOutlier
+
+		annotation SummarizationSetBy = Automatic
+
+	column RentGrowthOutlier
+		dataType: string
+		lineageTag: 59c7f27a-7e66-4eec-b565-a013bc6e5aca
+		sourceLineageTag: RentGrowthOutlier
+		summarizeBy: none
+		sourceColumn: RentGrowthOutlier
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsResidential
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 93989695-031a-4db7-ba38-9178bb1707da
+		sourceLineageTag: IsResidential
+		summarizeBy: none
+		sourceColumn: IsResidential
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenantId
+		dataType: int64
+		formatString: 0
+		lineageTag: 928dc0c2-cf01-4828-8048-19185feebe79
+		sourceLineageTag: TenantId
+		summarizeBy: count
+		sourceColumn: TenantId
+
+		annotation SummarizationSetBy = Automatic
+
+	column PreviousTenantId
+		dataType: int64
+		formatString: 0
+		lineageTag: 3fbfb21e-b2a9-452f-a658-633d4defb362
+		sourceLineageTag: PreviousTenantId
+		summarizeBy: count
+		sourceColumn: PreviousTenantId
+
+		annotation SummarizationSetBy = Automatic
+
+	column _portfolio
+		dataType: string
+		isHidden
+		lineageTag: 5e2d15a0-b3f6-495e-b5de-a5ec03ab44c5
+		sourceLineageTag: _portfolio
+		summarizeBy: none
+		sourceColumn: _portfolio
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column _run_id
+		dataType: string
+		isHidden
+		lineageTag: c7b36752-0e33-449c-bbba-6e9b22fc3713
+		sourceLineageTag: _run_id
+		summarizeBy: none
+		sourceColumn: _run_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactLeaseActivity = entity
+		mode: directLake
+		source
+			entityName: factleaseactivity
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+

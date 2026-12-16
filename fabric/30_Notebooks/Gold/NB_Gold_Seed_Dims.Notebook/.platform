@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Gold_Seed_Dims",
+    "description": "Seeds the 8 Gold dimension builders into config.gold_control"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "569be6dc-4a2e-9885-4de2-9e8e5209bbfe"
+  }
+}

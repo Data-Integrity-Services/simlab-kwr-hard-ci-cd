@@ -1,0 +1,76 @@
+relationship de8be708-dc68-2478-f16c-73792c841696
+	fromColumn: FactFinancial.PortfolioKey
+	toColumn: DimPortfolio.PortfolioKey
+
+relationship b7c94970-15b4-2b2c-44f9-ba3b5707e38f
+	fromColumn: FactFinancial.PropertyKey
+	toColumn: DimProperty.PropertyKey
+
+relationship 4be557ea-e5df-1d77-b383-8a41613c9af4
+	fromColumn: FactFinancial.AccountKey
+	toColumn: DimAccount.AccountKey
+
+relationship 8c80338b-a5e2-8d14-0601-91725c482b4d
+	fromColumn: FactFinancial.BookKey
+	toColumn: DimBook.BookKey
+
+relationship 7a279d06-6d4b-54bf-3cf8-354e19585d67
+	fromColumn: FactFinancial.MonthKey
+	toColumn: DimMonth.MonthKey
+
+relationship 28b294d1-ebc5-27db-2a4b-34c569f90c0b
+	fromColumn: FactUnitOccupancy.PortfolioKey
+	toColumn: DimPortfolio.PortfolioKey
+
+relationship 2f00a389-be70-79e9-7cf8-d2597827d289
+	fromColumn: FactUnitOccupancy.PropertyKey
+	toColumn: DimProperty.PropertyKey
+
+relationship 0c71ffca-8b60-6a2e-ae58-172102019929
+	fromColumn: FactUnitOccupancy.UnitKey
+	toColumn: DimUnit.UnitKey
+
+relationship 12524ed6-1f8b-b8ca-0ab3-f7fe6d487507
+	fromColumn: FactUnitOccupancy.MonthKey
+	toColumn: DimMonth.MonthKey
+
+relationship 00943c3a-7171-c77e-69fa-d4deb3ddd20c
+	fromColumn: FactLeaseActivity.PortfolioKey
+	toColumn: DimPortfolio.PortfolioKey
+
+relationship b89fd392-9ce6-4d9c-620c-d1f0b392b97c
+	fromColumn: FactLeaseActivity.PropertyKey
+	toColumn: DimProperty.PropertyKey
+
+relationship 0621ec9b-9ebe-d7c3-7bdd-306313e6965d
+	fromColumn: FactLeaseActivity.UnitKey
+	toColumn: DimUnit.UnitKey
+
+relationship b5213545-4d23-15a9-5fea-ac505458ff7e
+	fromColumn: FactLeaseActivity.LeaseKey
+	toColumn: DimLease.LeaseKey
+
+relationship 215040ea-1871-3342-c7ed-a39b8d2862df
+	fromColumn: FactLeaseActivity.MonthKey
+	toColumn: DimMonth.MonthKey
+
+relationship f528ab13-8e61-3130-5ea9-5fdc41ece82c
+	fromColumn: FactArrears.PortfolioKey
+	toColumn: DimPortfolio.PortfolioKey
+
+relationship bb95e44a-a290-05d6-7175-bc96058a297e
+	fromColumn: FactArrears.PropertyKey
+	toColumn: DimProperty.PropertyKey
+
+relationship 3476ebac-119d-3911-ca24-b2f886ebf95a
+	fromColumn: FactArrears.LeaseKey
+	toColumn: DimLease.LeaseKey
+
+relationship ff97df3b-9e7a-7bc7-4fb3-e873271dcabf
+	fromColumn: FactArrears.ChargeCodeKey
+	toColumn: DimChargeCode.ChargeCodeKey
+
+relationship fbd71655-6dd4-f5d1-6266-f8565d157b67
+	fromColumn: FactArrears.MonthKey
+	toColumn: DimMonth.MonthKey
+

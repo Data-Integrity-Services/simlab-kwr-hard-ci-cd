@@ -1,0 +1,225 @@
+table FactFinancial
+	lineageTag: 436a8ef9-e136-4e7e-bdef-6def1878ab04
+	sourceLineageTag: [dbo].[factfinancial]
+
+	/// Sum of displayed actual amounts; reporting books only, sign flipped where the kw_is line negates (BR-03, BR-04, BR-05, BR-08)
+	measure Actual = CALCULATE ( SUM ( FactFinancial[DisplayedAmount] ), FactFinancial[AmountType] = "Actual" )
+		formatString: 0.00
+		displayFolder: Financial
+		lineageTag: 62986066-c92e-4a39-aea2-04a1f9a634a9
+
+		changedProperty = Name
+
+		changedProperty = Description
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	/// Sum of displayed budget amounts; C adds Accrual and KW Budget (BR-04).
+	measure Budget = CALCULATE ( SUM ( FactFinancial[DisplayedAmount] ), FactFinancial[AmountType] = "Budget" )
+		formatString: 0.00
+		displayFolder: Financial
+		lineageTag: a294e31f-f363-4507-aca6-97304e726d9c
+
+		changedProperty = Name
+
+		changedProperty = Description
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	/// Actual minus budget (BR-10).
+	measure Variance = [Actual] - [Budget]
+		formatString: 0.00
+		displayFolder: Financial
+		lineageTag: 4d341406-0ffd-4428-82e1-9c57d2062ecb
+
+		changedProperty = Name
+
+		changedProperty = Description
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	/// Variance divided by the absolute budget; blank when budget is zero (BR-10)
+	measure 'Variance %' = DIVIDE ( [Variance], ABS ( [Budget] ) )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Financial
+		lineageTag: d0c4b136-4c8b-467a-9024-7775172dfbce
+
+		changedProperty = Name
+
+		changedProperty = Description
+
+		changedProperty = DisplayFolder
+
+		changedProperty = FormatString
+
+	column PortfolioKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 65d6f6df-d9b8-4b74-9da9-768dd0565a51
+		sourceLineageTag: PortfolioKey
+		summarizeBy: none
+		sourceColumn: PortfolioKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 591aa820-3394-4124-ab8d-bdb7bdd42687
+		sourceLineageTag: PropertyKey
+		summarizeBy: none
+		sourceColumn: PropertyKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column AccountKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 86baa6d3-c371-4414-a4f8-a722d06a5a1a
+		sourceLineageTag: AccountKey
+		summarizeBy: none
+		sourceColumn: AccountKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column BookKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9e27ffed-9a29-4f32-87a0-429de002bfb6
+		sourceLineageTag: BookKey
+		summarizeBy: none
+		sourceColumn: BookKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0f528e32-8870-4634-999f-c3a62dfb1efd
+		sourceLineageTag: MonthKey
+		summarizeBy: none
+		sourceColumn: MonthKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d9594d37-bacc-4b6e-a3cb-f2333496fff6
+		sourceLineageTag: MonthDate
+		summarizeBy: none
+		sourceColumn: MonthDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column AmountType
+		dataType: string
+		lineageTag: 6fca3bac-ec81-4fe4-952e-fb83d7cfb620
+		sourceLineageTag: AmountType
+		summarizeBy: none
+		sourceColumn: AmountType
+
+		annotation SummarizationSetBy = Automatic
+
+	column SignedAmount
+		dataType: double
+		isHidden
+		lineageTag: 5a44d8f3-0b57-4212-a837-db925ea1ee59
+		sourceLineageTag: SignedAmount
+		summarizeBy: sum
+		sourceColumn: SignedAmount
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column NegateFlag
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 398c9f80-415e-4d19-8e85-7be80d76e05f
+		sourceLineageTag: NegateFlag
+		summarizeBy: none
+		sourceColumn: NegateFlag
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column DisplayedAmount
+		dataType: double
+		lineageTag: 57ad53bc-61cb-4946-a21f-bca7a1cde198
+		sourceLineageTag: DisplayedAmount
+		summarizeBy: sum
+		sourceColumn: DisplayedAmount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column IsUnmapped
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 62a2280b-38d0-49dc-abb9-e563b5ea14f8
+		sourceLineageTag: IsUnmapped
+		summarizeBy: none
+		sourceColumn: IsUnmapped
+
+		annotation SummarizationSetBy = Automatic
+
+	column _portfolio
+		dataType: string
+		isHidden
+		lineageTag: 3a9b8340-58db-46de-b68f-71a7079d64db
+		sourceLineageTag: _portfolio
+		summarizeBy: none
+		sourceColumn: _portfolio
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column _run_id
+		dataType: string
+		isHidden
+		lineageTag: 04432e57-ef59-44d6-a53d-da8b140d27fe
+		sourceLineageTag: _run_id
+		summarizeBy: none
+		sourceColumn: _run_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactFinancial = entity
+		mode: directLake
+		source
+			entityName: factfinancial
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+

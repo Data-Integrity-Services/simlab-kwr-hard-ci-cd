@@ -1,0 +1,281 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "layer": {
+              "value": "SILVER",
+              "type": "String"
+            }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Check_Silver",
+        "description": "Runs NB_DQ_Checks on the Silver rules (keys, reporting tree, loaded portfolios, load window) before anything is built; an error rule that fails stops the run",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Build_Gold",
+        "description": "Runs NB_Gold_Table: builds every enabled Gold table into its staging table in LH_Gold.stg; nothing is written to Gold",
+        "dependsOn": [
+          {
+            "activity": "Check_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "layer": {
+              "value": "GOLD",
+              "type": "String"
+            },
+            "source": {
+              "value": "stage",
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Check_Gold",
+        "description": "Runs NB_DQ_Checks on the Gold rules, reading the staged tables (Gold as it will be after publishing); an error rule that fails stops the run before Gold changes",
+        "dependsOn": [
+          {
+            "activity": "Build_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "0ff27eef-baf3-b11b-4d60-b9ba0ef715b2",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@pipeline().parameters.portfolios",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "from_month": {
+              "value": {
+                "value": "@pipeline().parameters.from_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "to_month": {
+              "value": {
+                "value": "@pipeline().parameters.to_month",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Publish_Gold",
+        "description": "Runs NB_Gold_Publish: copies the checked staging tables to LH_Gold.dbo and writes one row per table to log.gold_run",
+        "dependsOn": [
+          {
+            "activity": "Check_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[config].[usp_gold_finish]",
+          "storedProcedureParameters": {
+            "run_id": {
+              "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+              "type": "String"
+            },
+            "portfolios": {
+              "value": "@pipeline().parameters.portfolios",
+              "type": "String"
+            },
+            "from_month": {
+              "value": "@pipeline().parameters.from_month",
+              "type": "String"
+            },
+            "to_month": {
+              "value": "@pipeline().parameters.to_month",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Finish_Gold",
+        "description": "Writes the refresh time and scope to log.gold_refresh, only after the checked Gold was published",
+        "dependsOn": [
+          {
+            "activity": "Publish_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "run_id": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "portfolios": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "from_month": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "to_month": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    }
+  }
+}

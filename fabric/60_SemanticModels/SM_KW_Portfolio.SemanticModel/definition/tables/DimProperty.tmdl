@@ -1,0 +1,266 @@
+table DimProperty
+	lineageTag: 4235b420-9660-40b3-afee-455b86620a23
+	sourceLineageTag: [dbo].[dimproperty]
+
+	column PropertyKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cfec3a0f-12dc-4bb7-8166-82c75d95e10e
+		sourceLineageTag: PropertyKey
+		summarizeBy: none
+		sourceColumn: PropertyKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyCode
+		dataType: string
+		lineageTag: 7465811b-f19d-46ce-8480-782405fef83e
+		sourceLineageTag: PropertyCode
+		summarizeBy: none
+		sourceColumn: PropertyCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyName
+		dataType: string
+		lineageTag: f10c8241-5f96-45f0-9c2e-4452c25d9658
+		sourceLineageTag: PropertyName
+		summarizeBy: none
+		sourceColumn: PropertyName
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsActive
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c1846056-dc6a-4fb7-acdf-ed6e0b4c4f5c
+		sourceLineageTag: IsActive
+		summarizeBy: none
+		sourceColumn: IsActive
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsResidential
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f8d18393-5685-43a2-9230-4b4753b19653
+		sourceLineageTag: IsResidential
+		summarizeBy: none
+		sourceColumn: IsResidential
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCommercial
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2ff46afe-86b9-4e3d-9a2f-d8259600c522
+		sourceLineageTag: IsCommercial
+		summarizeBy: none
+		sourceColumn: IsCommercial
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsAffordable
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 69f8a9d6-e08d-4ee3-b2d4-e56375f58d3b
+		sourceLineageTag: IsAffordable
+		summarizeBy: none
+		sourceColumn: IsAffordable
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsSenior
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8562ac7d-7bc7-46f2-a382-c8e61ac4d1e7
+		sourceLineageTag: IsSenior
+		summarizeBy: none
+		sourceColumn: IsSenior
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsStudent
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 4c5d8837-4f15-4e9d-a8b8-d5105b1cada9
+		sourceLineageTag: IsStudent
+		summarizeBy: none
+		sourceColumn: IsStudent
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsMilitary
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c41cade8-b2a1-40b1-9b81-c9f349c63aed
+		sourceLineageTag: IsMilitary
+		summarizeBy: none
+		sourceColumn: IsMilitary
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsPublicHousing
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b4f26273-e4f9-4df3-a6a7-e751ceed7bcb
+		sourceLineageTag: IsPublicHousing
+		summarizeBy: none
+		sourceColumn: IsPublicHousing
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCondo
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c1ef5285-d514-4a82-8ac2-dac2e53c6c30
+		sourceLineageTag: IsCondo
+		summarizeBy: none
+		sourceColumn: IsCondo
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCoOp
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1f4f89f8-1341-4a0b-a3ef-1db53c45215a
+		sourceLineageTag: IsCoOp
+		summarizeBy: none
+		sourceColumn: IsCoOp
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsAssociation
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: dbccdfd6-d07e-4879-8f66-acf5b03475f0
+		sourceLineageTag: IsAssociation
+		summarizeBy: none
+		sourceColumn: IsAssociation
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCSH
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 4ed6e7a9-00b9-4870-bbc8-94f32656bb14
+		sourceLineageTag: IsCSH
+		summarizeBy: none
+		sourceColumn: IsCSH
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsInternational
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 500bb87f-7cb9-4747-bb4e-dd1cec3078f8
+		sourceLineageTag: IsInternational
+		summarizeBy: none
+		sourceColumn: IsInternational
+
+		annotation SummarizationSetBy = Automatic
+
+	column PostalAddress
+		dataType: string
+		lineageTag: 40900871-7a18-4010-95c1-fd92f0af6cab
+		sourceLineageTag: PostalAddress
+		summarizeBy: none
+		sourceColumn: PostalAddress
+
+		annotation SummarizationSetBy = Automatic
+
+	column PostalCity
+		dataType: string
+		lineageTag: 348fc20c-ec2f-4b7f-9972-c75c569f2ce5
+		sourceLineageTag: PostalCity
+		summarizeBy: none
+		sourceColumn: PostalCity
+
+		annotation SummarizationSetBy = Automatic
+
+	column PostalState
+		dataType: string
+		lineageTag: 8bb87472-296f-4eef-a923-2162c7f59a30
+		sourceLineageTag: PostalState
+		summarizeBy: none
+		sourceColumn: PostalState
+
+		annotation SummarizationSetBy = Automatic
+
+	column PostalZipCode
+		dataType: string
+		lineageTag: d6a78410-91e0-4158-8d9b-3f7b4d26856e
+		sourceLineageTag: PostalZipCode
+		summarizeBy: none
+		sourceColumn: PostalZipCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column PostalCountry
+		dataType: string
+		lineageTag: 7b762ee6-3c6c-472e-9544-d4a1b75a84b6
+		sourceLineageTag: PostalCountry
+		summarizeBy: none
+		sourceColumn: PostalCountry
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyLastClosedPeriod
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 2de0a013-a4ee-478a-9273-cf853ce6fb72
+		sourceLineageTag: PropertyLastClosedPeriod
+		summarizeBy: none
+		sourceColumn: PropertyLastClosedPeriod
+
+		annotation SummarizationSetBy = Automatic
+
+	column PortfolioCode
+		dataType: string
+		lineageTag: 5f6d45d7-ca69-463d-becc-ec60982bf9ab
+		sourceLineageTag: PortfolioCode
+		summarizeBy: none
+		sourceColumn: PortfolioCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsInKwAll
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 53df80cb-336e-4a2b-8d77-ded8e9aef59b
+		sourceLineageTag: IsInKwAll
+		summarizeBy: none
+		sourceColumn: IsInKwAll
+
+		annotation SummarizationSetBy = Automatic
+
+	column RegionListCode
+		dataType: string
+		lineageTag: e872b1ad-3cd5-44a3-98c5-a2b2bf3b14cc
+		sourceLineageTag: RegionListCode
+		summarizeBy: none
+		sourceColumn: RegionListCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column PropertyLists
+		dataType: string
+		lineageTag: 50862de2-a200-4487-8d6c-cb01269995e4
+		sourceLineageTag: PropertyLists
+		summarizeBy: none
+		sourceColumn: PropertyLists
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimProperty = entity
+		mode: directLake
+		source
+			entityName: dimproperty
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+

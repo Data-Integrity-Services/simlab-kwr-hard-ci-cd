@@ -1,0 +1,45 @@
+# fabric-cicd parameters (RE-03). Built from the items on `dev` (16 Dec 2026).
+# DEV values found in the item files -> value per target environment (TEST / PROD).
+# Workspace, lakehouse and warehouse values are resolved at deploy time from the
+# target workspace, so only DEV values are written here.
+
+find_replace:
+  # ---- DEV workspace id: notebooks (default lakehouse), dataflow destination, semantic model ----
+  - find_value: "e1d71b26-153a-4bee-b3dc-268e88b35967"
+    replace_value:
+      _ALL_: "$workspace.$id"
+
+  # ---- Lakehouses ----
+  - find_value: "bb6879e1-4b94-4f9d-8c16-dd6c4b1ebb9e"      # LH_Bronze: notebooks, DF_YDC_Bronze
+    replace_value:
+      _ALL_: "$items.Lakehouse.LH_Bronze.$id"
+  - find_value: "c1a8d81c-d212-4414-a69b-31135da35739"      # LH_Silver: notebooks
+    replace_value:
+      _ALL_: "$items.Lakehouse.LH_Silver.$id"
+  - find_value: "c3c431ec-4e5e-42be-bf7f-f8c338b57e92"      # LH_Gold: Gold notebooks, SM_KW_Portfolio
+    replace_value:
+      _ALL_: "$items.Lakehouse.LH_Gold.$id"
+
+  # ---- WH_Config SQL endpoint used by Lookup / Stored procedure activities (5 pipelines) ----
+  - find_value: "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com"
+    replace_value:
+      _ALL_: "$items.Warehouse.WH_Config.$sqlendpoint"
+    item_type: "DataPipeline"
+
+  # ---- Key Vault connection used by PL_Bronze_Ingest / KV_Creds ----
+  # DEV = "KWR T01 KV dev (SP)". TEST and PROD ids from
+  # Settings > Manage connections and gateways.
+  - find_value: "feb89ff6-fa27-4451-8fd9-3251fd53d40c"
+    replace_value:
+      TEST: "0d53a023-9c0b-4ac7-96ad-2f6299a5eb7f"   # KWR T01 KV test (SP), kv-kwr-t01-test
+      PROD: "513d8ee9-cb85-498c-b2ff-b8b080bae06f"   # KWR T01 KV prod (SP)
+    item_type: "DataPipeline"
+
+  # ---- Lab YDC API base address (DF_YDC_Bronze) ----
+  # Same lab API for every environment today; change a value here if the lab gives
+  # TEST or PROD-like its own address.
+  - find_value: "https://kw-ydc.lab.internal:8443/"
+    replace_value:
+      TEST: "https://kw-ydc.lab.internal:8443/"
+      PROD: "https://kw-ydc.lab.internal:8443/"
+    item_type: "Dataflow"

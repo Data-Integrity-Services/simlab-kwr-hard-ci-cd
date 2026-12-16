@@ -1,0 +1,41 @@
+[
+  {
+    "name": "refresh_info",
+    "path": "/Tables/dbo",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/log/gold_refresh",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "portfolio_book",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/portfolio_book",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "portfolio",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/portfolio",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  }
+]
