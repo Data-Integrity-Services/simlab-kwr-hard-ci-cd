@@ -11,3 +11,9 @@ bindings:
   - LH_GOLD_ID                # Gold notebooks, SM_KW_Portfolio
   - WH_CONFIG_SQL_ENDPOINT    # WH_Config host in pipeline Lookup / Stored procedure activities
   - KV_CONNECTION_ID          # PL_Bronze_Ingest / KV_Creds (Key Vault connection)
+
+# Folders that stay in DEV only. Any folder under fabric/ with one of these names
+# (any letter case) is removed from `test` and `main` by the Bind ids workflow,
+# so Update all does not bring those items to TEST or PROD.
+exclude_folders:
+  - archive
