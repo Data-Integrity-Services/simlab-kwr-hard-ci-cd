@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Gold_MLV_Load",
+    "description": "Builds Gold as materialized lake views in LH_Gold.mlv, one per enabled row of config.gold_control (test of DR-14)"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "ede4a521-84e6-b172-4bff-89303fbba886"
+  }
+}

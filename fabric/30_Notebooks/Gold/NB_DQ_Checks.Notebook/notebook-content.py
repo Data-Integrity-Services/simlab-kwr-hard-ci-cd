@@ -39,7 +39,7 @@
 # - `source = dbo`: the views point at the published Gold.
 # - `source = stage`: the views point at the Gold that publishing would produce: the staging tables of this run, and for a scoped run the published rows outside the scope plus the staged rows. This is how the pipeline checks data before it reaches Gold. A rule that still reads `LH_Gold.dbo` fails with an Error, so it can never check yesterday's data by mistake.
 # 
-# **Inputs** (set by `PL_Gold_Load`): `run_id`; `layer` = SILVER, GOLD, or empty for all rules; `source` = dbo or stage; `portfolios`, `from_month`, `to_month` = the scope of the Gold run (needed for `source = stage`).
+# **Inputs** (set by `PL_Gold_Load`): `run_id`; `layer` = SILVER, GOLD, or empty for all rules; `source` = dbo or stage; `windows` = the fact windows the Gold build staged (needed for `source = stage`): "" = full load, "[]" = no fact changed.
 # 
 # **Read the results:** `log.dq_result` has every row of every run. `log.v_dq_status` shows the status per portfolio for the latest run of each layer.
 
@@ -48,9 +48,7 @@
 run_id = ""
 layer = ""           # SILVER, GOLD, or empty = all rules
 source = "dbo"       # dbo: Gold rules read the published Gold; stage: they read the staged tables (Gold as it will be after publishing)
-portfolios = ""      # the scope of the Gold run, used with source = stage
-from_month = ""      # yyyy-MM-dd
-to_month = ""        # yyyy-MM-dd
+windows = ""         # with source = stage: the fact windows the Gold build staged ("" = full load)
 
 # METADATA ********************
 
@@ -130,16 +128,22 @@ def month_start(text):
     return datetime.strptime(text.strip(), "%Y-%m-%d").strftime("%Y-%m-01")
 
 
-# the scope of the Gold run, as in NB_Gold_Table: when set, only those fact rows are replaced by a publish
-conditions = []
-portfolio_ids = [int(x.strip()) for x in portfolios.split(",") if x.strip()]
-if portfolio_ids:
-    conditions.append(f"PortfolioKey IN ({', '.join(str(i) for i in portfolio_ids)})")
-if from_month.strip():
-    conditions.append(f"MonthDate >= DATE '{month_start(from_month)}'")
-if to_month.strip():
-    conditions.append(f"MonthDate <= DATE '{month_start(to_month)}'")
-scope_sql = " AND ".join(conditions)  # empty = no scope
+def scope_of(windows):
+    """The fact rows the Gold run replaces, as in NB_Gold_Table: "" = all rows, "[]" = none, else a JSON list of windows."""
+    if not windows.strip():
+        return ""
+    conditions = []
+    for w in json.loads(windows):
+        parts = [f"PortfolioKey = {int(w['portfolio'])}"] if w.get("portfolio") not in (None, "") else []
+        if w.get("from_month"):
+            parts.append(f"MonthDate >= DATE '{month_start(w['from_month'])}'")
+        if w.get("to_month"):
+            parts.append(f"MonthDate <= DATE '{month_start(w['to_month'])}'")
+        conditions.append("(" + (" AND ".join(parts) or "TRUE") + ")")
+    return " OR ".join(conditions) or "FALSE"
+
+
+scope_sql = scope_of(windows)
 
 
 def register_gold_views():

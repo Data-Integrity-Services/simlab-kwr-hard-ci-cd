@@ -45,6 +45,13 @@
               },
               "type": "String"
             },
+            "load_mode": {
+              "value": {
+                "value": "@pipeline().parameters.load_mode",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
             "portfolios": {
               "value": {
                 "value": "@pipeline().parameters.portfolios",
@@ -77,7 +84,7 @@
           "secureOutput": false
         },
         "name": "Build_Gold",
-        "description": "Runs NB_Gold_Table: builds every enabled Gold table into its staging table in LH_Gold.stg; nothing is written to Gold",
+        "description": "Runs NB_Gold_Table: builds every enabled Gold table into its staging table in LH_Gold.stg (facts: only the windows of load_mode); nothing is written to Gold",
         "dependsOn": [
           {
             "activity": "Check_Silver",
@@ -108,23 +115,9 @@
               "value": "stage",
               "type": "String"
             },
-            "portfolios": {
+            "windows": {
               "value": {
-                "value": "@pipeline().parameters.portfolios",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "from_month": {
-              "value": {
-                "value": "@pipeline().parameters.from_month",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "to_month": {
-              "value": {
-                "value": "@pipeline().parameters.to_month",
+                "value": "@json(activity('Build_Gold').output.result.exitValue).windows",
                 "type": "Expression"
               },
               "type": "String"
@@ -163,23 +156,9 @@
               },
               "type": "String"
             },
-            "portfolios": {
+            "windows": {
               "value": {
-                "value": "@pipeline().parameters.portfolios",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "from_month": {
-              "value": {
-                "value": "@pipeline().parameters.from_month",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "to_month": {
-              "value": {
-                "value": "@pipeline().parameters.to_month",
+                "value": "@json(activity('Build_Gold').output.result.exitValue).windows",
                 "type": "Expression"
               },
               "type": "String"
@@ -225,6 +204,10 @@
             "to_month": {
               "value": "@pipeline().parameters.to_month",
               "type": "String"
+            },
+            "windows": {
+              "value": "@json(activity('Build_Gold').output.result.exitValue).windows",
+              "type": "String"
             }
           }
         },
@@ -263,6 +246,10 @@
       "run_id": {
         "type": "string",
         "defaultValue": ""
+      },
+      "load_mode": {
+        "type": "string",
+        "defaultValue": "incremental"
       },
       "portfolios": {
         "type": "string",

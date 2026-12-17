@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "PL_Gold_MLV_Load",
+    "description": "Gold as materialized lake views (test of DR-14): runs NB_Gold_MLV_Load"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b308734a-7dc3-9255-4540-1565829145ed"
+  }
+}

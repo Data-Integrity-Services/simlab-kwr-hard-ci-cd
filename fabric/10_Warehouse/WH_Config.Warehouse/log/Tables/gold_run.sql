@@ -6,7 +6,8 @@ CREATE TABLE [log].[gold_run] (
     [stg_rows]     BIGINT         NULL,
     [gold_rows]    BIGINT         NULL,
     [error]        VARCHAR (4000) NULL,
-    [log_ts]       DATETIME2 (6)  NOT NULL
+    [log_ts]       DATETIME2 (6)  NOT NULL,
+    [load_mode]    VARCHAR (20)   NULL
 );
 
 
