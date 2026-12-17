@@ -1,7 +1,7 @@
 # Git sync per environment: dev -> DEV, test -> TEST, main -> PROD-like.
-# After a PR is merged into `test` or `main`, rewrite the ids listed in bindings.yml
-# to that environment and commit the result to the same branch. The admin then runs
-# "Update all" in the TEST or PROD-like workspace.
+# After a PR is merged into `test` or `main`, remove DEV-only folders (archive),
+# rewrite the ids listed in bindings.yml to that environment and commit the result
+# to the same branch. The admin then runs "Update all" in the TEST or PROD workspace.
 name: Bind ids
 
 on:
@@ -46,7 +46,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add fabric
+          git add -A fabric
           if git diff --cached --quiet; then
             echo "Ids already bound, nothing to commit."
           else
