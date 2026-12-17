@@ -1,7 +1,9 @@
 # Git sync per environment: dev -> DEV, test -> TEST, main -> PROD-like.
-# After a PR is merged into `test` or `main`, remove DEV-only folders (archive),
-# rewrite the ids listed in bindings.yml to that environment and commit the result
-# to the same branch. The admin then runs "Update all" in the TEST or PROD workspace.
+# Run workflow on `test` = promote dev to test: test/fabric is rebuilt as an exact
+# copy of dev/fabric (so moving or deleting items in DEV never conflicts), then
+# DEV-only folders (archive) are removed and the ids are rewritten to TEST.
+# After a push to `test` or `main`, the same binding runs without taking dev.
+# The admin then runs "Update all" in the TEST or PROD workspace.
 name: Bind ids
 
 on:
@@ -23,12 +25,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - run: pip install pyyaml
+
+      - name: Git identity
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Take fabric/ from dev (manual run on test)
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'test'
+        run: |
+          git fetch origin dev
+          echo "DEV_SHA=$(git rev-parse --short origin/dev)" >> "$GITHUB_ENV"
+          git merge -s ours --no-commit --no-ff origin/dev || true
+          git rm -r -q --cached fabric
+          rm -rf fabric
+          git checkout origin/dev -- fabric
 
       - name: Rewrite ids
         env:
@@ -44,12 +63,20 @@ jobs:
 
       - name: Commit to ${{ github.ref_name }}
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A fabric
-          if git diff --cached --quiet; then
-            echo "Ids already bound, nothing to commit."
+          {
+            echo ""
+            echo "### Changed under fabric/"
+            echo '```'
+            git diff --cached --name-status HEAD -- fabric || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git commit -m "Promote dev ($DEV_SHA) to test [skip ci]"
+          elif git diff --cached --quiet HEAD; then
+            echo "Nothing to commit."
+            exit 0
           else
             git commit -m "Bind ids for ${{ github.ref_name }} [skip ci]"
-            git push
           fi
+          git push origin HEAD:${{ github.ref_name }}
