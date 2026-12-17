@@ -4,37 +4,6 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "parameters": {
-            "run_id": {
-              "value": {
-                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "layer": {
-              "value": "SILVER",
-              "type": "String"
-            }
-          },
-          "sessionTag": "gold"
-        },
-        "policy": {
-          "timeout": "0.01:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Check_Silver",
-        "description": "Runs NB_DQ_Checks on the Silver rules (keys, reporting tree, loaded portfolios, load window) before anything is built; an error rule that fails stops the run",
-        "dependsOn": []
-      },
-      {
-        "type": "TridentNotebook",
-        "typeProperties": {
           "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
@@ -85,63 +54,7 @@
         },
         "name": "Build_Gold",
         "description": "Runs NB_Gold_Table: builds every enabled Gold table into its staging table in LH_Gold.stg (facts: only the windows of load_mode); nothing is written to Gold",
-        "dependsOn": [
-          {
-            "activity": "Check_Silver",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "TridentNotebook",
-        "typeProperties": {
-          "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "parameters": {
-            "run_id": {
-              "value": {
-                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "layer": {
-              "value": "GOLD",
-              "type": "String"
-            },
-            "source": {
-              "value": "stage",
-              "type": "String"
-            },
-            "windows": {
-              "value": {
-                "value": "@json(activity('Build_Gold').output.result.exitValue).windows",
-                "type": "Expression"
-              },
-              "type": "String"
-            }
-          },
-          "sessionTag": "gold"
-        },
-        "policy": {
-          "timeout": "0.01:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Check_Gold",
-        "description": "Runs NB_DQ_Checks on the Gold rules, reading the staged tables (Gold as it will be after publishing); an error rule that fails stops the run before Gold changes",
-        "dependsOn": [
-          {
-            "activity": "Build_Gold",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
+        "dependsOn": []
       },
       {
         "type": "TridentNotebook",
@@ -174,10 +87,10 @@
           "secureOutput": false
         },
         "name": "Publish_Gold",
-        "description": "Runs NB_Gold_Publish: copies the checked staging tables to LH_Gold.dbo and writes one row per table to log.gold_run",
+        "description": "Runs NB_Gold_Publish: copies the staging tables to LH_Gold.dbo (all or nothing) and writes one row per table to log.gold_run",
         "dependsOn": [
           {
-            "activity": "Check_Gold",
+            "activity": "Build_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]

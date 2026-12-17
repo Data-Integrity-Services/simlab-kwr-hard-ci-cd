@@ -32,14 +32,14 @@
 # 2. First builds the view `property_scope` (the exclusion list, BR-14, and the manager change, BR-20, which every builder reads). Then builds every table, 8 at a time. Each result goes to `LH_Gold.stg.stg_<table>`, with this run's id in the column `_stg_run_id`.
 # 3. Writes one row per table to `WH_Config.log.gold_run`: **Staged** with the row count, or **Failed** with the error.
 # 
-# Next in `PL_Gold_Load`: `NB_DQ_Checks` checks the staged tables, then `NB_Gold_Publish` copies them to Gold.
+# Next in `PL_Gold_Load`: `NB_Gold_Publish` copies them to Gold. The data-quality checks run once a week in `PL_DQ_Weekly`.
 # 
 # **Which fact rows** (`load_mode`, set by `PL_Gold_Load`):
 # - `incremental` (the nightly run): per portfolio, the months Silver loaded since the last Gold load (from `log.etl_log`), up to the last month. Dimensions are always rebuilt in full (they are small). With no earlier Gold load it is a full load.
 # - `full`: every row, for example after a change of the config (exclusion list, manager change, books) or of a builder.
 # - backfill: `portfolios`, `from_month`, `to_month` set: only those rows (DP-02).
 # 
-# The notebook returns the windows it staged; `PL_Gold_Load` passes them to `NB_DQ_Checks` and `NB_Gold_Publish`, so all three use the same rows.
+# The notebook returns the windows it staged; `PL_Gold_Load` passes them to `NB_Gold_Publish`, so both use the same rows.
 
 
 # PARAMETERS CELL ********************

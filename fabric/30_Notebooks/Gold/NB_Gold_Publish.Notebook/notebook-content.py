@@ -26,7 +26,7 @@
 # MARKDOWN ********************
 
 # # NB_Gold_Publish
-# Copies the staged Gold tables to `LH_Gold.dbo`. Runs in `PL_Gold_Load` only after `NB_Gold_Table` staged them and `NB_DQ_Checks` passed.
+# Copies the staged Gold tables to `LH_Gold.dbo`. Runs in `PL_Gold_Load` only after `NB_Gold_Table` staged them.
 # 
 # 1. Refuses to run unless every table was staged by this run: every enabled table needs a `Staged` row in `log.gold_run`, and every staging table must hold only this run's rows (a scoped run also needs its rows inside the scope). If one table is not ready, **nothing** is copied.
 # 2. Copies each staging table to `LH_Gold.dbo`. Dimensions and full runs replace the table; a scoped run replaces only its rows of a fact.
