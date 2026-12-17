@@ -10,7 +10,7 @@
 # META     "lakehouse": {
 # META       "default_lakehouse": "c1a8d81c-d212-4414-a69b-31135da35739",
 # META       "default_lakehouse_name": "LH_Silver",
-# META       "default_lakehouse_workspace_id": "e1d71b26-153a-4bee-b3dc-268e88b35967",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
 # META           "id": "c1a8d81c-d212-4414-a69b-31135da35739"
