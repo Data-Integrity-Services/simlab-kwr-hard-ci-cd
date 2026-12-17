@@ -1,7 +1,9 @@
 # Git sync per environment: dev -> DEV, test -> TEST, main -> PROD-like.
-# Run workflow on `test` = promote dev to test: test/fabric is rebuilt as an exact
-# copy of dev/fabric (so moving or deleting items in DEV never conflicts), then
-# DEV-only folders (archive) are removed and the ids are rewritten to TEST.
+# Promote dev to test = test/fabric is rebuilt as an exact copy of dev/fabric (so
+# moving or deleting items in DEV never conflicts), then DEV-only folders (archive)
+# are removed and the ids are rewritten to TEST. It runs when the label `promote` is
+# added to a PR dev -> test (the PR then shows as merged), or on Run workflow on `test`.
+# TODO: require an approved review before the label promotes.
 # After a push to `test` or `main`, the same binding runs without taking dev.
 # The admin then runs "Update all" in the TEST or PROD workspace.
 name: Bind ids
@@ -12,6 +14,9 @@ on:
     paths:
       - "fabric/**"
   workflow_dispatch:
+  pull_request_target:
+    types: [labeled]
+    branches: [test]
 
 permissions:
   contents: write
@@ -22,10 +27,18 @@ concurrency:
 
 jobs:
   bind:
+    if: >-
+      github.event_name != 'pull_request_target' ||
+      (github.event.label.name == 'promote' &&
+       github.event.pull_request.head.ref == 'dev' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ github.event_name == 'pull_request_target' && 'test' || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.TARGET }}
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
@@ -39,8 +52,8 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Take fabric/ from dev (manual run on test)
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'test'
+      - name: Take fabric/ from dev (label on a PR, or manual run on test)
+        if: github.event_name == 'pull_request_target' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'test')
         run: |
           git fetch origin dev
           echo "DEV_SHA=$(git rev-parse --short origin/dev)" >> "$GITHUB_ENV"
@@ -53,7 +66,7 @@ jobs:
         env:
           ALL_VARS: ${{ toJSON(vars) }}
         run: |
-          case "${{ github.ref_name }}" in
+          case "$TARGET" in
             test) ENV=TEST ;;
             main) ENV=PROD ;;
             *) echo "Bind ids runs only on test or main"; exit 1 ;;
@@ -61,7 +74,7 @@ jobs:
           python scripts/bind_ids.py "$ENV"
           cat bind_report.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Commit to ${{ github.ref_name }}
+      - name: Commit to ${{ env.TARGET }}
         run: |
           git add -A fabric
           {
@@ -77,6 +90,6 @@ jobs:
             echo "Nothing to commit."
             exit 0
           else
-            git commit -m "Bind ids for ${{ github.ref_name }} [skip ci]"
+            git commit -m "Bind ids for $TARGET [skip ci]"
           fi
-          git push origin HEAD:${{ github.ref_name }}
+          git push origin "HEAD:$TARGET"
