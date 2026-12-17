@@ -1,0 +1,13 @@
+# Environment bindings for Git sync per environment (dev -> DEV, test -> TEST, main -> PROD).
+# Each name needs three repository variables: DEV_<NAME>, TEST_<NAME>, PROD_<NAME>
+# (Settings > Secrets and variables > Actions > Variables). They are ids, not secrets.
+# The Bind ids workflow replaces the other environments' values with the target's value
+# in every file under fabric/. To bind a new id: add one line here + the three variables.
+
+bindings:
+  - WORKSPACE_ID              # notebooks (default lakehouse), dataflow destination, semantic model
+  - LH_BRONZE_ID              # notebooks, DF_YDC_Bronze
+  - LH_SILVER_ID              # notebooks
+  - LH_GOLD_ID                # Gold notebooks, SM_KW_Portfolio
+  - WH_CONFIG_SQL_ENDPOINT    # WH_Config host in pipeline Lookup / Stored procedure activities
+  - KV_CONNECTION_ID          # PL_Bronze_Ingest / KV_Creds (Key Vault connection)
