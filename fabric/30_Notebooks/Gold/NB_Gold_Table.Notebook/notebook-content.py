@@ -32,17 +32,23 @@
 # 2. First builds the view `property_scope` (the exclusion list, BR-14, and the manager change, BR-20, which every builder reads). Then builds every table, 8 at a time. Each result goes to `LH_Gold.stg.stg_<table>`, with this run's id in the column `_stg_run_id`.
 # 3. Writes one row per table to `WH_Config.log.gold_run`: **Staged** with the row count, or **Failed** with the error.
 # 
-# Next in `PL_Gold_Load`: `NB_DQ_Checks` checks the staged tables, then `NB_Gold_Publish` copies them to Gold.
+# Next in `PL_Gold_Load`: `NB_Gold_Publish` copies them to Gold. The data-quality checks run once a week in `PL_DQ_Weekly`.
 # 
-# **Inputs** (set by `PL_Gold_Load`): `run_id` (required), and `portfolios`, `from_month`, `to_month` to rebuild only part of the facts. Empty means everything. `NB_Gold_Publish` must get the same values.
+# **Which fact rows** (`load_mode`, set by `PL_Gold_Load`):
+# - `incremental` (the nightly run): per portfolio, the months Silver loaded since the last Gold load (from `log.etl_log`), up to the last month. Dimensions are always rebuilt in full (they are small). With no earlier Gold load it is a full load.
+# - `full`: every row, for example after a change of the config (exclusion list, manager change, books) or of a builder.
+# - backfill: `portfolios`, `from_month`, `to_month` set: only those rows (DP-02).
+# 
+# The notebook returns the windows it staged; `PL_Gold_Load` passes them to `NB_Gold_Publish`, so both use the same rows.
 
 
 # PARAMETERS CELL ********************
 
-run_id = ""          # required: the pipeline run id (publish only copies what this run staged)
-portfolios = ""      # comma-separated portfolio numbers (database ids), empty = all
-from_month = ""      # yyyy-MM-dd, empty = from the first month
-to_month = ""        # yyyy-MM-dd, empty = up to the last month
+run_id = ""                 # required: the pipeline run id (publish only copies what this run staged)
+load_mode = "incremental"   # incremental: only the months Silver loaded since the last Gold load; full: everything
+portfolios = ""             # backfill (overrides load_mode): comma-separated portfolio numbers (database ids), empty = all
+from_month = ""             # backfill: yyyy-MM-dd, empty = from the first month
+to_month = ""               # backfill: yyyy-MM-dd, empty = up to the last month
 
 # METADATA ********************
 
@@ -54,7 +60,7 @@ to_month = ""        # yyyy-MM-dd, empty = up to the last month
 # MARKDOWN ********************
 
 # ## Step 1: Settings
-# Checks the inputs, turns the scope into one SQL condition and reads the control rows. Then loads the config the builder SQL reads: portfolios, reporting books, the exclusion list (BR-14) and the manager changes (BR-20).
+# Checks the inputs and reads the control rows. Then loads the config the builder SQL reads: portfolios, reporting books, the exclusion list (BR-14) and the manager changes (BR-20). Last, works out the fact windows of this run (see `load_mode` above).
 
 
 # CELL ********************
@@ -65,7 +71,6 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from delta.tables import DeltaTable
 
 start_time = time.time()
 if not run_id:
@@ -80,16 +85,23 @@ def month_start(text):
     return datetime.strptime(text.strip(), "%Y-%m-%d").strftime("%Y-%m-01")
 
 
-# scope_sql: when portfolios / from_month / to_month are set, only those fact rows are built and replaced
-conditions = []
-portfolio_ids = [int(x.strip()) for x in portfolios.split(",") if x.strip()]
-if portfolio_ids:
-    conditions.append(f"PortfolioKey IN ({', '.join(str(i) for i in portfolio_ids)})")
-if from_month.strip():
-    conditions.append(f"MonthDate >= DATE '{month_start(from_month)}'")
-if to_month.strip():
-    conditions.append(f"MonthDate <= DATE '{month_start(to_month)}'")
-scope_sql = " AND ".join(conditions)  # empty = no scope
+NO_CHANGE = "FALSE"  # the scope of a run in which no fact changed
+
+
+def scope_of(windows):
+    """The fact rows a run replaces, as one SQL condition. windows: "" = all rows (full load), "[]" = none,
+    else a JSON list of {"portfolio", "from_month", "to_month"} (empty month = no limit)."""
+    if not windows.strip():
+        return ""
+    conditions = []
+    for w in json.loads(windows):
+        parts = [f"PortfolioKey = {int(w['portfolio'])}"] if w.get("portfolio") not in (None, "") else []
+        if w.get("from_month"):
+            parts.append(f"MonthDate >= DATE '{month_start(w['from_month'])}'")
+        if w.get("to_month"):
+            parts.append(f"MonthDate <= DATE '{month_start(w['to_month'])}'")
+        conditions.append("(" + (" AND ".join(parts) or "TRUE") + ")")
+    return " OR ".join(conditions) or NO_CHANGE
 
 
 def utc_now():
@@ -99,7 +111,7 @@ def utc_now():
 def log_row(control_row, status, staging_rows=None, gold_rows=None, error=None):
     return {"run_id": run_id, "target_table": control_row["target_table"], "object_type": control_row["object_type"].upper(),
             "status": status, "stg_rows": staging_rows, "gold_rows": gold_rows,
-            "error": None if error is None else error[:4000], "log_ts": utc_now()}
+            "error": None if error is None else error[:4000], "log_ts": utc_now(), "load_mode": LOAD_MODE}
 
 
 control_rows = [row.asDict() for row in spark.read.synapsesql("WH_Config.config.gold_control")
@@ -130,6 +142,44 @@ spark.table("LH_Gold.cfg.portfolio_book") \
 config_view("property_exclusion", "cfg_property_exclusion", "portfolio_id string, property_id bigint, property_code string")
 config_view("property_manager", "cfg_property_manager",
             "kw_property_code string, portfolio_id string, property_id bigint, valid_from_month date, valid_to_month date")
+
+
+def silver_windows():
+    """incremental: per portfolio, the earliest month of the Silver loads since the last good incremental or full Gold load.
+    None when there is no such Gold load yet (then the run is a full load).
+    One hour of overlap, so a Silver load that ended while that Gold load started is not missed (a month built twice is harmless)."""
+    spark.read.synapsesql("WH_Config.log.gold_run").createOrReplaceTempView("gold_run_log")
+    spark.read.synapsesql("WH_Config.log.etl_log").createOrReplaceTempView("silver_load_log")
+    spark.sql("""
+        SELECT run_id, MIN(log_ts) AS started FROM gold_run_log GROUP BY run_id
+        HAVING MAX(CASE WHEN load_mode IN ('incremental', 'full') THEN 1 ELSE 0 END) = 1
+           AND MAX(CASE WHEN status = 'Succeeded' THEN 1 ELSE 0 END) = 1
+           AND MAX(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) = 0""").createOrReplaceTempView("gold_loads")
+    if spark.table("gold_loads").count() == 0:
+        return None
+    return [row.asDict() for row in spark.sql("""
+        SELECT p.database_id AS portfolio,
+               CASE WHEN COUNT(s.from_date) = COUNT(*) THEN DATE_FORMAT(MIN(TRUNC(CAST(s.from_date AS DATE), 'MM')), 'yyyy-MM-dd') END AS from_month,
+               '' AS to_month
+        FROM silver_load_log AS s
+        JOIN cfg_portfolio AS p ON p.portfolio_id = s.portfolio_id
+        WHERE s.status = 'Silver succeeded'
+          AND s.log_ts >= (SELECT MAX(started) FROM gold_loads) - INTERVAL 1 HOUR
+        GROUP BY p.database_id
+        ORDER BY p.database_id""").collect()]
+
+
+if portfolios.strip() or from_month.strip() or to_month.strip():
+    LOAD_MODE = "backfill"
+    ids = [int(x) for x in portfolios.split(",") if x.strip()] or [None]
+    windows = json.dumps([{"portfolio": i, "from_month": from_month.strip(), "to_month": to_month.strip()} for i in ids])
+elif load_mode not in ("incremental", "full"):
+    raise ValueError("load_mode must be incremental or full")
+else:
+    found = silver_windows() if load_mode == "incremental" else None
+    LOAD_MODE, windows = ("full", "") if found is None else ("incremental", json.dumps(found))
+scope_sql = scope_of(windows)
+print(f"{LOAD_MODE}: windows {windows or 'all'}")
 
 # METADATA ********************
 
@@ -203,7 +253,7 @@ if all(row["status"] == "Staged" for row in log_rows):
 # CELL ********************
 
 LOG_COLUMNS = ("run_id string, target_table string, object_type string, status string, "
-               "stg_rows bigint, gold_rows bigint, error string, log_ts timestamp")
+               "stg_rows bigint, gold_rows bigint, error string, log_ts timestamp, load_mode string")
 spark.createDataFrame(log_rows, LOG_COLUMNS).write.mode("append").synapsesql("WH_Config.log.gold_run")
 
 failed = [row for row in log_rows if row["status"] == "Failed"]
@@ -211,7 +261,7 @@ if failed:
     raise Exception(f"{NOTEBOOK}: {len(failed)} table(s) failed: "
                     + "; ".join(f"{row['target_table']}: {row['error'][:200]}" for row in failed))
 
-result = {"notebook": NOTEBOOK, "tables": len(log_rows), "seconds": round(time.time() - start_time)}
+result = {"notebook": NOTEBOOK, "tables": len(log_rows), "seconds": round(time.time() - start_time), "windows": windows}
 print(json.dumps(result))
 notebookutils.notebook.exit(json.dumps(result))
 

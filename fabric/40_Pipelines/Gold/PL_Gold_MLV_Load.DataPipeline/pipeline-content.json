@@ -1,0 +1,32 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "ede4a521-84e6-b172-4bff-89303fbba886",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Load_Gold_MLVs",
+        "description": "Runs NB_Gold_MLV_Load: creates or refreshes one materialized lake view per enabled row of config.gold_control in LH_Gold.mlv",
+        "dependsOn": []
+      }
+    ]
+  }
+}
