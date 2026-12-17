@@ -1,13 +1,15 @@
 """Rewrite environment-specific ids under fabric/ for one target environment.
 
 Usage: python scripts/bind_ids.py <DEV|TEST|PROD>
-Reads bindings.yml and the repository variables passed in ALL_VARS (JSON of the
+Removes the folders listed in exclude_folders (they stay in DEV only), then reads
+bindings.yml and the repository variables passed in ALL_VARS (JSON of the
 GitHub `vars` context). For every binding, any value that belongs to another
 environment is replaced with the target environment's value.
 """
 import json
 import os
 import pathlib
+import shutil
 import sys
 
 import yaml
@@ -20,7 +22,17 @@ if target not in ENVS:
     sys.exit(f"target must be one of {ENVS}")
 
 all_vars = json.loads(os.environ.get("ALL_VARS", "{}"))
-names = yaml.safe_load(open(os.environ.get("BINDINGS", "bindings.yml")))["bindings"]
+config = yaml.safe_load(open(os.environ.get("BINDINGS", "bindings.yml")))
+names = config["bindings"]
+exclude = {name.lower() for name in config.get("exclude_folders") or []}
+
+# Folders that stay in DEV only (for example archive) are removed before binding.
+removed = []
+if target != "DEV":
+    for folder in sorted(pathlib.Path("fabric").rglob("*"), key=lambda p: len(p.parts)):
+        if folder.is_dir() and folder.name.lower() in exclude and folder.exists():
+            removed += [p.as_posix() for p in folder.iterdir() if p.is_dir()]
+            shutil.rmtree(folder)
 
 SKIP = {"fabric/parameter.yml"}   # used by the fabric-cicd deploy, not by Git sync
 files = [p for p in pathlib.Path("fabric").rglob("*")
@@ -49,6 +61,8 @@ for name in names:
 
 lines = [f"Bindings applied for **{target}**:", "", "| Binding | Replacements |", "|---|---|"]
 lines += [f"| {n} | {c} |" for n, c in summary]
+if removed:
+    lines += ["", "Removed (DEV only): " + ", ".join(f"`{r}`" for r in removed)]
 if missing:
     lines += ["", "Not set (left unchanged): " + ", ".join(f"`{m}`" for m in missing)]
 report = "\n".join(lines)
