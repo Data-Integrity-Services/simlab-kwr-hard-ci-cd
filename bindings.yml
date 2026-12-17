@@ -17,3 +17,4 @@ bindings:
 # so Update all does not bring those items to TEST or PROD.
 exclude_folders:
   - archive
+  - 60_SemanticModels   # temporary: TEST/PROD have no Gold data yet; remove this line when they do
