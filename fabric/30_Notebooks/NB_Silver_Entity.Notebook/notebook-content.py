@@ -25,9 +25,9 @@
 
 # MARKDOWN ********************
 
-# # NB_Silver_Entity_v3
+# # NB_Silver_Entity
 # Loads ONE entity of one Bronze run into Silver, for the portfolios Bronze loaded in that run.
-# Called by PL_Silver_Load_v3 (ForEach over entities). Returns one result per portfolio; for Dim_Property also
+# Called by PL_Silver_Load (ForEach over entities). Returns one result per portfolio; for Dim_Property also
 # next_from_date, which config.usp_silver_finish saves as the next window start. Nothing else: no windows, no retention.
 
 # PARAMETERS CELL ********************

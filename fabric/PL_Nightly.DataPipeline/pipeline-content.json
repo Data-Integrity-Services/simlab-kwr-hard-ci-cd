@@ -2,81 +2,6 @@
   "properties": {
     "activities": [
       {
-        "type": "ExecutePipeline",
-        "typeProperties": {
-          "pipeline": {
-            "referenceName": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
-            "type": "PipelineReference"
-          },
-          "parameters": {
-            "run_id": {
-              "value": "@pipeline().RunId",
-              "type": "Expression"
-            }
-          },
-          "waitOnCompletion": true
-        },
-        "policy": {
-          "secureInput": false
-        },
-        "name": "Run_Bronze",
-        "dependsOn": []
-      },
-      {
-        "type": "ExecutePipeline",
-        "typeProperties": {
-          "pipeline": {
-            "referenceName": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
-            "type": "PipelineReference"
-          },
-          "parameters": {
-            "run_id": {
-              "value": "@pipeline().RunId",
-              "type": "Expression"
-            }
-          },
-          "waitOnCompletion": true
-        },
-        "policy": {
-          "secureInput": false
-        },
-        "name": "Run_Silver",
-        "dependsOn": [
-          {
-            "activity": "Run_Bronze",
-            "dependencyConditions": [
-              "Completed"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "ExecutePipeline",
-        "typeProperties": {
-          "pipeline": {
-            "referenceName": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
-            "type": "PipelineReference"
-          },
-          "parameters": {
-            "run_id": "@pipeline().RunId",
-            "load_mode": "incremental"
-          },
-          "waitOnCompletion": true
-        },
-        "policy": {
-          "secureInput": false
-        },
-        "name": "Run_Gold",
-        "dependsOn": [
-          {
-            "activity": "Run_Silver",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
-      },
-      {
         "type": "SetVariable",
         "typeProperties": {
           "variableName": "bronze_status",
@@ -120,6 +45,98 @@
         "dependsOn": [
           {
             "activity": "Run_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "run_id": "@pipeline().RunId"
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "3a008d22-319b-4809-9501-f359909b8656"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Run_Bronze",
+        "dependsOn": []
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "run_id": "@pipeline().RunId",
+            "from_override": "",
+            "to_override": ""
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "3a008d22-319b-4809-9501-f359909b8656"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Run_Silver",
+        "dependsOn": [
+          {
+            "activity": "Run_Bronze",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
+        "typeProperties": {
+          "parameters": {
+            "run_id": "@pipeline().RunId",
+            "load_mode": "incremental",
+            "portfolios": "",
+            "from_month": "",
+            "to_month": ""
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
+          "operationType": "InvokeFabricPipeline"
+        },
+        "externalReferences": {
+          "connection": "3a008d22-319b-4809-9501-f359909b8656"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Run_Gold",
+        "dependsOn": [
+          {
+            "activity": "Run_Silver",
             "dependencyConditions": [
               "Succeeded"
             ]
