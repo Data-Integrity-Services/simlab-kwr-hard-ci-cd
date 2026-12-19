@@ -2,17 +2,17 @@ table FactLeaseActivity
 	lineageTag: df625328-76d8-4e1d-94da-af5c33bb09fe
 	sourceLineageTag: [dbo].[factleaseactivity]
 
-	/// Average effective rent divided by average previous effective rent minus 1; New and Renewal leases with both rents above zero, inside the -30% to +30% band (BR-18).
-	measure 'Trade-out %' =
-			
-			VAR r =
+	/// BR-18: new and renewal leases in band together.
+	measure 'Trade-out % (blended)' =
+			VAR _r =
 			    CALCULATE (
 			        DIVIDE ( AVERAGE ( FactLeaseActivity[EffectiveRent] ), AVERAGE ( FactLeaseActivity[PreviousEffectiveRent] ) ),
+			        FactLeaseActivity[LeaseEvent] IN { "New", "Renewal" },
 			        FactLeaseActivity[IsTradeOutEligible] = TRUE (),
 			        FactLeaseActivity[IsInTradeOutBand] = TRUE ()
 			    )
-			RETURN IF ( NOT ISBLANK ( r ), r - 1 )
-		formatString: 0.00%;-0.00%;0.00%
+			RETURN IF ( NOT ISBLANK ( _r ), _r - 1 )
+		formatString: 0.0%
 		displayFolder: Leasing
 		lineageTag: 8ccd7bd6-cb7d-43fb-bb59-ce4c9acdde82
 
@@ -23,6 +23,320 @@ table FactLeaseActivity
 		changedProperty = Description
 
 		changedProperty = FormatString
+
+	/// Leases with event New, all properties, in or out of the trade-out band.
+	measure 'New leases' = CALCULATE ( DISTINCTCOUNT ( FactLeaseActivity[LeaseKey] ), FactLeaseActivity[LeaseEvent] = "New" ) + 0
+		formatString: #,0
+		displayFolder: Leasing
+		lineageTag: 17251155-f0cc-47f4-b658-b7ca327c8f22
+
+	/// Leases with event Renewal, all properties, in or out of the trade-out band.
+	measure Renewals = CALCULATE ( DISTINCTCOUNT ( FactLeaseActivity[LeaseKey] ), FactLeaseActivity[LeaseEvent] = "Renewal" ) + 0
+		formatString: #,0
+		displayFolder: Leasing
+		lineageTag: b713ebdd-40a9-44fe-81f6-6979a7a741d6
+
+	/// BR-18: new leases in band, average effective rent / average previous effective rent - 1.
+	measure 'Trade-out % (new)' =
+			VAR _r =
+			    CALCULATE (
+			        DIVIDE ( AVERAGE ( FactLeaseActivity[EffectiveRent] ), AVERAGE ( FactLeaseActivity[PreviousEffectiveRent] ) ),
+			        FactLeaseActivity[LeaseEvent] = "New",
+			        FactLeaseActivity[IsTradeOutEligible] = TRUE (),
+			        FactLeaseActivity[IsInTradeOutBand] = TRUE ()
+			    )
+			RETURN IF ( NOT ISBLANK ( _r ), _r - 1 )
+		formatString: 0.0%
+		displayFolder: Leasing
+		lineageTag: 3a0e7a17-10a6-4b14-91d9-e26f04b3f23a
+
+	/// BR-18: renewals in band, average effective rent / average previous effective rent - 1.
+	measure 'Trade-out % (renewal)' =
+			VAR _r =
+			    CALCULATE (
+			        DIVIDE ( AVERAGE ( FactLeaseActivity[EffectiveRent] ), AVERAGE ( FactLeaseActivity[PreviousEffectiveRent] ) ),
+			        FactLeaseActivity[LeaseEvent] = "Renewal",
+			        FactLeaseActivity[IsTradeOutEligible] = TRUE (),
+			        FactLeaseActivity[IsInTradeOutBand] = TRUE ()
+			    )
+			RETURN IF ( NOT ISBLANK ( _r ), _r - 1 )
+		formatString: 0.0%
+		displayFolder: Leasing
+		lineageTag: 5764413f-90db-40fb-a4b5-c3e10c6532cb
+
+	/// Leases used in the trade-out rates.
+	measure 'Trade-out leases (in band)' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactLeaseActivity[LeaseKey] ),
+			    FactLeaseActivity[IsTradeOutEligible] = TRUE (),
+			    FactLeaseActivity[IsInTradeOutBand] = TRUE ()
+			) + 0
+		formatString: #,0
+		displayFolder: Leasing
+		lineageTag: cf0f9be9-2c4c-462d-aadd-3a899f9e5a67
+
+	/// BR-18: eligible leases outside -30%..+30%, counted but left out of the rates.
+	measure 'Trade-out leases (out of band)' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactLeaseActivity[LeaseKey] ),
+			    FactLeaseActivity[IsTradeOutEligible] = TRUE (),
+			    FactLeaseActivity[IsInTradeOutBand] = FALSE ()
+			) + 0
+		formatString: #,0
+		displayFolder: Leasing
+		lineageTag: a7cab804-ee0d-4ac8-9dee-3f23cff23153
+
+	/// BR-12: New leases over the anchor month.
+	measure 'New leases MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [New leases], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\MTD
+		lineageTag: 16b50ed4-fff0-4413-af8b-f84bbf931d7b
+
+	/// BR-12: Renewals over the anchor month.
+	measure 'Renewals MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Renewals], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\MTD
+		lineageTag: bb8e74cb-65c8-41bc-9b03-e20d30e9a7c6
+
+	/// BR-12: Trade-out % (new) over the anchor month.
+	measure 'Trade-out % (new) MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (new)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\MTD
+		lineageTag: 80799338-b8bb-420f-a901-05d428ea46d1
+
+	/// BR-12: Trade-out % (renewal) over the anchor month.
+	measure 'Trade-out % (renewal) MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (renewal)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\MTD
+		lineageTag: 4cc0803b-e490-4440-859f-1c81cba53b5c
+
+	/// BR-12: Trade-out % (blended) over the anchor month.
+	measure 'Trade-out % (blended) MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (blended)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\MTD
+		lineageTag: 62dfbd30-dd2d-418f-85f9-e547273b8ad7
+
+	/// BR-12: Trade-out leases (in band) over the anchor month.
+	measure 'Trade-out leases (in band) MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out leases (in band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\MTD
+		lineageTag: a960767d-a7e6-4e45-ba1e-86f1fb55d563
+
+	/// BR-12: Trade-out leases (out of band) over the anchor month.
+	measure 'Trade-out leases (out of band) MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out leases (out of band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\MTD
+		lineageTag: 803a1a51-2d75-48fc-ad24-076518476459
+
+	/// BR-12: New leases over January to the anchor month of the same year.
+	measure 'New leases YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [New leases], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\YTD
+		lineageTag: 802f09ed-55ae-4c4e-85a0-0c6c21085405
+
+	/// BR-12: Renewals over January to the anchor month of the same year.
+	measure 'Renewals YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Renewals], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\YTD
+		lineageTag: 268544dd-c3ff-41a8-8cee-7fceaa92f119
+
+	/// BR-12: Trade-out % (new) over January to the anchor month of the same year.
+	measure 'Trade-out % (new) YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (new)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\YTD
+		lineageTag: 17c1520d-9d98-4ad5-929e-c87708d9dee4
+
+	/// BR-12: Trade-out % (renewal) over January to the anchor month of the same year.
+	measure 'Trade-out % (renewal) YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (renewal)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\YTD
+		lineageTag: 37723302-c64a-4328-bf49-8537ea21265b
+
+	/// BR-12: Trade-out % (blended) over January to the anchor month of the same year.
+	measure 'Trade-out % (blended) YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (blended)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\YTD
+		lineageTag: d984cc3c-9742-4fd2-bd09-9ffbf5a22776
+
+	/// BR-12: Trade-out leases (in band) over January to the anchor month of the same year.
+	measure 'Trade-out leases (in band) YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out leases (in band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\YTD
+		lineageTag: 6c0e7af7-a2ac-43af-a67f-a9fa5fe1dcdf
+
+	/// BR-12: Trade-out leases (out of band) over January to the anchor month of the same year.
+	measure 'Trade-out leases (out of band) YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out leases (out of band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\YTD
+		lineageTag: f5633f66-503a-4b52-adff-d1266b102329
+
+	/// BR-12: New leases over the 12 months ending with the anchor month.
+	measure 'New leases T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [New leases], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\T12
+		lineageTag: bda39902-0f7c-4118-9690-c36f5c746917
+
+	/// BR-12: Renewals over the 12 months ending with the anchor month.
+	measure 'Renewals T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Renewals], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\T12
+		lineageTag: 74c43e18-47f1-4abf-8f7f-5eb6ca7030f0
+
+	/// BR-12: Trade-out % (new) over the 12 months ending with the anchor month.
+	measure 'Trade-out % (new) T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (new)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\T12
+		lineageTag: 062d993e-cf95-4f54-96b3-52302cb01525
+
+	/// BR-12: Trade-out % (renewal) over the 12 months ending with the anchor month.
+	measure 'Trade-out % (renewal) T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (renewal)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\T12
+		lineageTag: c62d9748-362f-4c51-8979-5f99a5ec772e
+
+	/// BR-12: Trade-out % (blended) over the 12 months ending with the anchor month.
+	measure 'Trade-out % (blended) T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out % (blended)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\T12
+		lineageTag: 538aa715-2729-4fb2-b31d-a276d132b587
+
+	/// BR-12: Trade-out leases (in band) over the 12 months ending with the anchor month.
+	measure 'Trade-out leases (in band) T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out leases (in band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\T12
+		lineageTag: 0dc9ae8f-d4b2-4088-94a4-1a50933c4a0f
+
+	/// BR-12: Trade-out leases (out of band) over the 12 months ending with the anchor month.
+	measure 'Trade-out leases (out of band) T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Trade-out leases (out of band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\T12
+		lineageTag: d5dc765b-76cc-430a-a85f-39994c52dccb
 
 	column PortfolioKey
 		dataType: int64
