@@ -2,9 +2,14 @@ table FactFinancial
 	lineageTag: 436a8ef9-e136-4e7e-bdef-6def1878ab04
 	sourceLineageTag: [dbo].[factfinancial]
 
-	/// Sum of displayed actual amounts; reporting books only, sign flipped where the kw_is line negates (BR-03, BR-04, BR-05, BR-08)
-	measure Actual = CALCULATE ( SUM ( FactFinancial[DisplayedAmount] ), FactFinancial[AmountType] = "Actual" )
-		formatString: 0.00
+	/// BR-04: actuals from the configured actual book.
+	measure Actual =
+			CALCULATE (
+			    SUM ( FactFinancial[DisplayedAmount] ),
+			    FactFinancial[AmountType] = "Actual",
+			    KEEPFILTERS ( DimBook[IsReportingActualBook] = TRUE () )
+			)
+		formatString: #,0.00
 		displayFolder: Financial
 		lineageTag: 62986066-c92e-4a39-aea2-04a1f9a634a9
 
@@ -16,9 +21,14 @@ table FactFinancial
 
 		changedProperty = FormatString
 
-	/// Sum of displayed budget amounts; C adds Accrual and KW Budget (BR-04).
-	measure Budget = CALCULATE ( SUM ( FactFinancial[DisplayedAmount] ), FactFinancial[AmountType] = "Budget" )
-		formatString: 0.00
+	/// BR-04: budget from the configured budget books; two books in one portfolio are added.
+	measure Budget =
+			CALCULATE (
+			    SUM ( FactFinancial[DisplayedAmount] ),
+			    FactFinancial[AmountType] = "Budget",
+			    KEEPFILTERS ( DimBook[IsReportingBudgetBook] = TRUE () )
+			)
+		formatString: #,0.00
 		displayFolder: Financial
 		lineageTag: a294e31f-f363-4507-aca6-97304e726d9c
 
@@ -30,9 +40,9 @@ table FactFinancial
 
 		changedProperty = FormatString
 
-	/// Actual minus budget (BR-10).
+	/// Actual minus budget.
 	measure Variance = [Actual] - [Budget]
-		formatString: 0.00
+		formatString: #,0.00
 		displayFolder: Financial
 		lineageTag: 4d341406-0ffd-4428-82e1-9c57d2062ecb
 
@@ -44,9 +54,9 @@ table FactFinancial
 
 		changedProperty = FormatString
 
-	/// Variance divided by the absolute budget; blank when budget is zero (BR-10)
+	/// Variance as a share of budget.
 	measure 'Variance %' = DIVIDE ( [Variance], ABS ( [Budget] ) )
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: 0.0%
 		displayFolder: Financial
 		lineageTag: d0c4b136-4c8b-467a-9024-7775172dfbce
 
@@ -57,6 +67,981 @@ table FactFinancial
 		changedProperty = DisplayFolder
 
 		changedProperty = FormatString
+
+	/// Actual amount on accounts that are not mapped to a report line.
+	measure 'Unmapped amount' = CALCULATE ( [Actual], FactFinancial[IsUnmapped] = TRUE () )
+		formatString: #,0.00
+		displayFolder: Data trust
+		lineageTag: 97f34a69-a3a0-4676-8e2c-d833200d91ca
+
+	/// Number of financial rows on unmapped accounts.
+	measure 'Unmapped rows' = CALCULATE ( COUNTROWS ( FactFinancial ), FactFinancial[IsUnmapped] = TRUE () ) + 0
+		formatString: #,0
+		displayFolder: Data trust
+		lineageTag: 052eb1d9-9cdb-4e5d-a10a-2bb33385e29a
+
+	/// Actual on accounts in section Total revenue.
+	measure 'Total revenue' = CALCULATE ( [Actual], DimAccount[Section] = "Total revenue" )
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 0ba6ecdd-df4b-482d-9a73-1538ff4e1d97
+
+	/// Budget on accounts in section Total revenue.
+	measure 'Total revenue budget' = CALCULATE ( [Budget], DimAccount[Section] = "Total revenue" )
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 297cf818-cbbb-4a60-8e21-0d5b0e7b9c2b
+
+	/// Actual on accounts in section Total operating expenses.
+	measure 'Total operating expenses' = CALCULATE ( [Actual], DimAccount[Section] = "Total operating expenses" )
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 2b2cf9ef-55e4-4399-ac06-df634d832869
+
+	/// Budget on accounts in section Total operating expenses.
+	measure 'Total operating expenses budget' = CALCULATE ( [Budget], DimAccount[Section] = "Total operating expenses" )
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: b4783161-22fe-4b89-81f8-1f423fc9aa08
+
+	/// Net operating income. Operating expenses are stored as positive amounts.
+	measure NOI = [Total revenue] - [Total operating expenses]
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 88d3e9b6-132e-4055-89aa-ac338d7c34df
+
+	/// Budgeted net operating income.
+	measure 'NOI budget' = [Total revenue budget] - [Total operating expenses budget]
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 21196171-73d8-4590-a66e-27e1986adad4
+
+	/// NOI minus NOI budget.
+	measure 'NOI variance' = [NOI] - [NOI budget]
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 227e3b0e-9f8f-42d3-959d-6b75be51039e
+
+	/// NOI variance as a share of NOI budget.
+	measure 'NOI variance %' = DIVIDE ( [NOI variance], ABS ( [NOI budget] ) )
+		formatString: 0.0%
+		displayFolder: Financial
+		lineageTag: 17e0041a-3288-4f24-ae6a-ffc11358aa68
+
+	/// NOI divided by total revenue.
+	measure 'NOI margin' = DIVIDE ( [NOI], [Total revenue] )
+		formatString: 0.0%
+		displayFolder: Financial
+		lineageTag: 62604c8f-0019-4bc7-ba3b-460f0f9cff7e
+
+	/// Revenue above budget or expenses below budget is favourable. Blank for other or mixed sections.
+	measure Favourable =
+			VAR _v = [Variance]
+			VAR _s = SELECTEDVALUE ( DimAccount[Section] )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _v ),
+			        SWITCH (
+			            _s,
+			            "Total revenue", IF ( _v >= 0, "Favourable", "Unfavourable" ),
+			            "Total operating expenses", IF ( _v <= 0, "Favourable", "Unfavourable" )
+			        )
+			    )
+		displayFolder: Financial
+		lineageTag: 13b1989b-2698-4fab-8105-98d72fe3a8e8
+
+	/// 1 favourable, -1 unfavourable, for conditional formatting.
+	measure 'Favourable flag' = SWITCH ( [Favourable], "Favourable", 1, "Unfavourable", -1 )
+		formatString: 0
+		displayFolder: Financial
+		lineageTag: 35220358-4635-4cd5-ae73-8266719c9337
+
+	/// NOI at or above budget is favourable.
+	measure 'NOI favourable' =
+			VAR _v = [NOI variance]
+			RETURN IF ( NOT ISBLANK ( _v ), IF ( _v >= 0, "Favourable", "Unfavourable" ) )
+		displayFolder: Financial
+		lineageTag: ad04f111-b3f7-42c1-92f6-079932d65a7f
+
+	/// 1 favourable, -1 unfavourable, for conditional formatting.
+	measure 'NOI favourable flag' = SWITCH ( [NOI favourable], "Favourable", 1, "Unfavourable", -1 )
+		formatString: 0
+		displayFolder: Financial
+		lineageTag: dc59b78c-b5a6-4fd0-89a8-1b2bb259b4e0
+
+	/// BR-12: Actual over the anchor month.
+	measure 'Actual MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 3bb8720c-10c8-40f3-8ba7-b65b64a5f207
+
+	/// BR-12: Budget over the anchor month.
+	measure 'Budget MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 00483dbf-dad0-4f25-b5f0-d1f97ad84c45
+
+	/// BR-12: Variance over the anchor month.
+	measure 'Variance MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: f52cfcb6-e88f-4034-926e-a63eadc0457b
+
+	/// BR-12: Variance % over the anchor month.
+	measure 'Variance % MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\MTD
+		lineageTag: 7d08117f-5178-45cc-b180-5d21efcf9b6f
+
+	/// BR-12: Total revenue over the anchor month.
+	measure 'Total revenue MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 8340409f-0b0e-43f8-9a65-f4e542a51d39
+
+	/// BR-12: Total operating expenses over the anchor month.
+	measure 'Total operating expenses MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 6811fd59-d98e-401e-89a6-b83494a62765
+
+	/// BR-12: NOI over the anchor month.
+	measure 'NOI MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 7f20ee91-46f9-4f43-8c44-71ef5e5dc9cb
+
+	/// BR-12: NOI budget over the anchor month.
+	measure 'NOI budget MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 32868456-355a-49b2-bc9b-48ecb285cce1
+
+	/// BR-12: NOI variance over the anchor month.
+	measure 'NOI variance MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 0339b04c-7535-491f-8365-77ca6b23f2a6
+
+	/// BR-12: NOI margin over the anchor month.
+	measure 'NOI margin MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\MTD
+		lineageTag: bbf9bc3f-81f9-48b2-b6d5-1e22b8063b71
+
+	/// BR-12: Actual over January to the anchor month of the same year.
+	measure 'Actual YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 6ad411a8-9a40-4c63-8811-eb06a94fec6c
+
+	/// BR-12: Budget over January to the anchor month of the same year.
+	measure 'Budget YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: db6aafab-b5e4-40c3-ad7d-d4c15bc0e293
+
+	/// BR-12: Variance over January to the anchor month of the same year.
+	measure 'Variance YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 73a73ef2-825f-4eda-b091-74840468013e
+
+	/// BR-12: Variance % over January to the anchor month of the same year.
+	measure 'Variance % YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\YTD
+		lineageTag: 7d13e365-8065-4623-a9ac-fe2a0d385c5b
+
+	/// BR-12: Total revenue over January to the anchor month of the same year.
+	measure 'Total revenue YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: b583c00c-754a-4cbe-817d-d98edbe75019
+
+	/// BR-12: Total operating expenses over January to the anchor month of the same year.
+	measure 'Total operating expenses YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: b51f25b0-0454-42ee-8544-73574bd41ba3
+
+	/// BR-12: NOI over January to the anchor month of the same year.
+	measure 'NOI YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: e793173d-164c-4aed-b6f9-654759a1c3aa
+
+	/// BR-12: NOI budget over January to the anchor month of the same year.
+	measure 'NOI budget YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 3bdfa2de-712d-4802-90a8-bacc0f247a5d
+
+	/// BR-12: NOI variance over January to the anchor month of the same year.
+	measure 'NOI variance YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: d6384188-37cd-4435-8a16-6e67ac2cc375
+
+	/// BR-12: NOI margin over January to the anchor month of the same year.
+	measure 'NOI margin YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\YTD
+		lineageTag: 05cef16b-efd3-4c41-b64b-f51fd9b2ac13
+
+	/// BR-12: Actual over the 12 months ending with the anchor month.
+	measure 'Actual T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 930f95ee-6439-4474-b1bd-8ff709afda1d
+
+	/// BR-12: Budget over the 12 months ending with the anchor month.
+	measure 'Budget T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 303b79c7-e60e-4594-bbf9-1962347360b7
+
+	/// BR-12: Variance over the 12 months ending with the anchor month.
+	measure 'Variance T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 4f9ec7e4-4d00-4a23-a569-ac83bae2753e
+
+	/// BR-12: Variance % over the 12 months ending with the anchor month.
+	measure 'Variance % T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\T12
+		lineageTag: b01e0efa-3dd7-4805-a464-5c97cbc8a57e
+
+	/// BR-12: Total revenue over the 12 months ending with the anchor month.
+	measure 'Total revenue T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: d1dcb41f-9be5-4e89-863d-f0dad3009fed
+
+	/// BR-12: Total operating expenses over the 12 months ending with the anchor month.
+	measure 'Total operating expenses T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 06aa4e03-751c-46a4-ad6c-baa3f317c615
+
+	/// BR-12: NOI over the 12 months ending with the anchor month.
+	measure 'NOI T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 34ca38b5-687c-41f2-a187-462c202d9ce0
+
+	/// BR-12: NOI budget over the 12 months ending with the anchor month.
+	measure 'NOI budget T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 2255b4ce-fba9-4399-93a5-61dc56f9da58
+
+	/// BR-12: NOI variance over the 12 months ending with the anchor month.
+	measure 'NOI variance T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 9a07b464-0f2e-4532-957b-a7e070a3ccd1
+
+	/// BR-12: NOI margin over the 12 months ending with the anchor month.
+	measure 'NOI margin T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\T12
+		lineageTag: b880d325-da7d-4add-8948-add728ee0110
+
+	/// Total revenue minus total revenue budget.
+	measure 'Total revenue variance' = [Total revenue] - [Total revenue budget]
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 3eee1061-7473-4a0c-b4c1-046045243b91
+
+	/// Revenue variance as a share of revenue budget.
+	measure 'Total revenue variance %' = DIVIDE ( [Total revenue variance], ABS ( [Total revenue budget] ) )
+		formatString: 0.0%
+		displayFolder: Financial
+		lineageTag: 2092fda2-5913-4436-84cc-a8cc9fd83e0a
+
+	/// Operating expenses minus their budget.
+	measure 'Total operating expenses variance' = [Total operating expenses] - [Total operating expenses budget]
+		formatString: #,0.00
+		displayFolder: Financial
+		lineageTag: 6b769cb5-6f56-45fc-87d0-bc30cf90f9ba
+
+	/// Operating expense variance as a share of their budget.
+	measure 'Total operating expenses variance %' = DIVIDE ( [Total operating expenses variance], ABS ( [Total operating expenses budget] ) )
+		formatString: 0.0%
+		displayFolder: Financial
+		lineageTag: 39dd7c1f-4bcd-4c40-854e-d618d451b09c
+
+	/// Budgeted NOI divided by budgeted revenue.
+	measure 'NOI margin budget' = DIVIDE ( [NOI budget], [Total revenue budget] )
+		formatString: 0.0%
+		displayFolder: Financial
+		lineageTag: 998863aa-6c88-452a-9547-0d359f268bf3
+
+	/// 1 when revenue is at or above budget (favourable), -1 when below.
+	measure 'Total revenue favourable flag' =
+			VAR _v = [Total revenue variance]
+			RETURN IF ( NOT ISBLANK ( _v ), IF ( _v >= 0, 1, -1 ) )
+		formatString: 0
+		displayFolder: Financial
+		lineageTag: 5e67b843-796b-4210-828a-028772050591
+
+	/// 1 when operating expenses are at or below budget (favourable), -1 when above.
+	measure 'Total operating expenses favourable flag' =
+			VAR _v = [Total operating expenses variance]
+			RETURN IF ( NOT ISBLANK ( _v ), IF ( _v <= 0, 1, -1 ) )
+		formatString: 0
+		displayFolder: Financial
+		lineageTag: 8bbeb7ee-b8ba-451f-b725-2c959b152d87
+
+	/// BR-12: Total revenue budget over the anchor month.
+	measure 'Total revenue budget MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 7cf91c03-3a2e-4771-b219-7443301c155c
+
+	/// BR-12: Total revenue variance over the anchor month.
+	measure 'Total revenue variance MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: b25380e7-ac32-4ff5-8205-ccbb9445777b
+
+	/// BR-12: Total revenue variance % over the anchor month.
+	measure 'Total revenue variance % MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\MTD
+		lineageTag: 28c03cc4-a8b6-4c7f-9893-2271a7f71d80
+
+	/// BR-12: Total operating expenses budget over the anchor month.
+	measure 'Total operating expenses budget MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: 21f26ddd-7391-4b47-bfef-bbbd549cd3b9
+
+	/// BR-12: Total operating expenses variance over the anchor month.
+	measure 'Total operating expenses variance MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\MTD
+		lineageTag: d6b7440a-c4d7-4593-893b-63fa6437b57e
+
+	/// BR-12: Total operating expenses variance % over the anchor month.
+	measure 'Total operating expenses variance % MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\MTD
+		lineageTag: d3d6f6e0-7d4a-4f77-b97a-daeda6dc75ea
+
+	/// BR-12: NOI variance % over the anchor month.
+	measure 'NOI variance % MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\MTD
+		lineageTag: 6def3189-216f-4ea9-88ae-e4fa329cc183
+
+	/// BR-12: NOI margin budget over the anchor month.
+	measure 'NOI margin budget MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI margin budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\MTD
+		lineageTag: 8e2d10e0-e7d9-4e66-ab6f-86a8f7e85f80
+
+	/// BR-12: Favourable flag over the anchor month.
+	measure 'Favourable flag MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\MTD
+		lineageTag: b15fda4e-13de-43dc-9b1b-793a21ff5f5b
+
+	/// BR-12: Total revenue favourable flag over the anchor month.
+	measure 'Total revenue favourable flag MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\MTD
+		lineageTag: 9313274c-6954-4af1-bd98-df1f7b6b919f
+
+	/// BR-12: Total operating expenses favourable flag over the anchor month.
+	measure 'Total operating expenses favourable flag MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\MTD
+		lineageTag: f0449025-f598-48b1-97cc-8cf1e8f7e24a
+
+	/// BR-12: NOI favourable flag over the anchor month.
+	measure 'NOI favourable flag MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\MTD
+		lineageTag: c35a89b0-7fa1-4feb-95c7-d6d9a1d36736
+
+	/// BR-12: Unmapped amount over the anchor month.
+	measure 'Unmapped amount MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Unmapped amount], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Data trust
+		lineageTag: 18d0b29b-5c06-4e20-972a-0a1d4e4cbedc
+
+	/// BR-12: Total revenue budget over January to the anchor month of the same year.
+	measure 'Total revenue budget YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 75762c1c-d2b2-4c4b-a2d6-d59690ab44c2
+
+	/// BR-12: Total revenue variance over January to the anchor month of the same year.
+	measure 'Total revenue variance YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 4b61737b-e639-40de-a539-0653bcfa2677
+
+	/// BR-12: Total revenue variance % over January to the anchor month of the same year.
+	measure 'Total revenue variance % YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\YTD
+		lineageTag: bf8f668d-cace-440d-8a0e-ce86db412cc0
+
+	/// BR-12: Total operating expenses budget over January to the anchor month of the same year.
+	measure 'Total operating expenses budget YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 5d058f5f-e1d4-46e0-8a59-6dd653a5d23f
+
+	/// BR-12: Total operating expenses variance over January to the anchor month of the same year.
+	measure 'Total operating expenses variance YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\YTD
+		lineageTag: 24aba0e1-ea83-40df-bb00-d96f1f81635f
+
+	/// BR-12: Total operating expenses variance % over January to the anchor month of the same year.
+	measure 'Total operating expenses variance % YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\YTD
+		lineageTag: 8c9a5e8d-bafc-47c8-bb7e-c1207fe128a9
+
+	/// BR-12: NOI variance % over January to the anchor month of the same year.
+	measure 'NOI variance % YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\YTD
+		lineageTag: d3ee1dd8-8303-4b8b-8276-258542215b30
+
+	/// BR-12: NOI margin budget over January to the anchor month of the same year.
+	measure 'NOI margin budget YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI margin budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\YTD
+		lineageTag: af052647-e16c-44b3-b8f3-efef8a1bb1f9
+
+	/// BR-12: Favourable flag over January to the anchor month of the same year.
+	measure 'Favourable flag YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\YTD
+		lineageTag: 02681b12-e6d4-4485-b7e7-631b6567c433
+
+	/// BR-12: Total revenue favourable flag over January to the anchor month of the same year.
+	measure 'Total revenue favourable flag YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\YTD
+		lineageTag: 1d80b076-a949-4fa4-8df5-066c485d6e7a
+
+	/// BR-12: Total operating expenses favourable flag over January to the anchor month of the same year.
+	measure 'Total operating expenses favourable flag YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\YTD
+		lineageTag: f93b1273-1c28-4db0-a586-f86bbc2ef7c2
+
+	/// BR-12: NOI favourable flag over January to the anchor month of the same year.
+	measure 'NOI favourable flag YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\YTD
+		lineageTag: 15de038c-ebc4-40dc-a6ad-e211ae84ec58
+
+	/// BR-12: Unmapped amount over January to the anchor month of the same year.
+	measure 'Unmapped amount YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Unmapped amount], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Data trust
+		lineageTag: c4db68d4-a33e-4f3e-aed6-27d4712515de
+
+	/// BR-12: Total revenue budget over the 12 months ending with the anchor month.
+	measure 'Total revenue budget T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 899ac58a-331d-4dd6-91ee-30e43c55faeb
+
+	/// BR-12: Total revenue variance over the 12 months ending with the anchor month.
+	measure 'Total revenue variance T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 0761c559-deae-45f1-bac9-3c5969e7e233
+
+	/// BR-12: Total revenue variance % over the 12 months ending with the anchor month.
+	measure 'Total revenue variance % T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\T12
+		lineageTag: debe9f8c-ff46-4a44-9ab8-5e8700c92c43
+
+	/// BR-12: Total operating expenses budget over the 12 months ending with the anchor month.
+	measure 'Total operating expenses budget T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: 57bca13c-87b6-4fcc-b898-26a5e5d18d79
+
+	/// BR-12: Total operating expenses variance over the 12 months ending with the anchor month.
+	measure 'Total operating expenses variance T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\T12
+		lineageTag: c450e027-dcd8-4f84-97c6-8d7bdec7eb93
+
+	/// BR-12: Total operating expenses variance % over the 12 months ending with the anchor month.
+	measure 'Total operating expenses variance % T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\T12
+		lineageTag: b4060008-36db-4964-b8f4-270ffc534cde
+
+	/// BR-12: NOI variance % over the 12 months ending with the anchor month.
+	measure 'NOI variance % T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\T12
+		lineageTag: 0b8b84c2-808f-4049-b400-4fe4a350cc3d
+
+	/// BR-12: NOI margin budget over the 12 months ending with the anchor month.
+	measure 'NOI margin budget T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI margin budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\T12
+		lineageTag: 87820777-6b7d-418e-9b93-826fc8c21d75
+
+	/// BR-12: Favourable flag over the 12 months ending with the anchor month.
+	measure 'Favourable flag T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\T12
+		lineageTag: 283fb0bb-016e-4d30-bc04-3d03c734607d
+
+	/// BR-12: Total revenue favourable flag over the 12 months ending with the anchor month.
+	measure 'Total revenue favourable flag T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total revenue favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\T12
+		lineageTag: 56c5e59f-04b6-4a28-9d39-a6bb14201da4
+
+	/// BR-12: Total operating expenses favourable flag over the 12 months ending with the anchor month.
+	measure 'Total operating expenses favourable flag T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Total operating expenses favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\T12
+		lineageTag: 3baeafad-9b6f-487c-ad43-37c14b73696a
+
+	/// BR-12: NOI favourable flag over the 12 months ending with the anchor month.
+	measure 'NOI favourable flag T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [NOI favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\T12
+		lineageTag: b8a20930-6d0f-4c25-942e-832b3e962c79
+
+	/// BR-12: Unmapped amount over the 12 months ending with the anchor month.
+	measure 'Unmapped amount T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Unmapped amount], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Data trust
+		lineageTag: b86a44c0-1b8d-4899-ba2b-830638069b40
 
 	column PortfolioKey
 		dataType: int64
