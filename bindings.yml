@@ -11,6 +11,7 @@ bindings:
   - LH_GOLD_ID                # Gold notebooks, SM_KW_Portfolio
   - WH_CONFIG_SQL_ENDPOINT    # WH_Config host in pipeline Lookup / Stored procedure activities
   - KV_CONNECTION_ID          # PL_Bronze_Ingest / KV_Creds (Key Vault connection)
+  - O365_CONNECTION_ID        # PL_DQ_Weekly / Send_Alert (KWR: Office 365 Email dev|test|prod)
 
 # Folders that stay in DEV only. Any folder under fabric/ with one of these names
 # (any letter case) is removed from `test` and `main` by the Bind ids workflow,
