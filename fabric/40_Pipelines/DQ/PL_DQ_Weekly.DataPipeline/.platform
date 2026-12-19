@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "PL_DQ_Weekly",
+    "description": "Weekly data-quality check: every active rule on the published Silver and Gold, an e-mail alert when an error rule fails"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "fa4d3697-da4a-8244-45db-1acd5da25952"
+  }
+}

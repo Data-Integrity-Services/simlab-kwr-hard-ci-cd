@@ -1,0 +1,138 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
+            "type": "PipelineReference"
+          },
+          "parameters": {
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            }
+          },
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "Run_Bronze",
+        "dependsOn": []
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
+            "type": "PipelineReference"
+          },
+          "parameters": {
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            }
+          },
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "Run_Silver",
+        "dependsOn": [
+          {
+            "activity": "Run_Bronze",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
+            "type": "PipelineReference"
+          },
+          "parameters": {
+            "run_id": "@pipeline().RunId",
+            "load_mode": "incremental"
+          },
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "Run_Gold",
+        "dependsOn": [
+          {
+            "activity": "Run_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SetVariable",
+        "typeProperties": {
+          "variableName": "bronze_status",
+          "value": "failed"
+        },
+        "policy": {
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Set_Bronze_Failed",
+        "dependsOn": [
+          {
+            "activity": "Run_Bronze",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(variables('bronze_status'), 'failed')",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "Fail",
+              "typeProperties": {
+                "message": "Bronze failed for at least one portfolio. Silver and Gold ran with the rest.",
+                "errorCode": "BRONZE_PARTIAL"
+              },
+              "name": "Fail_Nightly",
+              "dependsOn": []
+            }
+          ],
+          "ifFalseActivities": []
+        },
+        "name": "Check_Bronze",
+        "dependsOn": [
+          {
+            "activity": "Run_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "bronze_status": {
+        "type": "String",
+        "defaultValue": "ok"
+      }
+    },
+    "concurrency": 1
+  }
+}
