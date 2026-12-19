@@ -1,0 +1,211 @@
+table DimLease
+	lineageTag: 212fab08-6841-4d9e-b6b1-f7d08b0e97f9
+	sourceLineageTag: [dbo].[dimlease]
+
+	column LeaseKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9b3f2b23-bb57-4ddc-8bf2-00c7ed089d4f
+		sourceLineageTag: LeaseKey
+		summarizeBy: none
+		sourceColumn: LeaseKey
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenantId
+		dataType: int64
+		formatString: 0
+		lineageTag: b848b1dc-6ded-45ba-9262-32dfa5464de0
+		sourceLineageTag: TenantId
+		summarizeBy: count
+		sourceColumn: TenantId
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenantCode
+		dataType: string
+		lineageTag: 41687de1-7dc7-41b9-a984-27cb1c075102
+		sourceLineageTag: TenantCode
+		summarizeBy: none
+		sourceColumn: TenantCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitCode
+		dataType: string
+		lineageTag: 579835b3-21dd-4c2c-89d7-9023e582ae74
+		sourceLineageTag: UnitCode
+		summarizeBy: none
+		sourceColumn: UnitCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseStatus
+		dataType: string
+		lineageTag: 4f74a736-b81c-4fbe-bbe4-4b93420eb1fb
+		sourceLineageTag: LeaseStatus
+		summarizeBy: none
+		sourceColumn: LeaseStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseType
+		dataType: string
+		lineageTag: 51d095f3-704b-430e-a6a1-f2e916aca23e
+		sourceLineageTag: LeaseType
+		summarizeBy: none
+		sourceColumn: LeaseType
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseStartDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: b15b7904-ca68-4e55-98ee-7324b9e17a39
+		sourceLineageTag: LeaseStartDate
+		summarizeBy: none
+		sourceColumn: LeaseStartDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseEndDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6def019e-eb15-4edf-92bb-a8668095e199
+		sourceLineageTag: LeaseEndDate
+		summarizeBy: none
+		sourceColumn: LeaseEndDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseTermLengthInDays
+		dataType: int64
+		formatString: 0
+		lineageTag: 77874d9a-8526-4072-aae7-3e06a7da86ba
+		sourceLineageTag: LeaseTermLengthInDays
+		summarizeBy: sum
+		sourceColumn: LeaseTermLengthInDays
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaseTermLengthInMonths
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: b88d71fe-cef5-438a-8a37-a872b07504bd
+		sourceLineageTag: LeaseTermLengthInMonths
+		summarizeBy: sum
+		sourceColumn: LeaseTermLengthInMonths
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column LeaseTerminatedEarly
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d0c7c6ae-8f44-4ba7-acfb-07e5d2cafd43
+		sourceLineageTag: LeaseTerminatedEarly
+		summarizeBy: none
+		sourceColumn: LeaseTerminatedEarly
+
+		annotation SummarizationSetBy = Automatic
+
+	column EarlyTerminationDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f718c0a6-2295-4ecc-886f-a22fc5e79e67
+		sourceLineageTag: EarlyTerminationDate
+		summarizeBy: none
+		sourceColumn: EarlyTerminationDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenantStatus
+		dataType: string
+		lineageTag: 7cfcf8ea-3a4f-4bf4-897a-323d620f9ebb
+		sourceLineageTag: TenantStatus
+		summarizeBy: none
+		sourceColumn: TenantStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column MoveInDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ab41fa9a-3ac3-4871-9aee-2097a970472d
+		sourceLineageTag: MoveInDate
+		summarizeBy: none
+		sourceColumn: MoveInDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column MoveOutDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: c64a75dd-f54a-4345-9596-a9743681ceee
+		sourceLineageTag: MoveOutDate
+		summarizeBy: none
+		sourceColumn: MoveOutDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column NoticeDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 377ce0e8-e44a-4bfc-89e7-09c89868e304
+		sourceLineageTag: NoticeDate
+		summarizeBy: none
+		sourceColumn: NoticeDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenantRent
+		dataType: double
+		lineageTag: 4957e572-ab0c-4b6b-a78b-5f000c1b12dd
+		sourceLineageTag: TenantRent
+		summarizeBy: sum
+		sourceColumn: TenantRent
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column LeasingAgent
+		dataType: string
+		lineageTag: b1d83335-71c6-485b-8ebc-5bbf14f425a3
+		sourceLineageTag: LeasingAgent
+		summarizeBy: none
+		sourceColumn: LeasingAgent
+
+		annotation SummarizationSetBy = Automatic
+
+	column ShowAgent
+		dataType: string
+		lineageTag: 87efa69e-5f59-44bb-8f3d-73a36c54df4e
+		sourceLineageTag: ShowAgent
+		summarizeBy: none
+		sourceColumn: ShowAgent
+
+		annotation SummarizationSetBy = Automatic
+
+	column PortfolioCode
+		dataType: string
+		lineageTag: 588a3aef-746e-44d0-89ae-22184a2303f2
+		sourceLineageTag: PortfolioCode
+		summarizeBy: none
+		sourceColumn: PortfolioCode
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimLease = entity
+		mode: directLake
+		source
+			entityName: dimlease
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+
+	changedProperty = Name
+
