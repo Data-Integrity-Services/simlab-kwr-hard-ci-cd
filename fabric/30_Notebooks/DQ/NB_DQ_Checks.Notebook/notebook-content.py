@@ -128,7 +128,7 @@ def register_gold_views():
     # property_scope (BR-14, BR-20) as the build used it, for the rules that compare Gold with Silver
     scope_rows = [row for row in control_rows if row["target_table"] == "property_scope"]
     if spark.catalog.tableExists("LH_Gold.stg.stg_property_scope"):
-        spark.read.table("LH_Gold.stg.stg_property_scope").drop("_stg_run_id").createOrReplaceTempView("property_scope")
+        spark.read.table("LH_Gold.stg.stg_property_scope").createOrReplaceTempView("property_scope")
     elif scope_rows:  # no build yet: from its control row and the config of now
         spark.sql(scope_rows[0]["builder_sql"]).createOrReplaceTempView("property_scope")
     else:

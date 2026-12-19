@@ -52,50 +52,9 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Build_Gold",
-        "description": "Runs NB_Gold_Table: builds every enabled Gold table into its staging table in LH_Gold.stg (facts: only the windows of load_mode); nothing is written to Gold",
+        "name": "Load_Gold",
+        "description": "Runs NB_Gold_Table: builds every enabled Gold table into staging, then publishes all of them to LH_Gold.dbo (facts: only the months of load_mode); if one table fails to build, nothing is published",
         "dependsOn": []
-      },
-      {
-        "type": "TridentNotebook",
-        "typeProperties": {
-          "notebookId": "0ff27eef-baf3-b11b-4d60-b9ba0ef715b2",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "parameters": {
-            "run_id": {
-              "value": {
-                "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
-                "type": "Expression"
-              },
-              "type": "String"
-            },
-            "windows": {
-              "value": {
-                "value": "@json(activity('Build_Gold').output.result.exitValue).windows",
-                "type": "Expression"
-              },
-              "type": "String"
-            }
-          },
-          "sessionTag": "gold"
-        },
-        "policy": {
-          "timeout": "0.02:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Publish_Gold",
-        "description": "Runs NB_Gold_Publish: copies the staging tables to LH_Gold.dbo (all or nothing) and writes one row per table to log.gold_run",
-        "dependsOn": [
-          {
-            "activity": "Build_Gold",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
       },
       {
         "type": "SqlServerStoredProcedure",
@@ -119,7 +78,7 @@
               "type": "String"
             },
             "windows": {
-              "value": "@json(activity('Build_Gold').output.result.exitValue).windows",
+              "value": "@json(activity('Load_Gold').output.result.exitValue).windows",
               "type": "String"
             }
           }
@@ -147,7 +106,7 @@
         "description": "Writes the refresh time and scope to log.gold_refresh, only after the checked Gold was published",
         "dependsOn": [
           {
-            "activity": "Publish_Gold",
+            "activity": "Load_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
