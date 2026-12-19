@@ -118,10 +118,11 @@
           "subject": {
             "value": "@concat('KWR data quality FAILED (weekly check, run ', pipeline().RunId, ')')",
             "type": "Expression"
-          }
+          },
+          "upn": "ali.abdusobirov@diservicesinc.com"
         },
         "externalReferences": {
-          "connection": "2dec6ab8-f3f2-4cf5-8ec7-e4f3e64c031c"
+          "connection": "a4d30186-d805-455d-b152-9532c1391d30"
         },
         "policy": {
           "timeout": "0.01:00:00",
