@@ -2,14 +2,13 @@ table FactUnitOccupancy
 	lineageTag: f67de64b-c24c-4b30-b99a-b04b5278fb91
 	sourceLineageTag: [dbo].[factunitoccupancy]
 
-	/// Occupied unit-days divided by all unit-days, residential units only (BR-16)
-	measure 'Occupancy %' =
-			
+	/// BR-16: occupied unit-days divided by all unit-days, residential only. Notice Unrented counts as occupied.
+	measure 'Physical occupancy %' =
 			DIVIDE (
 			    CALCULATE ( SUM ( FactUnitOccupancy[OccupiedDays] ), FactUnitOccupancy[IsResidential] = TRUE () ),
 			    CALCULATE ( SUM ( FactUnitOccupancy[TotalDays] ), FactUnitOccupancy[IsResidential] = TRUE () )
 			)
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: 0.0%
 		displayFolder: Occupancy
 		lineageTag: 62a683c8-3d9c-4fe6-9564-68a6be4e9cf2
 
@@ -21,14 +20,13 @@ table FactUnitOccupancy
 
 		changedProperty = FormatString
 
-	/// Leased unit-days divided by all unit-days, residential units only (BR-17).
+	/// BR-17: leased unit-days divided by all unit-days, residential only. Notice Unrented does not count as leased; Vacant Rented (Ready / Not Ready) does.
 	measure 'Leased %' =
-			
 			DIVIDE (
 			    CALCULATE ( SUM ( FactUnitOccupancy[LeasedDays] ), FactUnitOccupancy[IsResidential] = TRUE () ),
 			    CALCULATE ( SUM ( FactUnitOccupancy[TotalDays] ), FactUnitOccupancy[IsResidential] = TRUE () )
 			)
-		formatString: 0.00%;-0.00%;0.00%
+		formatString: 0.0%
 		displayFolder: Occupancy
 		lineageTag: 78f6d6c3-8ceb-449f-bf29-a3d986c9f2f1
 
@@ -39,6 +37,95 @@ table FactUnitOccupancy
 		changedProperty = DisplayFolder
 
 		changedProperty = FormatString
+
+	/// Residential units in the anchor month.
+	measure Units =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE (
+			            DISTINCTCOUNT ( FactUnitOccupancy[UnitKey] ),
+			            REMOVEFILTERS ( DimMonth ),
+			            DimMonth[MonthDate] = _a,
+			            FactUnitOccupancy[IsResidential] = TRUE ()
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Occupancy
+		lineageTag: 3cb512c8-677c-4250-adb1-4d64c9a16a00
+
+	/// BR-12: Physical occupancy % over the anchor month, day-weighted over the whole window.
+	measure 'Physical occupancy % MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Physical occupancy %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\MTD
+		lineageTag: 0abecdfc-621f-48cc-b769-85a9e1eba63f
+
+	/// BR-12: Leased % over the anchor month, day-weighted over the whole window.
+	measure 'Leased % MTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Leased %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\MTD
+		lineageTag: e10fa034-9edf-4cc0-9c6f-904bfb0aab15
+
+	/// BR-12: Physical occupancy % over January to the anchor month of the same year, day-weighted over the whole window.
+	measure 'Physical occupancy % YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Physical occupancy %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\YTD
+		lineageTag: f24aaa26-7f73-480d-81c4-cb040ed735f1
+
+	/// BR-12: Leased % over January to the anchor month of the same year, day-weighted over the whole window.
+	measure 'Leased % YTD' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Leased %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= DATE ( YEAR ( _a ), 1, 1 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\YTD
+		lineageTag: b5808a0d-9ad7-4af8-8bb9-2bf9f1e3ebd6
+
+	/// BR-12: Physical occupancy % over the 12 months ending with the anchor month, day-weighted over the whole window.
+	measure 'Physical occupancy % T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Physical occupancy %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\T12
+		lineageTag: 33b63c59-af82-4cf8-8bfe-b0afc057912d
+
+	/// BR-12: Leased % over the 12 months ending with the anchor month, day-weighted over the whole window.
+	measure 'Leased % T12' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( [Leased %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] > EDATE ( _a, -12 ) && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\T12
+		lineageTag: aa1995bc-db9b-4487-8fe3-ec5332e59f06
 
 	column PortfolioKey
 		dataType: int64

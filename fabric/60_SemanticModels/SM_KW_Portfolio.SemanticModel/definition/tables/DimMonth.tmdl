@@ -2,6 +2,50 @@ table DimMonth
 	lineageTag: 18d8a932-efd2-4522-b872-52459966f89a
 	sourceLineageTag: [dbo].[dimmonth]
 
+	/// BR-11: earliest last closed period of the selected active properties.
+	measure 'Reporting month' =
+			VAR _codes = VALUES ( DimPortfolio[PortfolioCode] )
+			RETURN
+			    CALCULATE (
+			        MIN ( DimProperty[PropertyLastClosedPeriod] ),
+			        KEEPFILTERS ( TREATAS ( _codes, DimProperty[PortfolioCode] ) ),
+			        KEEPFILTERS ( DimProperty[IsActive] = TRUE () ),
+			        KEEPFILTERS ( DimProperty[PropertyKey] <> -1 )
+			    )
+		formatString: mmm yyyy
+		displayFolder: Data trust
+		lineageTag: afbdc993-55e4-4d74-b3f4-c9ba54b859b9
+
+	/// Month that MTD/YTD/T12 and month-end measures use: last selected month, else the reporting month.
+	measure '_Anchor month' =
+			IF (
+			    ISFILTERED ( DimMonth ),
+			    MAX ( DimMonth[MonthDate] ),
+			    [Reporting month]
+			)
+		formatString: mmm yyyy
+		isHidden
+		displayFolder: Data trust
+		lineageTag: 916263cd-fb1d-4fae-b59d-06f5494067ee
+
+	/// BR-11: Preliminary for months after the reporting month.
+	measure 'Period status' =
+			VAR _m = MAX ( DimMonth[MonthDate] )
+			VAR _r = [Reporting month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _m ) && NOT ISBLANK ( _r ),
+			        IF ( _m > _r, "Preliminary", "Closed" )
+			    )
+		displayFolder: Data trust
+		lineageTag: cdb9273a-89b3-4ad3-9906-a7f3fc54abe6
+
+	/// 1 when the month in context is after the reporting month.
+	measure 'Is preliminary' = IF ( [Period status] = "Preliminary", 1, 0 )
+		formatString: 0
+		displayFolder: Data trust
+		lineageTag: 81093471-6380-4f97-ad21-c37c16d41c89
+
 	column MonthKey
 		dataType: int64
 		isHidden

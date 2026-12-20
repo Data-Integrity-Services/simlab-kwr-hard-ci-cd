@@ -1,0 +1,68 @@
+/// R-8: incidents from WH_Config config.incident (T1). Open = status <> Closed and no closed date.
+table Incident
+	lineageTag: a8591f88-d583-4f5a-ab45-e6984bfe702e
+	sourceLineageTag: [cfg].[incident]
+
+	column incident_id
+		dataType: string
+		lineageTag: b786ca36-2b9c-479d-8644-a61a6c5c560e
+		sourceLineageTag: incident_id
+		summarizeBy: none
+		sourceColumn: incident_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column portfolio_id
+		dataType: string
+		lineageTag: 4cc44186-c29a-43ed-83a2-dfd68542575f
+		sourceLineageTag: portfolio_id
+		summarizeBy: none
+		sourceColumn: portfolio_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column opened_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e2b27083-baf7-4b34-ac8a-f5956eb25f2f
+		sourceLineageTag: opened_date
+		summarizeBy: none
+		sourceColumn: opened_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column title
+		dataType: string
+		lineageTag: fbaca1e0-4e9c-4dc9-b4f3-269056839dfc
+		sourceLineageTag: title
+		summarizeBy: none
+		sourceColumn: title
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: e2a0fcf2-5ded-43b7-8181-4aca9a8333bd
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column closed_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a999df18-3afd-426a-b2cc-150d07f0a266
+		sourceLineageTag: closed_date
+		summarizeBy: none
+		sourceColumn: closed_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Incident = entity
+		mode: directLake
+		source
+			entityName: incident
+			schemaName: cfg
+			expressionSource: 'DirectLake - LH_Gold'
+

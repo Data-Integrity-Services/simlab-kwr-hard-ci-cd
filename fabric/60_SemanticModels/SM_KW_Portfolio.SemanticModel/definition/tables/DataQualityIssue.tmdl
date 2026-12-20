@@ -1,0 +1,135 @@
+/// R-8: DQ rules not Passed in the latest run per layer; trust_effect Info (GD-06) does not affect the status.
+table DataQualityIssue
+	lineageTag: 244ea3c4-2825-471b-b545-8a11235bd117
+	sourceLineageTag: [dbo].[portfolio_dq_issue]
+
+	column portfolio_id
+		dataType: string
+		lineageTag: d01391da-30d4-47f5-bf8c-18f74b046154
+		sourceLineageTag: portfolio_id
+		summarizeBy: none
+		sourceColumn: portfolio_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column layer
+		dataType: string
+		lineageTag: f501c6b9-64d7-42f0-a5ec-7bc73fddec35
+		sourceLineageTag: layer
+		summarizeBy: none
+		sourceColumn: layer
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule_id
+		dataType: string
+		lineageTag: a21561af-bf5f-4461-b0d6-3e910ff99592
+		sourceLineageTag: rule_id
+		summarizeBy: none
+		sourceColumn: rule_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column check_name
+		dataType: string
+		lineageTag: 1ac3def3-3c64-430b-b428-1dbc2a384a18
+		sourceLineageTag: check_name
+		summarizeBy: none
+		sourceColumn: check_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column entity
+		dataType: string
+		lineageTag: efa1d676-c218-45eb-ade9-b9b3ec722512
+		sourceLineageTag: entity
+		summarizeBy: none
+		sourceColumn: entity
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity
+		dataType: string
+		lineageTag: 0d65df8f-68f3-4206-b1be-dc36ecf3c110
+		sourceLineageTag: severity
+		summarizeBy: none
+		sourceColumn: severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 2f709414-dc12-42f2-b207-570d8af71ffc
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column trust_effect
+		dataType: string
+		lineageTag: 50e9077d-5d8e-4074-8773-4fbef2fd8775
+		sourceLineageTag: trust_effect
+		summarizeBy: none
+		sourceColumn: trust_effect
+
+		annotation SummarizationSetBy = Automatic
+
+	column failed_rows
+		dataType: int64
+		isHidden
+		lineageTag: e2fce437-fb4e-414c-a9f3-742e0708a7ea
+		sourceLineageTag: failed_rows
+		summarizeBy: none
+		sourceColumn: failed_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column checked_rows
+		dataType: int64
+		isHidden
+		lineageTag: 1c785e28-e15c-4592-9ca7-bf25eb928a75
+		sourceLineageTag: checked_rows
+		summarizeBy: none
+		sourceColumn: checked_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column message
+		dataType: string
+		lineageTag: 0c354a6e-1373-4bb5-b74a-e7926289f798
+		sourceLineageTag: message
+		summarizeBy: none
+		sourceColumn: message
+
+		annotation SummarizationSetBy = Automatic
+
+	column checked_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: a2337827-b9a5-4347-b091-d321db25b96f
+		sourceLineageTag: checked_at
+		summarizeBy: none
+		sourceColumn: checked_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column snapshot_utc
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 0b254d65-2160-4578-ba67-2a1fd2e238ce
+		sourceLineageTag: snapshot_utc
+		summarizeBy: none
+		sourceColumn: snapshot_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DataQualityIssue = entity
+		mode: directLake
+		source
+			entityName: portfolio_dq_issue
+			schemaName: dbo
+			expressionSource: 'DirectLake - LH_Gold'
+

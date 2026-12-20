@@ -8,15 +8,15 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "c1a8d81c-d212-4414-a69b-31135da35739",
+# META       "default_lakehouse": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4",
 # META       "default_lakehouse_name": "LH_Silver",
-# META       "default_lakehouse_workspace_id": "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "c1a8d81c-d212-4414-a69b-31135da35739"
+# META           "id": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4"
 # META         },
 # META         {
-# META           "id": "bb6879e1-4b94-4f9d-8c16-dd6c4b1ebb9e"
+# META           "id": "be187932-8da7-4702-8cdb-f910701c5919"
 # META         }
 # META       ]
 # META     }
@@ -25,9 +25,9 @@
 
 # MARKDOWN ********************
 
-# # NB_Silver_Entity_v3
+# # NB_Silver_Entity
 # Loads ONE entity of one Bronze run into Silver, for the portfolios Bronze loaded in that run.
-# Called by PL_Silver_Load_v3 (ForEach over entities). Returns one result per portfolio; for Dim_Property also
+# Called by PL_Silver_Load (ForEach over entities). Returns one result per portfolio; for Dim_Property also
 # next_from_date, which config.usp_silver_finish saves as the next window start. Nothing else: no windows, no retention.
 
 # PARAMETERS CELL ********************

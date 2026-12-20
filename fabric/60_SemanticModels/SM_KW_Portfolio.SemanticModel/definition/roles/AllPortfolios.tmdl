@@ -1,0 +1,5 @@
+role AllPortfolios
+	modelPermission: read
+
+	annotation PBI_Id = 9352ca8749084a37a9d9a2724aebb0f1
+

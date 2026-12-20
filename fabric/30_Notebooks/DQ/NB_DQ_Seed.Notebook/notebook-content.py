@@ -8,15 +8,15 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "c3c431ec-4e5e-42be-bf7f-f8c338b57e92",
+# META       "default_lakehouse": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9",
 # META       "default_lakehouse_name": "LH_Gold",
-# META       "default_lakehouse_workspace_id": "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "c3c431ec-4e5e-42be-bf7f-f8c338b57e92"
+# META           "id": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9"
 # META         },
 # META         {
-# META           "id": "c1a8d81c-d212-4414-a69b-31135da35739"
+# META           "id": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4"
 # META         }
 # META       ]
 # META     }
@@ -35,7 +35,7 @@
 # 
 # **What a rule is:** an id, a name, a layer (`SILVER` or `GOLD`), a severity (`error` stops the run, `warning` is only reported) and a Spark SQL query that returns one row per portfolio: `portfolio`, `failed_rows`, `checked_rows` and an optional `detail`. `max_failed_pct` lets a rule tolerate a small share of failed rows (0 = none).
 # 
-# **Gold rules read `gold_<table>`, never `LH_Gold.dbo`.** `NB_DQ_Checks` points these views at the published Gold or, in the pipeline, at the staged tables, so the checks run before the data reaches Gold. With `preview=True` they point at the published Gold.
+# **Gold rules read `gold_<table>`**, the views `NB_DQ_Checks` (and `preview=True`) create over the published Gold tables.
 # 
 # **To add a rule:** copy a rule's cell, change it and run it. No pipeline change is needed.
 # 
@@ -47,6 +47,7 @@
 # | SV-04 | Silver | warning | every enabled portfolio loaded successfully in the last 7 days |
 # | SV-05 | Silver | warning | the next load window is not ahead of the first open month (watermark, BR-11) |
 # | SV-06 | Silver | warning | the latest load window was saved by a run that succeeded for the portfolio |
+# | SV-07 | Silver | warning | no lease is longer than 120 months or negative (a typo in a lease date) |
 # | GD-01 | Gold | error | keys are unique in every Gold dimension, and the grain is unique in every fact |
 # | GD-02 | Gold | error | `FactFinancial` has no cash-book rows and only Actual or Budget (BR-03, BR-04) |
 # | GD-03 | Gold | error | Gold matches Silver, with the exclusion list and manager months applied: arrears rows, lease-activity rows, occupancy days |
@@ -455,6 +456,36 @@ SELECT c.portfolio_id AS portfolio,
 FROM cfg_portfolio AS c
 JOIN latest AS l ON l.portfolio_id = c.portfolio_id AND l.rn = 1
 LEFT JOIN runs AS r ON r.run_id = l.run_id AND r.portfolio_id = l.portfolio_id""",
+)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# ## SV-07 Lease terms are plausible
+# A lease with a term over 120 months (10 years) or a negative term is most likely a typo in a lease date: all other leases are 60 months or less. It is kept in Silver and Gold and only reported (BR-07). Failed rows = leases outside 0 to 120 months; `detail` gives the longest term. Found by Felix on IMP-27: one lease of portfolio A ends in 2120 (1,126.97 months).
+
+# CELL ********************
+
+seed_dq_rule(
+    rule_id="SV-07",
+    check_name="lease_term_plausible",
+    layer="SILVER",
+    entity="LH_Silver.dbo.dim_lease",
+    severity="warning",
+    description="No lease has a term over 120 months or below 0 (a typo in a lease date, LeaseTermLengthInMonths)",
+    rule_sql="""\
+SELECT _portfolio AS portfolio,
+       SUM(CASE WHEN TRY_CAST(LeaseTermLengthInMonths AS DECIMAL(19, 4)) NOT BETWEEN 0 AND 120 THEN 1 ELSE 0 END) AS failed_rows,
+       COUNT(*) AS checked_rows,
+       concat('longest term: ', COALESCE(CAST(MAX(TRY_CAST(LeaseTermLengthInMonths AS DECIMAL(19, 4))) AS STRING), 'none'), ' months') AS detail
+FROM LH_Silver.dbo.dim_lease
+GROUP BY _portfolio""",
 )
 
 # METADATA ********************

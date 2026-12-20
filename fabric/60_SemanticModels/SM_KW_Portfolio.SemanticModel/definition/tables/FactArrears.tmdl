@@ -2,9 +2,15 @@ table FactArrears
 	lineageTag: 141958c0-586f-4d0c-99a0-69cda63f7cd9
 	sourceLineageTag: [dbo].[factarrears]
 
-	/// Sum of the four aging buckets at month end; prepays not offset (BR-19). Use with one month selected.
-	measure 'Total arrears' = SUM ( FactArrears[TotalBalance] )
-		formatString: 0.00
+	/// BR-19: arrears balance at the month end in question (excludes prepays).
+	measure 'Total arrears' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[TotalBalance] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
 		displayFolder: Arrears
 		lineageTag: 3d8d82eb-31f9-432f-8288-58bbe8c98075
 
@@ -16,9 +22,15 @@ table FactArrears
 
 		changedProperty = FormatString
 
-	/// 31-60 + 61-90 + Over 90 days at month end (BR-19).
-	measure 'Past due over 30' = SUM ( FactArrears[PastDueOver30] )
-		formatString: 0.00
+	/// BR-19: balance more than 30 days past due at the month end in question.
+	measure 'Past due > 30 days' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[PastDueOver30] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
 		displayFolder: Arrears
 		lineageTag: cf7ae6d7-0fde-4518-8a83-9c9d7739b850
 
@@ -29,6 +41,96 @@ table FactArrears
 		changedProperty = DisplayFolder
 
 		changedProperty = FormatString
+
+	/// Total arrears of current tenants.
+	measure 'Total arrears (current tenants)' = CALCULATE ( [Total arrears], FactArrears[IsCurrentTenant] = TRUE () )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 4f64c3ee-708c-4e21-88b9-fa2fc10f73ee
+
+	/// Total arrears of former tenants.
+	measure 'Total arrears (former tenants)' = CALCULATE ( [Total arrears], FactArrears[IsCurrentTenant] = FALSE () )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: ff17ed15-8f7a-4b07-820d-bf35cccd211d
+
+	/// Past due > 30 days, current tenants.
+	measure 'Past due > 30 days (current tenants)' = CALCULATE ( [Past due > 30 days], FactArrears[IsCurrentTenant] = TRUE () )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 571ec858-d773-4f1e-b8a5-9161ed7b0dbb
+
+	/// Past due > 30 days, former tenants.
+	measure 'Past due > 30 days (former tenants)' = CALCULATE ( [Past due > 30 days], FactArrears[IsCurrentTenant] = FALSE () )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 04b21d4f-e1c6-4826-b68b-ae89fc858b98
+
+	/// Prepaid credit at the month end in question, shown separately (negative amounts).
+	measure 'Prepays balance' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[Prepays] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 6d37fa33-db97-43af-b06e-614654008421
+
+	/// Total arrears divided by residential units, at the month end in question.
+	measure 'Arrears per unit' = DIVIDE ( [Total arrears], [Units] )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: a292f361-8503-4747-a4fa-be3eeb936397
+
+	/// BR-19: balance 0 to 30 days past due at the month end in question (excludes prepays). The four buckets add up to Total arrears.
+	measure 'Arrears 0-30 days' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[Aging_0_30] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 526df7f2-1eea-435f-a643-07d582587d78
+
+	/// BR-19: balance 31 to 60 days past due at the month end in question (excludes prepays). The four buckets add up to Total arrears.
+	measure 'Arrears 31-60 days' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[Aging_31_60] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 1009e92c-965d-4f3d-98a3-ab40db72f149
+
+	/// BR-19: balance 61 to 90 days past due at the month end in question (excludes prepays). The four buckets add up to Total arrears.
+	measure 'Arrears 61-90 days' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[Aging_61_90] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 9c203133-9070-4653-8a92-85b037051ca4
+
+	/// BR-19: balance more than 90 days past due at the month end in question (excludes prepays). The four buckets add up to Total arrears.
+	measure 'Arrears over 90 days' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE ( SUM ( FactArrears[Over_90] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Arrears
+		lineageTag: 5b1707b3-a172-450a-8113-576b376a5ac2
 
 	column PortfolioKey
 		dataType: int64
