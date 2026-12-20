@@ -214,6 +214,18 @@ print(f"{LOAD_MODE}: windows {windows or 'all'}")
 
 # CELL ********************
 
+def basic_check(control_row, staged, rows):
+    """The basic checks of the load (the full rules run weekly in PL_DQ_Weekly): a dimension or full fact is not empty, and the grain is unique."""
+    kind = control_row["object_type"].upper()
+    if kind == "VIEW":
+        return None
+    if rows == 0 and not (kind == "FACT" and scope_sql):  # an incremental fact can have no new months
+        return "basic check: no rows"
+    keys = [c.strip() for c in control_row["business_key"].split(",") if c.strip()]
+    repeated = rows - staged.select(*keys).distinct().count() if keys else 0
+    return f"basic check: {repeated} rows repeat the grain ({control_row['business_key']})" if repeated else None
+
+
 def build_table(control_row):
     table_name = control_row["target_table"]
     table_type = control_row["object_type"].upper()  # VIEW, DIM or FACT
@@ -226,7 +238,11 @@ def build_table(control_row):
         staged = spark.read.table(staging_table)
         if table_type == "VIEW":  # the builders read the staged view
             staged.createOrReplaceTempView(table_name)
-        return log_row(control_row, "Staged", staged.count())
+        rows = staged.count()
+        problem = basic_check(control_row, staged, rows)
+        if problem:
+            raise ValueError(problem)
+        return log_row(control_row, "Staged", rows)
     except Exception as e:
         return log_row(control_row, "Failed", error=str(e))
 

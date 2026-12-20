@@ -57,6 +57,7 @@
 # | GD-07 | Gold | warning | every enabled portfolio has rows in the four Gold fact tables |
 # | GD-08 | Gold | error | no property of `config.property_exclusion` is in any Gold dimension or fact (BR-14, DR-10) |
 # | GD-09 | Gold | error | a property of `config.property_manager` has one key and each company only its own months (BR-20, DR-09) |
+# | GD-10 | Gold | error | one Budget row per portfolio, property, account and month in `FactFinancial`, so no second budget book is counted (IMP-29, #66) |
 
 # MARKDOWN ********************
 
@@ -763,6 +764,35 @@ seed_dq_rule(
     severity="error",
     description="A property in config.property_manager has one key and each company only its own months (BR-20, DP-06)",
     rule_sql=manager_change_sql(GOLD_FACTS),
+)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# ## GD-10 One budget book per portfolio
+# A Budget amount counts once: `FactFinancial` has at most one Budget row per portfolio, property, account and month, whatever the book. Failed rows = the extra rows (a second budget book in `config.portfolio_book` doubles the budget).
+
+# CELL ********************
+
+seed_dq_rule(
+    rule_id="GD-10",
+    check_name="gold_budget_single_book",
+    layer="GOLD",
+    entity="factfinancial",
+    severity="error",
+    description="One Budget row per portfolio, property, account and month: a second budget book would be counted twice",
+    rule_sql="""\
+SELECT x.portfolio AS portfolio, SUM(x.n - 1) AS failed_rows, SUM(x.n) AS checked_rows
+FROM (SELECT _portfolio AS portfolio, PortfolioKey, PropertyKey, AccountKey, MonthKey, COUNT(*) AS n
+      FROM gold_factfinancial WHERE AmountType = 'Budget'
+      GROUP BY _portfolio, PortfolioKey, PropertyKey, AccountKey, MonthKey) AS x
+GROUP BY x.portfolio""",
 )
 
 # METADATA ********************
