@@ -63,7 +63,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "3a008d22-319b-4809-9501-f359909b8656"
+          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -89,7 +89,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "3a008d22-319b-4809-9501-f359909b8656"
+          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -124,7 +124,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "3a008d22-319b-4809-9501-f359909b8656"
+          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
         },
         "policy": {
           "timeout": "0.12:00:00",
