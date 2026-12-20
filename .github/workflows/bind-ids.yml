@@ -77,6 +77,9 @@ jobs:
         with:
           ref: ${{ env.MODE == 'sync-main' && 'test' || env.TARGET }}
           fetch-depth: 0
+          # main is protected: the bot pushes there with the deploy key
+          # bind-ids-bot, which is on the bypass list of main-protection.
+          ssh-key: ${{ env.TARGET == 'main' && env.MODE == 'bind' && secrets.BIND_IDS_DEPLOY_KEY || '' }}
 
       - name: Git identity
         if: steps.pr.outputs.promote != 'false'
