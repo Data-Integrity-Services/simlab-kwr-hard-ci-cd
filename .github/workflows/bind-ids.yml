@@ -1,14 +1,17 @@
 # Git sync per environment: dev -> DEV, test -> TEST, main -> PROD-like.
-# Promote dev to test = test/fabric is rebuilt as an exact copy of dev/fabric (so
-# moving or deleting items in DEV never conflicts), then DEV-only folders (archive)
-# are removed and the ids are rewritten to TEST. It runs by itself when a PR
-# dev -> test is opened or updated and GitHub reports a conflict (the PR then shows
-# as merged), when the label `promote` is added, or on Run workflow on `test`.
-# A PR without conflicts is merged by a person as usual.
+# Everything goes through pull requests:
+#   PR dev -> test : merged by a person. If GitHub reports a conflict (e.g. items
+#                    moved to archive), the bot rebuilds test/fabric as an exact copy
+#                    of dev/fabric and the PR shows as merged. Label `promote` or
+#                    Run workflow on `test` does the same on demand.
+#   PR test -> main: when the PR is opened or updated, the bot merges main into test
+#                    keeping test's content ("ours"), so the PR never conflicts and
+#                    main becomes an exact copy of test after the reviewed merge
+#                    (items deleted or archived in test disappear from main too).
+# After every push to `test` or `main`, the ids are rewritten for that environment
+# (TEST or PROD) and DEV-only folders (archive) are removed.
 # GitHub reads PR-triggered workflows from the default branch, so this file must
 # also be on `main`.
-# TODO: require an approved review before the bot promotes.
-# After a push to `test` or `main`, the same binding runs without taking dev.
 # The admin then runs "Update all" in the TEST or PROD workspace.
 name: Bind ids
 
@@ -20,30 +23,35 @@ on:
   workflow_dispatch:
   pull_request_target:
     types: [opened, reopened, synchronize, labeled]
-    branches: [test]
+    branches: [test, main]
 
 permissions:
   contents: write
   pull-requests: read
 
 concurrency:
-  group: bind-ids-${{ github.ref_name }}
+  group: bind-ids-${{ github.event_name == 'pull_request_target' && github.base_ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   bind:
     if: >-
       github.event_name != 'pull_request_target' ||
-      (github.event.pull_request.head.ref == 'dev' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       (github.event.action != 'labeled' || github.event.label.name == 'promote'))
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       ((github.event.pull_request.base.ref == 'test' &&
+         github.event.pull_request.head.ref == 'dev' &&
+         (github.event.action != 'labeled' || github.event.label.name == 'promote')) ||
+        (github.event.pull_request.base.ref == 'main' &&
+         github.event.pull_request.head.ref == 'test' &&
+         github.event.action != 'labeled')))
     runs-on: ubuntu-latest
     env:
-      TARGET: ${{ github.event_name == 'pull_request_target' && 'test' || github.ref_name }}
+      TARGET: ${{ github.event_name == 'pull_request_target' && github.base_ref || github.ref_name }}
+      MODE: ${{ github.event_name == 'pull_request_target' && github.base_ref == 'main' && 'sync-main' || 'bind' }}
     steps:
       - name: PR has a conflict?
         id: pr
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request_target' && env.MODE == 'bind'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -67,16 +75,8 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.pr.outputs.promote != 'false'
         with:
-          ref: ${{ env.TARGET }}
+          ref: ${{ env.MODE == 'sync-main' && 'test' || env.TARGET }}
           fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        if: steps.pr.outputs.promote != 'false'
-        with:
-          python-version: "3.12"
-
-      - run: pip install pyyaml
-        if: steps.pr.outputs.promote != 'false'
 
       - name: Git identity
         if: steps.pr.outputs.promote != 'false'
@@ -84,18 +84,38 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Take fabric/ from dev (PR with a conflict, label, or manual run on test)
-        if: steps.pr.outputs.promote == 'true' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'test')
+      - name: PR test -> main - merge main into test, keeping test's content
+        if: env.MODE == 'sync-main'
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "main is already contained in test: the PR has no conflicts." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git merge -s ours --no-ff origin/main -m "Merge main into test, keep test content [skip ci]"
+          git push origin HEAD:test
+          echo "Merged main into test (content unchanged): the PR has no conflicts. Review and merge it." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-python@v5
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+        with:
+          python-version: "3.12"
+
+      - run: pip install pyyaml
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+
+      - name: Take fabric/ from dev (PR dev -> test with a conflict, label, or manual run on test)
+        if: env.MODE == 'bind' && (steps.pr.outputs.promote == 'true' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'test'))
         run: |
           git fetch origin dev
-          echo "DEV_SHA=$(git rev-parse --short origin/dev)" >> "$GITHUB_ENV"
+          echo "SRC_SHA=$(git rev-parse --short origin/dev)" >> "$GITHUB_ENV"
           git merge -s ours --no-commit --no-ff origin/dev || true
           git rm -r -q --cached fabric
           rm -rf fabric
           git checkout origin/dev -- fabric
 
       - name: Rewrite ids
-        if: steps.pr.outputs.promote != 'false'
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
         env:
           ALL_VARS: ${{ toJSON(vars) }}
         run: |
@@ -108,7 +128,7 @@ jobs:
           cat bind_report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit to ${{ env.TARGET }}
-        if: steps.pr.outputs.promote != 'false'
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
         run: |
           git add -A fabric
           {
@@ -119,7 +139,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
-            git commit -m "Promote dev ($DEV_SHA) to test [skip ci]"
+            git commit -m "Promote dev ($SRC_SHA) to test [skip ci]"
           elif git diff --cached --quiet HEAD; then
             echo "Nothing to commit."
             exit 0
