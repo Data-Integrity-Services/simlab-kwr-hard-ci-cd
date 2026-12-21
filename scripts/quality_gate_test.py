@@ -187,13 +187,14 @@ def main() -> int:
         )[0][0]
         print(f"[INFO] dq_warnings: {dq_warns} warning(s) in log.v_dq_status (non-blocking)")
 
-        # DQ freshness: at least one run within max_dq_age_days
-        dq_latest = query_all(wh, "SELECT MAX(log_ts), DATEDIFF(day, MAX(log_ts), SYSUTCDATETIME()) FROM log.dq_result")
-        dq_ts, dq_age = dq_latest[0] if dq_latest else (None, None)
+        # DQ freshness: the latest DQ run must be after the latest Gold refresh,
+        # so the gate never passes on DQ results from before the promotion.
+        dq_ts = query_all(wh, "SELECT MAX(log_ts) FROM log.dq_result")[0][0]
+        gold_ts = ref[0][1] if ref else None
         check(
-            "dq_results_fresh",
-            dq_ts is not None and dq_age <= args.max_dq_age_days,
-            f"latest={dq_ts}, age_days={dq_age} (max {args.max_dq_age_days})",
+            "dq_results_after_gold_refresh",
+            dq_ts is not None and gold_ts is not None and dq_ts >= gold_ts,
+            f"latest DQ run={dq_ts}, latest gold refresh={gold_ts}",
         )
 
         # Single budget book per portfolio (BR-04 / #66 / #79)
