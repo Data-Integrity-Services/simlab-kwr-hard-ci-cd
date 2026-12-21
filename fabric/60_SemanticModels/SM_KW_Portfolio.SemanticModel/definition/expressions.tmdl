@@ -1,6 +1,6 @@
 expression 'DirectLake - LH_Gold' =
 		let
-		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/e1d71b26-153a-4bee-b3dc-268e88b35967/c3c431ec-4e5e-42be-bf7f-f8c338b57e92", [HierarchicalNavigation=true])
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60/6c6a2a86-c72b-47b4-bca7-19898fa9c7e9", [HierarchicalNavigation=true])
 		in
 		    Source
 	lineageTag: 6fba60c9-4d78-460f-90de-c3a3dd25170d
