@@ -23,21 +23,21 @@
             },
             "portfolios": {
               "value": {
-                "value": "@pipeline().parameters.portfolios",
+                "value": "@coalesce(pipeline().parameters.portfolios, '')",
                 "type": "Expression"
               },
               "type": "String"
             },
             "from_month": {
               "value": {
-                "value": "@pipeline().parameters.from_month",
+                "value": "@coalesce(pipeline().parameters.from_month, '')",
                 "type": "Expression"
               },
               "type": "String"
             },
             "to_month": {
               "value": {
-                "value": "@pipeline().parameters.to_month",
+                "value": "@coalesce(pipeline().parameters.to_month, '')",
                 "type": "Expression"
               },
               "type": "String"
@@ -66,15 +66,15 @@
               "type": "String"
             },
             "portfolios": {
-              "value": "@pipeline().parameters.portfolios",
+              "value": "@coalesce(pipeline().parameters.portfolios, '')",
               "type": "String"
             },
             "from_month": {
-              "value": "@pipeline().parameters.from_month",
+              "value": "@coalesce(pipeline().parameters.from_month, '')",
               "type": "String"
             },
             "to_month": {
-              "value": "@pipeline().parameters.to_month",
+              "value": "@coalesce(pipeline().parameters.to_month, '')",
               "type": "String"
             },
             "windows": {
