@@ -1,0 +1,56 @@
+# Quality gate check on PR test -> main (RE-07 / IMP-41 / A9).
+# Runs data tests against TEST WH_Config, LH_Gold, and SM_KW_Portfolio.
+# Fails non-zero on any blocking failure so promotion to PROD-like is blocked.
+name: TEST Quality Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "fabric/**"
+      - "scripts/quality_gate_test.py"
+      - ".github/workflows/quality-gate.yml"
+  workflow_dispatch:
+    inputs:
+      simulate_fail:
+        description: "Force a blocking failure to prove A9 blocks promotion"
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test-quality-gate:
+    name: TEST data tests & smoke test
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install mssql-python azure-identity
+
+      - name: Sign in as deployment identity
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Run quality gate against TEST
+        env:
+          FABRIC_WORKSPACE_ID: ${{ vars.TEST_WORKSPACE_ID }}
+          WH_CONFIG_SQL_ENDPOINT: ${{ vars.TEST_WH_CONFIG_SQL_ENDPOINT }}
+          SM_KW_PORTFOLIO_ID: ${{ vars.TEST_SM_KW_PORTFOLIO_ID }}
+        run: |
+          export GATE_TOKEN_DATABASE="$(az account get-access-token --resource https://database.windows.net/ --query accessToken -o tsv)"
+          export GATE_TOKEN_ANALYSIS="$(az account get-access-token --resource https://analysis.windows.net/powerbi/api --query accessToken -o tsv)"
+          FLAG=""
+          if [ "${{ inputs.simulate_fail }}" = "true" ]; then FLAG="--simulate-fail"; fi
+          python scripts/quality_gate_test.py --env test $FLAG
