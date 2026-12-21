@@ -3,13 +3,14 @@
 # Fails non-zero on any blocking failure so promotion to PROD-like is blocked.
 name: TEST Quality Gate
 
+# pull_request_target: runs in main's context (the "test" environment allows main
+# only, and gh-test is bound to that environment). Checkout gets main's script, so a
+# PR cannot change the gate it is checked by. No paths filter: as a required check
+# it must run on every test -> main PR.
 on:
-  pull_request:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
     branches: [main]
-    paths:
-      - "fabric/**"
-      - "scripts/quality_gate_test.py"
-      - ".github/workflows/quality-gate.yml"
   workflow_dispatch:
     inputs:
       simulate_fail:
