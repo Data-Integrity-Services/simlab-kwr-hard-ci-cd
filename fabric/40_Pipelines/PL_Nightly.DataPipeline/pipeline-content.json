@@ -5,7 +5,22 @@
         "type": "InvokePipeline",
         "typeProperties": {
           "parameters": {
-            "run_id": "@pipeline().RunId"
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            },
+            "bf_portfolio": {
+              "value": "@coalesce(pipeline().parameters.portfolio, '')",
+              "type": "Expression"
+            },
+            "bf_from": {
+              "value": "@coalesce(pipeline().parameters.from_month, '')",
+              "type": "Expression"
+            },
+            "bf_to": {
+              "value": "@coalesce(pipeline().parameters.to_month, '')",
+              "type": "Expression"
+            }
           },
           "waitOnCompletion": true,
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -29,9 +44,18 @@
         "type": "InvokePipeline",
         "typeProperties": {
           "parameters": {
-            "run_id": "@pipeline().RunId",
-            "from_override": "",
-            "to_override": ""
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            },
+            "from_override": {
+              "value": "@coalesce(pipeline().parameters.from_month, '')",
+              "type": "Expression"
+            },
+            "to_override": {
+              "value": "@coalesce(pipeline().parameters.to_month, '')",
+              "type": "Expression"
+            }
           },
           "waitOnCompletion": true,
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -62,11 +86,20 @@
         "type": "InvokePipeline",
         "typeProperties": {
           "parameters": {
-            "run_id": "@pipeline().RunId",
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            },
             "load_mode": "incremental",
-            "portfolios": "",
-            "from_month": "",
-            "to_month": ""
+            "portfolios": {
+              "value": "@coalesce(pipeline().parameters.portfolio, '')",
+              "type": "Expression"
+            },
+            "from_month": {
+              "value": "@if(empty(pipeline().parameters.from_month), '', formatDateTime(pipeline().parameters.from_month, 'yyyy-MM-01'))",
+              "type": "Expression"
+            },
+            "to_month": "@if(empty(pipeline().parameters.to_month), '', formatDateTime(pipeline().parameters.to_month, 'yyyy-MM-01'))"
           },
           "waitOnCompletion": true,
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -138,6 +171,20 @@
         ]
       }
     ],
+    "parameters": {
+      "portfolio": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "from_month": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "to_month": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
     "concurrency": 1
   }
 }
