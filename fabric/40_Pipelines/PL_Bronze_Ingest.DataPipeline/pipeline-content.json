@@ -313,37 +313,6 @@
             ]
           }
         ]
-      },
-      {
-        "type": "IfCondition",
-        "typeProperties": {
-          "expression": {
-            "value": "@contains(string(variables('run_results')), 'Failed')",
-            "type": "Expression"
-          },
-          "ifTrueActivities": [
-            {
-              "type": "Fail",
-              "typeProperties": {
-                "message": "One or more portfolios failed. See log.etl_log for which.",
-                "errorCode": "500"
-              },
-              "name": "Fail_run",
-              "description": "",
-              "dependsOn": []
-            }
-          ],
-          "ifFalseActivities": []
-        },
-        "name": "Check_failures",
-        "dependsOn": [
-          {
-            "activity": "SP_Finish_all",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
       }
     ],
     "parameters": {

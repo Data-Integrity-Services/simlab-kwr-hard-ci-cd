@@ -39,6 +39,32 @@
     }
   },
   {
+    "name": "property_manager",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/property_manager",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "property_exclusion",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/property_exclusion",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
     "name": "portfolio_book",
     "path": "/Tables/cfg",
     "target": {

@@ -159,7 +159,11 @@ def load(due):
 
 # CELL ********************
 
-out = {"entity": name, "portfolios": [load(due) for due in json.loads(portfolios)]}   # a rejected portfolio does not stop the others
+try:
+    out = {"entity": name, "portfolios": [load(due) for due in json.loads(portfolios)]}   # a rejected portfolio does not stop the others
+except Exception as ex:
+    # Entity first, so etl_log names what broke; the full stack stays in the notebook run log.
+    raise RuntimeError(f"Silver {name}: {type(ex).__name__}: {str(ex)[:400]}") from None
 print(json.dumps(out, indent=1, default=str))
 rejected = [(r["portfolio_id"], r["warning"]) for r in out["portfolios"] if r["status"] == "Rejected"]
 if rejected:
