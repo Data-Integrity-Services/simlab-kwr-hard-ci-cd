@@ -187,14 +187,18 @@ def main() -> int:
         )[0][0]
         print(f"[INFO] dq_warnings: {dq_warns} warning(s) in log.v_dq_status (non-blocking)")
 
-        # DQ freshness: the latest DQ run must be after the latest Gold refresh,
-        # so the gate never passes on DQ results from before the promotion.
+        # DQ freshness: the data now in Gold must have been checked. Passes if
+        # log.dq_result has rows for the latest Gold run id (DQ between build and
+        # publish, #104), otherwise if the latest DQ run is after the latest Gold
+        # refresh (weekly DQ run after the load).
         dq_ts = query_all(wh, "SELECT MAX(log_ts) FROM log.dq_result")[0][0]
+        gold_run = str(ref[0][0]).replace("'", "") if ref else None
         gold_ts = ref[0][1] if ref else None
+        same_run = query_all(wh, f"SELECT COUNT(*) FROM log.dq_result WHERE run_id = '{gold_run}'")[0][0] if gold_run else 0
         check(
-            "dq_results_after_gold_refresh",
-            dq_ts is not None and gold_ts is not None and dq_ts >= gold_ts,
-            f"latest DQ run={dq_ts}, latest gold refresh={gold_ts}",
+            "dq_results_for_latest_gold",
+            same_run > 0 or (dq_ts is not None and gold_ts is not None and dq_ts >= gold_ts),
+            f"DQ rows for gold run {gold_run}: {same_run}; latest DQ run={dq_ts}, latest gold refresh={gold_ts}",
         )
 
         # Single budget book per portfolio (BR-04 / #66 / #79)
