@@ -1,0 +1,35 @@
+id: kw-portfolio-app
+name: kw-portfolio-app
+version: 1.0.0
+services:
+  auth:
+    enabled: true
+    fabric:
+      enabled: true
+    allowedRedirectUris:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+  data:
+    enabled: false
+  storage:
+    enabled: false
+  staticHosting:
+    enabled: true
+    assetAccess: protected
+    folder: dist
+    buildCommand: npm run build:fabric
+    indexDocument: index.html
+  functions:
+    enabled: false
+connectors:
+  - name: kwmodel
+    type: fabric-semanticmodel
+    config:
+      # Per environment, from rayfin/.env (set by scripts/use-env.mjs). No defaults on purpose.
+      workspaceId: ${KW_WORKSPACE_ID}
+      itemId: ${SM_KW_PORTFOLIO_ID}
+    auth:
+      type: delegated
+    version: "1"
+    operations:
+      - name: executeQuery
