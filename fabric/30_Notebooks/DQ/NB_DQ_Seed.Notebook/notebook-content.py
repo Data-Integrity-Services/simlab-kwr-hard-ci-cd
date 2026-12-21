@@ -8,15 +8,15 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "67ff197e-c1eb-4237-a6a3-39cf0f86af32",
+# META       "default_lakehouse": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9",
 # META       "default_lakehouse_name": "LH_Gold",
-# META       "default_lakehouse_workspace_id": "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "67ff197e-c1eb-4237-a6a3-39cf0f86af32"
+# META           "id": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9"
 # META         },
 # META         {
-# META           "id": "067259ef-9550-4dbe-8cdb-623b2de2c17c"
+# META           "id": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4"
 # META         }
 # META       ]
 # META     }
@@ -57,6 +57,7 @@
 # | GD-07 | Gold | warning | every enabled portfolio has rows in the four Gold fact tables |
 # | GD-08 | Gold | error | no property of `config.property_exclusion` is in any Gold dimension or fact (BR-14, DR-10) |
 # | GD-09 | Gold | error | a property of `config.property_manager` has one key and each company only its own months (BR-20, DR-09) |
+# | GD-10 | Gold | error | one Budget row per portfolio, property, account and month in `FactFinancial`, so no second budget book is counted (IMP-29, #66) |
 
 # MARKDOWN ********************
 
@@ -763,6 +764,35 @@ seed_dq_rule(
     severity="error",
     description="A property in config.property_manager has one key and each company only its own months (BR-20, DP-06)",
     rule_sql=manager_change_sql(GOLD_FACTS),
+)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# ## GD-10 One budget book per portfolio
+# A Budget amount counts once: `FactFinancial` has at most one Budget row per portfolio, property, account and month, whatever the book. Failed rows = the extra rows (a second budget book in `config.portfolio_book` doubles the budget).
+
+# CELL ********************
+
+seed_dq_rule(
+    rule_id="GD-10",
+    check_name="gold_budget_single_book",
+    layer="GOLD",
+    entity="factfinancial",
+    severity="error",
+    description="One Budget row per portfolio, property, account and month: a second budget book would be counted twice",
+    rule_sql="""\
+SELECT x.portfolio AS portfolio, SUM(x.n - 1) AS failed_rows, SUM(x.n) AS checked_rows
+FROM (SELECT _portfolio AS portfolio, PortfolioKey, PropertyKey, AccountKey, MonthKey, COUNT(*) AS n
+      FROM gold_factfinancial WHERE AmountType = 'Budget'
+      GROUP BY _portfolio, PortfolioKey, PropertyKey, AccountKey, MonthKey) AS x
+GROUP BY x.portfolio""",
 )
 
 # METADATA ********************

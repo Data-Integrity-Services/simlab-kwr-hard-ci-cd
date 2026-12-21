@@ -8,15 +8,15 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "067259ef-9550-4dbe-8cdb-623b2de2c17c",
+# META       "default_lakehouse": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4",
 # META       "default_lakehouse_name": "LH_Silver",
-# META       "default_lakehouse_workspace_id": "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "067259ef-9550-4dbe-8cdb-623b2de2c17c"
+# META           "id": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4"
 # META         },
 # META         {
-# META           "id": "da75171a-904f-4b2f-aadc-7e9219bf20ac"
+# META           "id": "be187932-8da7-4702-8cdb-f910701c5919"
 # META         }
 # META       ]
 # META     }
@@ -159,7 +159,11 @@ def load(due):
 
 # CELL ********************
 
-out = {"entity": name, "portfolios": [load(due) for due in json.loads(portfolios)]}   # a rejected portfolio does not stop the others
+try:
+    out = {"entity": name, "portfolios": [load(due) for due in json.loads(portfolios)]}   # a rejected portfolio does not stop the others
+except Exception as ex:
+    # Entity first, so etl_log names what broke; the full stack stays in the notebook run log.
+    raise RuntimeError(f"Silver {name}: {type(ex).__name__}: {str(ex)[:400]}") from None
 print(json.dumps(out, indent=1, default=str))
 rejected = [(r["portfolio_id"], r["warning"]) for r in out["portfolios"] if r["status"] == "Rejected"]
 if rejected:

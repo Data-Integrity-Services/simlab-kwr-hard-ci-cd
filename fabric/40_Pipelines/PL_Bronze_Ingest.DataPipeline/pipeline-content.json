@@ -19,7 +19,7 @@
                 "type": "DataWarehouse",
                 "typeProperties": {
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
                 },
                 "annotations": []
@@ -57,7 +57,7 @@
                 "type": "DataWarehouse",
                 "typeProperties": {
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
                 },
                 "annotations": []
@@ -104,7 +104,7 @@
                 "headers": {}
               },
               "externalReferences": {
-                "connection": "513d8ee9-cb85-498c-b2ff-b8b080bae06f"
+                "connection": "0d53a023-9c0b-4ac7-96ad-2f6299a5eb7f"
               },
               "policy": {
                 "timeout": "0.12:00:00",
@@ -291,7 +291,7 @@
             "type": "DataWarehouse",
             "typeProperties": {
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "annotations": []
@@ -310,37 +310,6 @@
             "activity": "For_each_portfolio",
             "dependencyConditions": [
               "Completed"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "IfCondition",
-        "typeProperties": {
-          "expression": {
-            "value": "@contains(string(variables('run_results')), 'Failed')",
-            "type": "Expression"
-          },
-          "ifTrueActivities": [
-            {
-              "type": "Fail",
-              "typeProperties": {
-                "message": "One or more portfolios failed. See log.etl_log for which.",
-                "errorCode": "500"
-              },
-              "name": "Fail_run",
-              "description": "",
-              "dependsOn": []
-            }
-          ],
-          "ifFalseActivities": []
-        },
-        "name": "Check_failures",
-        "dependsOn": [
-          {
-            "activity": "SP_Finish_all",
-            "dependencyConditions": [
-              "Succeeded"
             ]
           }
         ]

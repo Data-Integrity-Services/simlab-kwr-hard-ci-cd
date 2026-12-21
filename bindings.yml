@@ -13,6 +13,7 @@ bindings:
   - KV_CONNECTION_ID          # PL_Bronze_Ingest / KV_Creds (Key Vault connection)
   - O365_CONNECTION_ID        # PL_DQ_Weekly / Send_Alert (KWR: Office 365 Email dev|test|prod)
   - PIPELINES_CONNECTION_ID   # PL_Nightly / Invoke Pipeline (conn_FabricPipelines_T01_TEST|PROD)
+  - SM_KW_PORTFOLIO_ID        # kw-portfolio-app rayfin.yml connector kwmodel itemId (SM_KW_Portfolio)
 
 # Folders that stay in DEV only. Any folder under fabric/ with one of these names
 # (any letter case) is removed from `test` and `main` by the Bind ids workflow,

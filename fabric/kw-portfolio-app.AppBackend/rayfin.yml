@@ -1,0 +1,33 @@
+services:
+  auth:
+    expiryInMinutes: 60
+    fabric:
+      enabled: true
+      externalEntraExchange: false
+    allowedRedirectUris:
+    - http://localhost:5173
+    - http://127.0.0.1:5173
+    enabled: true
+  data:
+    dialect: ''
+    allowIntrospection: false
+    enabled: false
+  storage:
+    enabled: false
+  staticHosting:
+    indexDocument: index.html
+    anonymousAccess: false
+    enabled: true
+  functions:
+    enabled: false
+connectors:
+  kwmodel:
+    connector: fabric-semanticmodel
+    version: 1
+    operations:
+    - name: executeQuery
+    auth:
+      type: delegated
+    config:
+      workspaceId: 38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60
+      itemId: 9552d20c-b378-4b5f-a480-01aa24f99c27

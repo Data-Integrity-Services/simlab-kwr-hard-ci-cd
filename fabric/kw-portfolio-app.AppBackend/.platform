@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "AppBackend",
+    "displayName": "kw-portfolio-app"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8816f8ed-cefa-a516-48ab-394f30f20362"
+  }
+}
