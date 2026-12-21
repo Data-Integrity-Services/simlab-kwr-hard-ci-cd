@@ -30,6 +30,7 @@
 # 
 # 1. **Settings:** reads the enabled rows of `WH_Config.config.gold_control` (one row per table: its SQL and type), loads the config the builders read and works out which fact rows this run loads.
 # 2. **Build:** first the view `property_scope` (the exclusion list, BR-14, and the manager change, BR-20), then every table, 8 at a time, into `LH_Gold.stg.stg_<table>`. If one table fails, **nothing is published**.
+# 2.5. **Check staging:** runs all active `GOLD` rules from `WH_Config.config.dq_rule` against `LH_Gold.stg` (with `GD-03`'s Silver views scoped to the same incremental windows, skipping `GD-07` on partial loads) and logs to `WH_Config.log.dq_result` under this `run_id`. Any error rule failure stops the run before publishing.
 # 3. **Publish:** copies each staging table to `LH_Gold.dbo`. Dimensions are replaced completely; a fact is replaced completely after a full load, otherwise only the months of its windows.
 # 4. Writes one row per table to `WH_Config.log.gold_run` (**Staged**, then **Succeeded** or **Failed**) and returns the windows for `PL_Gold_Load`.
 # 
@@ -38,7 +39,7 @@
 # - `full`: every row, for example after a change of the config (exclusion list, manager change, books) or of a builder.
 # - backfill: `portfolios` (letters like A or numbers like 8), `from_month`, `to_month` set: only those rows (DP-02).
 # 
-# The data-quality checks do not run here: `PL_DQ_Weekly` runs them once a week on the published data.
+# Active Gold data-quality rules run on `LH_Gold.stg` before publishing; `PL_DQ_Weekly` still runs all Silver and Gold rules weekly on the full published `LH_Gold.dbo` tables and alerts Teams on failure.
 
 
 # PARAMETERS CELL ********************
@@ -97,6 +98,28 @@ def scope_of(windows):
             parts.append(f"MonthDate >= DATE '{month_start(w['from_month'])}'")
         if w.get("to_month"):
             parts.append(f"MonthDate <= DATE '{month_start(w['to_month'])}'")
+        conditions.append("(" + (" AND ".join(parts) or "TRUE") + ")")
+    return " OR ".join(conditions) or NO_CHANGE
+
+
+def silver_scope_of(windows):
+    """The matching Silver fact filter (using _portfolio and Month) for staging GD-03 checks."""
+    if not windows.strip():
+        return ""
+    pmap = {int(r["database_id"]): r["portfolio_id"] for r in spark.table("cfg_portfolio").collect()}
+    conditions = []
+    for w in json.loads(windows):
+        parts = []
+        if w.get("portfolio") not in (None, ""):
+            pid = pmap.get(int(w["portfolio"]))
+            if not pid:
+                parts.append("FALSE")
+            else:
+                parts.append(f"_portfolio = '{pid}'")
+        if w.get("from_month"):
+            parts.append(f"Month >= DATE '{month_start(w['from_month'])}'")
+        if w.get("to_month"):
+            parts.append(f"Month <= DATE '{month_start(w['to_month'])}'")
         conditions.append("(" + (" AND ".join(parts) or "TRUE") + ")")
     return " OR ".join(conditions) or NO_CHANGE
 
@@ -193,6 +216,7 @@ else:
     found = silver_windows() if load_mode == "incremental" else None
     LOAD_MODE, windows = ("full", "") if found is None else ("incremental", json.dumps(found))
 scope_sql = scope_of(windows)
+silver_scope_sql = silver_scope_of(windows)
 print(f"{LOAD_MODE}: windows {windows or 'all'}")
 
 # METADATA ********************
@@ -257,6 +281,80 @@ failed = [row for row in log_rows if row["status"] == "Failed"]
 if failed:
     raise Exception(f"NB_Gold_Table: {len(failed)} table(s) failed to build, nothing was published: "
                     + "; ".join(f"{row['target_table']}: {row['error'][:200]}" for row in failed))
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# ## Step 2.5: Check staged data (before publish)
+# Runs all active `GOLD` rules from `WH_Config.config.dq_rule` against the staged tables (`LH_Gold.stg.stg_<table>` mapped as `gold_<table>`), scoping `GD-03`'s Silver views (`silver_fact_*`) to the same incremental windows. On partial loads (`incremental` or `backfill`), `GD-07` is skipped because staging only contains changed portfolios.
+# 
+# Writes all results to `WH_Config.log.dq_result` under this `run_id`. Any error rule failure stops the run before Step 3 so `LH_Gold.dbo` is untouched.
+
+
+# CELL ********************
+
+# Map gold_<table> views to LH_Gold.stg so DQ checks validate staged rows before publish
+for row in table_rows:
+    tname = row["target_table"]
+    spark.read.table(f"LH_Gold.stg.stg_{tname}").createOrReplaceTempView(f"gold_{tname.lower()}")
+
+for t in ("fact_tenantaging", "fact_leasemeasures", "fact_unitmeasures"):
+    sdf = spark.read.table(f"LH_Silver.dbo.{t}")
+    if silver_scope_sql:
+        sdf = sdf.where(silver_scope_sql)
+    sdf.createOrReplaceTempView(f"silver_{t}")
+
+dq_rules = [row.asDict() for row in spark.read.synapsesql("WH_Config.config.dq_rule")
+            .where("CAST(is_active AS INT) = 1 AND layer = 'GOLD'").collect()]
+if scope_sql:  # partial load: skip portfolio-presence check across all portfolios (runs on full + weekly dbo)
+    dq_rules = [r for r in dq_rules if r["rule_id"] != "GD-07"]
+dq_rules.sort(key=lambda r: r["rule_id"])
+
+
+def check_staged_rule(rule):
+    def result(status, portfolio=None, failed=None, checked=None, message=None):
+        return {"run_id": run_id, "rule_id": rule["rule_id"], "check_name": rule["check_name"], "layer": rule["layer"],
+                "entity": rule["entity"], "severity": rule["severity"], "portfolio": portfolio, "status": status,
+                "failed_rows": failed, "checked_rows": checked, "message": message, "log_ts": utc_now()}
+
+    if "lh_gold.dbo" in (rule["rule_sql"] or "").lower():
+        return [result("Error", message="rule references LH_Gold.dbo instead of gold_<table> view")]
+    try:
+        rows = spark.sql(rule["rule_sql"]).collect()
+    except Exception as e:
+        return [result("Error", message=str(e).splitlines()[0][:500])]
+    if not rows:
+        return [result("Passed", checked=0, message="no rows to check")]
+
+    out = []
+    for row in rows:
+        failed_n, checked_n = int(row["failed_rows"] or 0), int(row["checked_rows"] or 0)
+        too_many = failed_n > 0 and failed_n * 100 > float(rule["max_failed_pct"]) * checked_n
+        status = "Passed" if not too_many else ("Failed" if rule["severity"] == "error" else "Warning")
+        portfolio = None if row["portfolio"] is None else str(row["portfolio"])
+        detail = row["detail"] if "detail" in row.asDict() else None
+        out.append(result(status, portfolio, failed_n, checked_n, None if detail is None else str(detail)[:4000]))
+    return out
+
+
+with ThreadPoolExecutor(4) as pool:
+    dq_results = [row for rule_rows in pool.map(check_staged_rule, dq_rules) for row in rule_rows]
+
+DQ_RESULT_COLUMNS = ("run_id string, rule_id string, check_name string, layer string, entity string, severity string, "
+                     "portfolio string, status string, failed_rows bigint, checked_rows bigint, message string, log_ts timestamp")
+if dq_results:
+    spark.createDataFrame(dq_results, DQ_RESULT_COLUMNS).write.mode("append").synapsesql("WH_Config.log.dq_result")
+
+stopping = [row for row in dq_results if row["severity"] == "error" and row["status"] in ("Failed", "Error")]
+if stopping:
+    names = sorted({f"{row['rule_id']} {row['check_name']} ({row['portfolio'] or 'all'})" for row in stopping})
+    raise Exception(f"NB_Gold_Table: DQ stopped the publish, {len(stopping)} error result(s): " + "; ".join(names)[:1500])
 
 # METADATA ********************
 
