@@ -1,25 +1,38 @@
--- DEV WH_Config: error handling by procedures (spec ERROR-HANDLING-20261220.md section 3). Each procedure logs, then
--- raises, so the calling pipeline activity goes red. Backups of the live bodies: backup/*.before-EH-20261220.sql.
--- Run: python sql.py WH_Config_error_handling.sql (DEV only, on the PM's yes).
-
--- Architect 20 Dec 10:56: a due portfolio with no result (the loop's own append failed) is logged 'Failed' too.
--- @failed comes from this call's inputs, not the log, so a rerun under the same run_id isn't failed by old rows.
 CREATE   PROCEDURE config.usp_finish_all
-    @run_id VARCHAR(100), @results VARCHAR(8000)
+    @run_id VARCHAR(100), @results VARCHAR(8000), @due VARCHAR(MAX) = NULL
 AS
 BEGIN
+    -- @due = Lookup_Due output (the portfolios and windows of THIS run, incl. backfill).
+    -- Empty = old behaviour: all due portfolios from the view.
+    WITH d AS (
+        SELECT portfolio_id, load_mode, from_date, to_date
+        FROM config.v_portfolio_due
+        WHERE NULLIF(@due, '') IS NULL
+        UNION ALL
+        SELECT portfolio_id, load_mode,
+               TRY_CAST(LEFT(from_date, 10) AS DATE), TRY_CAST(LEFT(to_date, 10) AS DATE)
+        FROM OPENJSON(NULLIF(@due, ''))
+             WITH (portfolio_id VARCHAR(10), load_mode VARCHAR(20), from_date VARCHAR(30), to_date VARCHAR(30))
+    )
     INSERT INTO log.etl_log
     SELECT @run_id, d.portfolio_id, d.load_mode, d.from_date, d.to_date,
            COALESCE(r.status, 'Failed'), NULL,
            CASE WHEN r.portfolio_id IS NULL THEN 'No result from the Bronze loop' ELSE r.error END, SYSUTCDATETIME()
-    FROM config.v_portfolio_due d
+    FROM d
     LEFT JOIN OPENJSON(@results) WITH (portfolio_id VARCHAR(10), status VARCHAR(20), error VARCHAR(1000)) r
            ON r.portfolio_id = d.portfolio_id;
 
-    DECLARE @failed VARCHAR(200) = (SELECT STRING_AGG(d.portfolio_id, ', ')
-        FROM config.v_portfolio_due d
-        LEFT JOIN OPENJSON(@results) WITH (portfolio_id VARCHAR(10), status VARCHAR(20)) r ON r.portfolio_id = d.portfolio_id
-        WHERE COALESCE(r.status, 'Failed') <> 'Succeeded');
+    DECLARE @failed VARCHAR(200);
+    WITH d AS (
+        SELECT portfolio_id FROM config.v_portfolio_due WHERE NULLIF(@due, '') IS NULL
+        UNION ALL
+        SELECT portfolio_id FROM OPENJSON(NULLIF(@due, '')) WITH (portfolio_id VARCHAR(10))
+    )
+    SELECT @failed = STRING_AGG(d.portfolio_id, ', ')
+    FROM d
+    LEFT JOIN OPENJSON(@results) WITH (portfolio_id VARCHAR(10), status VARCHAR(20)) r ON r.portfolio_id = d.portfolio_id
+    WHERE COALESCE(r.status, 'Failed') <> 'Succeeded';
+
     IF @failed IS NOT NULL
     BEGIN
         DECLARE @msg NVARCHAR(400) = CONCAT('Bronze failed for ', @failed, '. See log.etl_log.');

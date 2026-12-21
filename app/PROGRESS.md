@@ -1,0 +1,190 @@
+# KW Portfolio app: progress (2026-12-18)
+
+Nothing is running. Model v4 and the matching app build are live in DEV.
+R-8: the team decided T1 to T5. The build plan, with every write W1 to W8, is in `app_plan.md` 12.8 to 12.12.
+R-8 progress (details in `app_plan.md` 12.13):
+- Decided: GD-06 is information only (GD-05 is the only Warning), and `config.incident` starts empty.
+- **W1 done** (09:37 UTC, with your yes): 3 tables and 2 procedures in DEV WH_Config. The tables are empty
+  and the snapshot hasn't been run.
+- GitHub check: no existing log object is hidden by `[Ll]og/`. Only new log files are; that's for Ali.
+  - Separately: the live usp_silver_finish and usp_silver_log_failed differ from all branches (edited in
+    DEV today 05:28).
+  - `main` lacks gold_refresh.windows and gold_run.load_mode.
+- W7 dropped (no PL_Trust_Snapshot). **W3 done** (09:43 UTC): 3 trust rows and 5 DQ rows.
+- The long-term trigger is a step at the end of PL_Master, for Ali.
+  - PL_Master isn't in Git, and in DEV it runs only Bronze and Silver (see app_plan.md 12.14).
+- W4 (3 LH_Gold shortcuts) is ready as a dry run. Model v5 is built locally (171 measures).
+- **W4 done** (with your yes): 3 shortcuts in LH_Gold (dbo.portfolio_trust, dbo.portfolio_dq_issue,
+  cfg.incident). Read through LH_Gold: 3 / 5 / 0 rows.
+- W5 is ready: backup `model_backup\SM_KW_Portfolio_2026-12-18_before_v5` (live = v4, 148 measures).
+  v5 is rebuilt from it, and the dry run passed (24 files, 8 changed).
+- **W5 done** (09:56 UTC, with your yes): model v5 is live (171 measures).
+  - The first check found the engine still on v4, so I ran one approved refresh
+    (`scripts\refresh_kwr_model.py`, 09:58, Completed).
+  - Result: A, B and C are Amber, with the reasons as expected; DQ warnings 1 / 0 / 1, info 1 / 1 / 1.
+  - Last closed Oct 2026, properties not closed 2 each; no incidents.
+- **R-8 page built** (`src/pages/data-trust.tsx`, `src/lib/kw/trust.ts`, 3 queries in `dax.ts`). Each query was
+  run once against the model.
+  - Local checks: typecheck and build pass; lint 0 errors / 6 warnings; tests 245 passed.
+- R-8 deployed by the user (Friday, rayfin up from PowerShell).
+- **2026-12-20: polish batch** (BR-10 no colours below the line, R-3 table width, $ amounts, R-6 legend) deployed with
+  rayfin up (first try: network error at the static upload; the retry succeeded). All four checked live.
+- **IMP-32 evidence** in `screenshots/IMP-32/` (IMP-32_evidence.md + 4 screenshots).
+  - BI-05: pass.
+  - BI-06: R-2 to R-4 pass (max 1.75 to 2.11 s cold). R-1 fails: 3.3 to 3.4 s cold, and 14.3 s on the first query of the day.
+- **Next:** speed up R-1 cold start (KPI query waits for the reporting month), then re-time R-1.
+- Committing: WH_Config's .gitignore hides the 3 new log files (`git add -f`).
+Nothing has been committed or pushed: the clone is on `feature/app-setup` (from `dev`, head
+`136998d`), and its push URL is turned off. All files are saved on disk.
+
+## Done
+
+**Model SM_KW_Portfolio (DEV workspace SIMLAB-KWR-HARD-T01-DEV)**
+- v3 sent with your yes: 46 period measures (budget, variance, variance %, favourable flags for
+  MTD/YTD/T12, unmapped amount). The live model now has 117 measures.
+- Backup: `fabric-tools\model_backup\SM_KW_Portfolio_2026-12-17_before_v3`.
+- Checked against SQL: Total revenue budget YTD, NOI variance T12 and Unmapped amount MTD match
+  to the cent for every portfolio and the total.
+
+**App item and deploys**
+- App item "kw-portfolio-app" (AppBackend, id `30f20362-394f-48ab-a516-cefa8816f8ed`) in DEV.
+- URL: https://broad-lake-d3f4c362b3-centralus.webapp.fabricapps.net
+- Four `rayfin up` deploys, each with your yes. None asked to assign a capacity or start a trial.
+- **Deploy 4 (2026-12-17 23:38)** is the v4 build:
+  - R-5 to R-7 read only model measures.
+  - K/M amounts have 1 decimal.
+  - The 3 layout fixes are in.
+- **Checked live at 1440 px:**
+  - R-6 and R-7 KPI cards are 3 per row, with no cut-off text.
+  - Both R-7 tables fit without scrolling sideways.
+  - The R-6/R-7 numbers are unchanged.
+  - R-1 shows "+$2.2M vs budget $160.4M", "-$200.4K vs budget $63.0M" and "+$2.4M vs budget $97.3M".
+  - Screenshots: `R6_DEV_2026-10_YTD_v2.jpg`, `R7_DEV_2026-10_v2.jpg`, `R7_DEV_2026-10_v2_tables.jpg`.
+
+**Pages, all live in DEV**
+- R-1 Portfolio dashboard:
+  - KPI cards in short money ($162.5M) with "+$2.36M vs budget $97.3M".
+  - Sparklines are the line only; preliminary months are dashed.
+  - Note on the trend when the number of reporting properties changes.
+- R-2 Income statement:
+  - kw_is lines by section, NOI, below the line after NOI ("not part of NOI").
+  - Unmapped accounts row; lines expand to their accounts.
+- R-3 Property comparison: worst first by NOI variance amount; click to drill to R-2; Back.
+- R-4 Trend: 24 months, T12 and monthly NOI vs budget.
+- R-5 Occupancy: physical occupancy % and leased %; by property and unit type; 13-month trend.
+- R-6 Leasing and trade-out:
+  - New leases, renewals, trade-out % new / renewal / blended.
+  - Band exceptions; by property; 13-month trend.
+- R-7 Arrears, at month end:
+  - Age buckets for current and former tenants.
+  - Prepays separately; arrears per unit; by property.
+- Always light theme; sidebar at the top; DEV banner with version.
+
+**Checks**
+- R-1 to R-4: 8 page numbers checked against DAX, all exact.
+- R-3 → R-2 drill: same NOI on both pages.
+- R-5 to R-7: the page values equal the model query results.
+- R-7: the age buckets add up to Total arrears; the 31–90+ buckets equal Past due > 30 days.
+- Screenshots of every page: `fabric-tools\screenshots\` (R1 v3, R2 to R7).
+- Local checks on the current code:
+  - Typecheck and `build:ci` pass.
+  - Lint: 0 errors, 6 warnings.
+  - Tests: 239 passed.
+
+**Findings**
+- *Sparkline drop:* not preliminary months (Oct 2026 is the reporting month). Two inactive
+  properties stop reporting after their last closed month (May 2026). From June 2026, 34
+  properties report instead of 36, about $0.62M a month less NOI. The 34 active properties are
+  steady.
+- *Leased % < occupancy %:* expected, as you said. BR-16 counts Notice Unrented as occupied;
+  BR-17 does not count it as leased.
+
+## Half-done
+
+1. **Confirm that Gold LeasedDays uses the BR-17 status list.**
+   - Found in `fabric/30_Notebooks/Gold/NB_Gold_Seed_Facts.Notebook/notebook-content.py`,
+     lines 387–388:
+     - `OccupiedDays` = Occupied, Occupied No Notice, Notice Rented, **Notice Unrented**.
+     - `LeasedDays` = Occupied, Occupied No Notice, Notice Rented, Vacant Rented Ready,
+       Vacant Rented Not Ready. Notice Unrented is **not** included.
+   - Matches your description.
+   - Silver has 8 status values (`LH_Silver.dbo.fact_unitmeasures`, Type = 'Status', row counts):
+     - Occupied No Notice 180,276; Notice Unrented 9,430; Vacant Unrented Ready 8,482;
+       Vacant Rented Ready 7,738.
+     - Vacant Unrented Not Ready 4,934; Vacant Rented Not Ready 1,063; Occupied 612;
+       Notice Rented 469.
+   - Every status is handled: the 6 listed above are in at least one list, and the 2
+     "Vacant Unrented" statuses are, correctly, in neither (vacant and not leased).
+   - Still to do: compare the LeasedDays list with the BR-17 wording; the rule text isn't in
+     any file I can read.
+2. ~~Small layout fixes~~: done and deployed (see "App item and deploys").
+
+## Next (each needs your go-ahead)
+
+1. **Model v4: SENT with your yes (2026-12-17 23:32) and checked.**
+   - The 31 live measures equal the validated query measures, and the 10 SQL values on Gold match.
+   - R-5 to R-7 now use only model measures:
+     - Period measures for R-5 and R-6; the 4 bucket measures for R-7.
+     - No query windows and no query-local measures.
+   - The switched queries (Oct 2026, YTD) return exactly the numbers the live pages show.
+   - Also in this build:
+     - K/M amounts always have 1 decimal, e.g. "+$2.4M" and "-$200.4K".
+     - 6-card KPI rows stay 3 per row below 1536 px, so R-6/R-7 titles aren't cut off.
+     - R-7's chart and bucket table sit side by side only from 1536 px.
+   - Local checks: typecheck and build pass; lint 0 errors / 6 warnings; tests 239 passed.
+   - Deployed 23:38 with your yes and checked on the live pages (see "App item and deploys").
+   - History below:
+   - Backup: `model_backup\SM_KW_Portfolio_2026-12-17_before_v4` (live = v3, 117 measures).
+   - v4 = `model_changes\SM_KW_Portfolio_v4` (148 measures).
+     - Scripts: `scripts\kwr_measures_v4.py` and `build_kwr_v4.py`.
+     - Changed files: FactArrears, FactLeaseActivity, FactUnitOccupancy.
+   - Checked as query measures against the live model:
+     - The YTD values equal R-5 to R-7 today.
+     - 10 values match SQL on Gold.
+   - Decided: K/M amounts use 1 decimal; the layout fixes go in the deploy after v4.
+   - Original plan, kept for reference:
+   - Back up the live v3 model to `model_backup\SM_KW_Portfolio_<date>_before_v4`.
+   - Add 4 arrears age-bucket measures (0-30, 31-60, 61-90, over 90), at month end through
+     `[_Anchor month]`, as R-7's query-local measures do today.
+   - Add MTD/YTD/T12 versions of the occupancy measures (Physical occupancy %, Leased %) and the
+     leasing measures:
+     - New leases, Renewals.
+     - Trade-out % new / renewal / blended.
+     - In band, out of band.
+   - Fix the descriptions: Leased % should cite BR-17 and Physical occupancy % BR-16.
+   - Then: local validation, dry run with `scripts\update_kwr_model.py`, **show you the call and
+     wait for your yes**, send, and check against SQL.
+   - After that: switch R-5 to R-7 to the new measures (drop the query windows and the
+     query-local bucket measures), run all checks, and ask before the next `rayfin up`.
+2. **R-8 Data trust plan: written in `app_plan.md` section 12. The team decides T1 to T5 on 2026-12-18; build nothing for R-8 before that.**
+   Original brief:
+   - Per portfolio: last successful load, last closed period, data-quality status, unmapped
+     amount, open incidents.
+   - Where to look:
+     - `dbo.refresh_info` in LH_Gold (last_refresh_utc, run_id, portfolios).
+     - `DimProperty[PropertyLastClosedPeriod]` and `[Reporting month]`.
+     - `sys_dq_metrics`.
+     - WH_Config log tables (`log.v_portfolio_trust` from the `dev` head commit).
+     - `[Unmapped amount]` / `[Unmapped rows]`.
+   - Plan how each gets into the model (new tables or views, relationships, RLS by portfolio).
+     Write it in `app_plan.md`.
+
+## Open risks to remember
+
+- In DEV's Git panel, SM_KW_Portfolio (v2 + v3) and the app item show as uncommitted.
+  "Update all" would undo the model changes.
+- Never commit the app item from the workspace (see README).
+- Nothing in `app/` is committed yet. Commit and PR to `dev` only when you decide.
+- R4 (repo questions for Ali) is still open.
+- The Talent v2 round 2 plan in Lab Control is still waiting for your OK.
+
+## Tomorrow (2026-12-18)
+
+1. ~~R-8: the team decides T1 to T5~~: decided. The plan is in `app_plan.md` 12.8 to 12.12.
+   - Writes W1 to W6 each need your yes.
+   - W7 (hourly snapshot pipeline) is optional.
+   - W8 (the snapshot step at the end of the Gold load) waits for Sam.
+   - Open: Q1 (GD-06 keeps everything Amber), Q2 (snapshot after Silver loads too), Q3 (`incident_id`).
+   - For Sam: the `refresh_info` / `gold_refresh` drift and its empty row.
+2. Still open: commit `app/` on `feature/app-setup` and open a PR to `dev` (your call). Answer R4: who commits
+   the model from the DEV workspace (it's now v4 there, uncommitted).

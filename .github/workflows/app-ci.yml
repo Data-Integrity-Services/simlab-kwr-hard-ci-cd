@@ -1,0 +1,53 @@
+# .github/workflows/app-ci.yml
+# IMP-12 / RE-04: every pull request that changes the app runs install, lint,
+# type check, unit tests and build. A failing job blocks the merge once
+# "App checks" is a required status check on main (main-protection).
+# Runs on PRs to dev (feature work) and on the promotion PRs dev -> test, test -> main.
+name: App checks
+
+on:
+  pull_request:
+    branches: [dev, test, main]
+    paths:
+      - "app/**"
+      - ".github/workflows/app-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-checks:
+    name: App checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build:ci
