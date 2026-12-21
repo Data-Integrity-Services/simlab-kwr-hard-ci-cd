@@ -33,13 +33,17 @@ jobs:
               except Exception as e:
                   errors.append(f"JSON parse failed: {p}: {e}")
 
-          # 2. Every .py under fabric/ and scripts/ compiles
+          # 2. Every .py under fabric/ and scripts/ compiles (skip Fabric %run / % magic lines)
           for root in ("fabric", "scripts"):
               if not pathlib.Path(root).exists():
                   continue
               for p in sorted(pathlib.Path(root).rglob("*.py")):
                   try:
-                      ast.parse(p.read_text(encoding="utf-8-sig"), filename=str(p))
+                      src = "\n".join(
+                          "" if line.lstrip().startswith("%") else line
+                          for line in p.read_text(encoding="utf-8-sig").splitlines()
+                      )
+                      ast.parse(src, filename=str(p))
                   except Exception as e:
                       errors.append(f"Python syntax failed: {p}: {e}")
 
