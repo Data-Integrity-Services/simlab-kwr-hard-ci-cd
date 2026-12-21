@@ -86,8 +86,8 @@ in
     Checked;
 shared bronze_raw_DataDestination = let
   Pattern = Lakehouse.Contents([HierarchicalNavigation = true, EnableVorder = true, OutputMetadataRefresh = true, CreateNavigationProperties = false, EnableFolding = false]),
-  Navigation_1 = Pattern{[workspaceId = "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60"]}[Data],
-  Navigation_2 = Navigation_1{[lakehouseId = "be187932-8da7-4702-8cdb-f910701c5919"]}[Data],
+  Navigation_1 = Pattern{[workspaceId = "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7"]}[Data],
+  Navigation_2 = Navigation_1{[lakehouseId = "da75171a-904f-4b2f-aadc-7e9219bf20ac"]}[Data],
   Navigation_3 = Navigation_2{[Id = "dbo", ItemKind = "Schema"]}[Data],
   TableNavigation = Navigation_3{[Id = "bronze_raw", ItemKind = "Table"]}?[Data]?
 in

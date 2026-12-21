@@ -13,7 +13,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
+          "connection": "af4c2d9c-43bf-4ec8-b50e-ecc72f222534"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -39,7 +39,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
+          "connection": "af4c2d9c-43bf-4ec8-b50e-ecc72f222534"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -74,7 +74,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
+          "connection": "af4c2d9c-43bf-4ec8-b50e-ecc72f222534"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -113,7 +113,7 @@
             "type": "DataWarehouse",
             "typeProperties": {
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "annotations": []
