@@ -1,0 +1,27 @@
+role Portfolio_D
+	modelPermission: read
+
+	tablePermission DimPortfolio = [PortfolioCode] = "D"
+
+	tablePermission DimProperty = [PortfolioCode] = "D"
+
+	tablePermission DimUnit = [PortfolioCode] = "D"
+
+	tablePermission DimLease = [PortfolioCode] = "D"
+
+	tablePermission DimAccount = [PortfolioCode] = "D"
+
+	tablePermission DimBook = [PortfolioCode] = "D"
+
+	tablePermission DimChargeCode = [PortfolioCode] = "D"
+
+	tablePermission PortfolioTrust = [portfolio_id] = "D"
+
+	tablePermission DataQualityIssue = [portfolio_id] = "D"
+
+	tablePermission Incident = [portfolio_id] = "D"
+
+	tablePermission UserPortfolioAccess
+		metadataPermission: none
+
+	annotation PBI_Id = 575e5976362e4d6b8190ffad246f51a8
