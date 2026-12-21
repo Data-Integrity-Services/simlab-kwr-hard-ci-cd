@@ -2,8 +2,21 @@
   "properties": {
     "activities": [
       {
+        "name": "Run_Bronze",
         "type": "InvokePipeline",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
         "typeProperties": {
+          "waitOnCompletion": true,
+          "operationType": "InvokeFabricPipeline",
+          "pipelineId": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
             "run_id": {
               "value": "@pipeline().RunId",
@@ -21,28 +34,35 @@
               "value": "@coalesce(pipeline().parameters.to_month, '')",
               "type": "Expression"
             }
-          },
-          "waitOnCompletion": true,
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "pipelineId": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
-          "operationType": "InvokeFabricPipeline"
+          }
         },
         "externalReferences": {
           "connection": "3a008d22-319b-4809-9501-f359909b8656"
-        },
+        }
+      },
+      {
+        "name": "Run_Silver",
+        "type": "InvokePipeline",
+        "dependsOn": [
+          {
+            "activity": "Run_Bronze",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ],
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
+          "secureOutput": false,
+          "secureInput": false
         },
-        "name": "Run_Bronze",
-        "dependsOn": []
-      },
-      {
-        "type": "InvokePipeline",
         "typeProperties": {
+          "waitOnCompletion": true,
+          "operationType": "InvokeFabricPipeline",
+          "pipelineId": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
             "run_id": {
               "value": "@pipeline().RunId",
@@ -56,35 +76,35 @@
               "value": "@coalesce(pipeline().parameters.to_month, '')",
               "type": "Expression"
             }
-          },
-          "waitOnCompletion": true,
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "pipelineId": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
-          "operationType": "InvokeFabricPipeline"
+          }
         },
         "externalReferences": {
           "connection": "3a008d22-319b-4809-9501-f359909b8656"
-        },
+        }
+      },
+      {
+        "name": "Run_Gold",
+        "type": "InvokePipeline",
+        "dependsOn": [
+          {
+            "activity": "Run_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
+          "secureOutput": false,
+          "secureInput": false
         },
-        "name": "Run_Silver",
-        "dependsOn": [
-          {
-            "activity": "Run_Bronze",
-            "dependencyConditions": [
-              "Completed"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "InvokePipeline",
         "typeProperties": {
+          "waitOnCompletion": true,
+          "operationType": "InvokeFabricPipeline",
+          "pipelineId": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
             "run_id": {
               "value": "@pipeline().RunId",
@@ -99,35 +119,36 @@
               "value": "@if(empty(pipeline().parameters.from_month), '', formatDateTime(pipeline().parameters.from_month, 'yyyy-MM-01'))",
               "type": "Expression"
             },
-            "to_month": "@if(empty(pipeline().parameters.to_month), '', formatDateTime(pipeline().parameters.to_month, 'yyyy-MM-01'))"
-          },
-          "waitOnCompletion": true,
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "pipelineId": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
-          "operationType": "InvokeFabricPipeline"
+            "to_month": "@if(empty(pipeline().parameters.to_month), '', formatDateTime(pipeline().parameters.to_month, 'yyyy-MM-01'))",
+            "run_dq": {
+              "value": "@pipeline().parameters.run_dq",
+              "type": "Expression"
+            }
+          }
         },
         "externalReferences": {
           "connection": "3a008d22-319b-4809-9501-f359909b8656"
-        },
+        }
+      },
+      {
+        "name": "SP_Nightly_Finish",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "Run_Gold",
+            "dependencyConditions": [
+              "Completed",
+              "Skipped"
+            ]
+          }
+        ],
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
+          "secureOutput": false,
+          "secureInput": false
         },
-        "name": "Run_Gold",
-        "dependsOn": [
-          {
-            "activity": "Run_Silver",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "SqlServerStoredProcedure",
         "typeProperties": {
           "storedProcedureName": "[log].[usp_nightly_finish]",
           "storedProcedureParameters": {
@@ -143,56 +164,20 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
+            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            },
-            "annotations": []
+            }
           }
-        },
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "SP_Nightly_Finish",
-        "dependsOn": [
-          {
-            "activity": "Run_Gold",
-            "dependencyConditions": [
-              "Completed",
-              "Skipped"
-            ]
-          }
-        ]
+        }
       },
       {
-        "type": "Office365Email",
-        "typeProperties": {
-          "body": "@concat('The nightly load failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log (this run id) and R-8 Data trust.')",
-          "to": "sam.ismatov@diservicesinc.com",
-          "subject": {
-            "value": "@concat('KWR nightly load FAILED (run ', pipeline().RunId, ')')",
-            "type": "Expression"
-          },
-          "upn": "noreply@diservicesinc.com"
-        },
-        "externalReferences": {
-          "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
-        },
-        "policy": {
-          "timeout": "0.01:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
         "name": "Send_Failure_Alert",
         "description": "E-mails the alert when the nightly load failed",
+        "type": "Office365Email",
         "dependsOn": [
           {
             "activity": "SP_Nightly_Finish",
@@ -200,26 +185,98 @@
               "Failed"
             ]
           }
-        ]
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "to": "sam.ismatov@diservicesinc.com",
+          "subject": {
+            "value": "@concat('KWR nightly load FAILED (run ', pipeline().RunId, ')')",
+            "type": "Expression"
+          },
+          "body": "@concat('The nightly load failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log (this run id) and R-8 Data trust.')",
+          "upn": "noreply@diservicesinc.com"
+        },
+        "externalReferences": {
+          "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
+        }
       },
       {
-        "type": "Fail",
+        "name": "If_Teams_Alert",
+        "description": "Posts a Microsoft Teams failure alert when teams_chat_id is set",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "SP_Nightly_Finish",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ],
         "typeProperties": {
-          "message": "The nightly load failed: see WH_Config log.etl_log and R-8 Data trust",
-          "errorCode": "NIGHTLY_FAILED"
-        },
+          "expression": {
+            "value": "@not(empty(pipeline().parameters.teams_chat_id))",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Send_Teams_Failure_Alert",
+              "description": "Posts a Microsoft Teams group-chat alert when the nightly load fails",
+              "type": "MicrosoftTeams",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "operationType": "SendMessageInGroupChat",
+                "content": "@concat('<b>KWR nightly load FAILED</b><br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log, log.dq_result and R-8 Data trust.')",
+                "chatId": {
+                  "value": "@pipeline().parameters.teams_chat_id",
+                  "type": "Expression"
+                }
+              },
+              "externalReferences": {
+                "connection": "c7129868-e307-4caa-b9b3-d31d7bc50708"
+              }
+            }
+          ],
+          "ifFalseActivities": []
+        }
+      },
+      {
         "name": "Mark_Failed",
         "description": "Keeps the run Failed in the monitor after the alert was sent",
+        "type": "Fail",
         "dependsOn": [
           {
             "activity": "Send_Failure_Alert",
             "dependencyConditions": [
               "Completed"
             ]
+          },
+          {
+            "activity": "If_Teams_Alert",
+            "dependencyConditions": [
+              "Completed"
+            ]
           }
-        ]
+        ],
+        "typeProperties": {
+          "message": "The nightly load failed: see WH_Config log.etl_log and R-8 Data trust",
+          "errorCode": "NIGHTLY_FAILED"
+        }
       }
     ],
+    "concurrency": 1,
     "parameters": {
       "portfolio": {
         "type": "string",
@@ -232,8 +289,15 @@
       "to_month": {
         "type": "string",
         "defaultValue": ""
+      },
+      "run_dq": {
+        "type": "bool",
+        "defaultValue": true
+      },
+      "teams_chat_id": {
+        "type": "string",
+        "defaultValue": ""
       }
-    },
-    "concurrency": 1
+    }
   }
 }

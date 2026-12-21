@@ -2,7 +2,17 @@
   "properties": {
     "activities": [
       {
+        "name": "Run_DQ",
         "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "description": "Runs NB_DQ_Checks on every active rule (Silver and Gold) on the published dbo data; fails when an error rule fails",
         "typeProperties": {
           "notebookId": "9f4f73c2-b88b-b112-425f-0ace73ec5b61",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -19,20 +29,27 @@
               "type": "String"
             }
           }
-        },
+        }
+      },
+      {
+        "name": "Open_Incidents",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "Run_DQ",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ],
         "policy": {
           "timeout": "0.01:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
+          "secureOutput": false,
+          "secureInput": false
         },
-        "name": "Run_DQ",
-        "description": "Runs NB_DQ_Checks on every active rule (Silver and Gold) on the published data; fails when an error rule fails",
-        "dependsOn": []
-      },
-      {
-        "type": "SqlServerStoredProcedure",
+        "description": "Opens one incident per portfolio whose error rule failed, closes the ones that are clear again (R-8)",
         "typeProperties": {
           "storedProcedureName": "[config].[usp_incident_from_dq]",
           "storedProcedureParameters": {
@@ -48,59 +65,19 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
+            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            },
-            "annotations": []
+            }
           }
-        },
-        "policy": {
-          "timeout": "0.01:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "Open_Incidents",
-        "description": "Opens one incident per portfolio whose error rule failed, closes the ones that are clear again (R-8)",
-        "dependsOn": [
-          {
-            "activity": "Run_DQ",
-            "dependencyConditions": [
-              "Completed"
-            ]
-          }
-        ]
+        }
       },
       {
-        "type": "SqlServerStoredProcedure",
-        "typeProperties": {
-          "storedProcedureName": "[log].[usp_trust_snapshot]"
-        },
-        "linkedService": {
-          "name": "WH_Config",
-          "properties": {
-            "type": "DataWarehouse",
-            "typeProperties": {
-              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
-              "workspaceId": "00000000-0000-0000-0000-000000000000"
-            },
-            "annotations": []
-          }
-        },
-        "policy": {
-          "timeout": "0.01:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
         "name": "Snapshot_Trust",
-        "description": "Refreshes the R-8 data-trust snapshot (log.portfolio_trust) with the new results and incidents",
+        "type": "SqlServerStoredProcedure",
         "dependsOn": [
           {
             "activity": "Open_Incidents",
@@ -108,31 +85,34 @@
               "Completed"
             ]
           }
-        ]
-      },
-      {
-        "type": "Office365Email",
-        "typeProperties": {
-          "body": "@concat('The weekly data-quality check failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('Run_DQ').error.message, '<br>Details: WH_Config log.dq_result (this run id) and log.v_dq_status.')",
-          "to": "sam.ismatov@diservicesinc.com",
-          "subject": {
-            "value": "@concat('KWR data quality FAILED (weekly check, run ', pipeline().RunId, ')')",
-            "type": "Expression"
-          },
-          "upn": "noreply@diservicesinc.com"
-        },
-        "externalReferences": {
-          "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
-        },
+        ],
         "policy": {
           "timeout": "0.01:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
+          "secureOutput": false,
+          "secureInput": false
         },
+        "description": "Refreshes the R-8 data-trust snapshot (log.portfolio_trust) with the new results and incidents",
+        "typeProperties": {
+          "storedProcedureName": "[log].[usp_trust_snapshot]"
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "annotations": [],
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            }
+          }
+        }
+      },
+      {
         "name": "Send_Alert",
-        "description": "E-mails the alert when the check failed",
+        "type": "IfCondition",
         "dependsOn": [
           {
             "activity": "Run_DQ",
@@ -140,16 +120,71 @@
               "Failed"
             ]
           }
-        ]
+        ],
+        "description": "Routes weekly DQ failure alert to Microsoft Teams chat when teams_chat_id is set (else Office 365 email fallback)",
+        "typeProperties": {
+          "expression": {
+            "value": "@not(empty(pipeline().parameters.teams_chat_id))",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Send_Teams_Alert",
+              "type": "MicrosoftTeams",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "description": "Posts a Microsoft Teams group-chat alert when the weekly dbo check fails",
+              "typeProperties": {
+                "operationType": "SendMessageInGroupChat",
+                "content": "@concat('<b>KWR data quality FAILED (weekly dbo check)</b><br>Run id: ', pipeline().RunId, '<br>Error: ', activity('Run_DQ').error.message, '<br>Details: WH_Config log.dq_result (this run id) and log.v_dq_status.')",
+                "chatId": {
+                  "value": "@pipeline().parameters.teams_chat_id",
+                  "type": "Expression"
+                }
+              },
+              "externalReferences": {
+                "connection": "c7129868-e307-4caa-b9b3-d31d7bc50708"
+              }
+            }
+          ],
+          "ifFalseActivities": [
+            {
+              "name": "Send_Email_Fallback",
+              "type": "Office365Email",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "description": "Fallback email alert when teams_chat_id parameter is empty",
+              "typeProperties": {
+                "to": "sam.ismatov@diservicesinc.com",
+                "subject": {
+                  "value": "@concat('KWR data quality FAILED (weekly check, run ', pipeline().RunId, ')')",
+                  "type": "Expression"
+                },
+                "body": "@concat('The weekly data-quality check failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('Run_DQ').error.message, '<br>Details: WH_Config log.dq_result (this run id) and log.v_dq_status.')",
+                "upn": "noreply@diservicesinc.com"
+              },
+              "externalReferences": {
+                "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
+              }
+            }
+          ]
+        }
       },
       {
-        "type": "Fail",
-        "typeProperties": {
-          "message": "The weekly data-quality check failed: see log.dq_result",
-          "errorCode": "DQ_FAILED"
-        },
         "name": "Mark_Failed",
-        "description": "Keeps the run Failed in the monitor after the alert was sent",
+        "type": "Fail",
         "dependsOn": [
           {
             "activity": "Send_Alert",
@@ -157,8 +192,19 @@
               "Completed"
             ]
           }
-        ]
+        ],
+        "description": "Keeps the run Failed in the monitor after the alert was sent",
+        "typeProperties": {
+          "message": "The weekly data-quality check failed: see log.dq_result",
+          "errorCode": "DQ_FAILED"
+        }
       }
-    ]
+    ],
+    "parameters": {
+      "teams_chat_id": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    }
   }
 }
