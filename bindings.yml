@@ -21,3 +21,9 @@ bindings:
 # so Update all does not bring those items to TEST or PROD.
 exclude_folders:
   - archive
+# Build outputs that each branch keeps for its own environment. A promote never
+# takes them from the source branch (dev -> test, test -> main): the app bundle has
+# its environment compiled in (workspace, AppBackend URL, key), so it is built and
+# deployed per environment (rayfin up) and committed from that environment's workspace.
+keep_target:
+  - kw-portfolio-app.AppBackend/frontend/static-app.zip
