@@ -1,5 +1,5 @@
 /// R-8: incidents from WH_Config config.incident (T1). Open = status <> Closed and no closed date.
-table incident
+table Incident
 	lineageTag: a8591f88-d583-4f5a-ab45-e6984bfe702e
 	sourceLineageTag: [cfg].[incident]
 
@@ -59,7 +59,7 @@ table incident
 
 		annotation SummarizationSetBy = Automatic
 
-	partition incident = entity
+	partition Incident = entity
 		mode: directLake
 		source
 			entityName: incident

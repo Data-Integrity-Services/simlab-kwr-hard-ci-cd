@@ -24,9 +24,9 @@ ref table FactArrears
 ref table FactFinancial
 ref table FactLeaseActivity
 ref table FactUnitOccupancy
-ref table portfolio_trust
-ref table portfolio_dq_issue
-ref table incident
+ref table PortfolioTrust
+ref table DataQualityIssue
+ref table Incident
 
 ref role Portfolio_A
 ref role Portfolio_B

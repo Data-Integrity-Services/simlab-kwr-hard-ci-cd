@@ -75,14 +75,14 @@ relationship fbd71655-6dd4-f5d1-6266-f8565d157b67
 	toColumn: DimMonth.MonthKey
 
 relationship ef294305-c851-43c3-a87d-a4cafb2412c3
-	fromColumn: portfolio_trust.portfolio_id
+	fromColumn: PortfolioTrust.portfolio_id
 	toColumn: DimPortfolio.PortfolioCode
 
 relationship 4931bd19-f423-4891-ae42-bffa78424373
-	fromColumn: portfolio_dq_issue.portfolio_id
+	fromColumn: DataQualityIssue.portfolio_id
 	toColumn: DimPortfolio.PortfolioCode
 
 relationship 6d3c53e4-3a37-40ec-abce-7faa4a97050e
-	fromColumn: incident.portfolio_id
+	fromColumn: Incident.portfolio_id
 	toColumn: DimPortfolio.PortfolioCode
 
