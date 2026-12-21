@@ -15,11 +15,11 @@ role Portfolio_A
 
 	tablePermission DimChargeCode = [PortfolioCode] = "A"
 
-	tablePermission PortfolioTrust = [portfolio_id] = "A"
+	tablePermission portfolio_trust = [portfolio_id] = "A"
 
-	tablePermission DataQualityIssue = [portfolio_id] = "A"
+	tablePermission portfolio_dq_issue = [portfolio_id] = "A"
 
-	tablePermission Incident = [portfolio_id] = "A"
+	tablePermission incident = [portfolio_id] = "A"
 
 	annotation PBI_Id = eab9dadc60c5436d97c54a38206ad6b4
 

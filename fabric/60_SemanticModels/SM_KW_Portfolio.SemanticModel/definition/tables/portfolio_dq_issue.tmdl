@@ -1,5 +1,5 @@
 /// R-8: DQ rules not Passed in the latest run per layer; trust_effect Info (GD-06) does not affect the status.
-table DataQualityIssue
+table portfolio_dq_issue
 	lineageTag: 244ea3c4-2825-471b-b545-8a11235bd117
 	sourceLineageTag: [dbo].[portfolio_dq_issue]
 
@@ -126,7 +126,7 @@ table DataQualityIssue
 
 		annotation SummarizationSetBy = Automatic
 
-	partition DataQualityIssue = entity
+	partition portfolio_dq_issue = entity
 		mode: directLake
 		source
 			entityName: portfolio_dq_issue

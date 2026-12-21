@@ -1,10 +1,10 @@
 /// R-8: one row per portfolio, snapshot of WH_Config log.v_portfolio_trust (log.usp_trust_snapshot).
-table PortfolioTrust
+table portfolio_trust
 	lineageTag: a1dc91a0-6e65-4242-8435-9fe7bbc76787
 	sourceLineageTag: [dbo].[portfolio_trust]
 
 	/// UTC time of the last successful Silver load; with several portfolios the oldest one.
-	measure 'Last successful load' = MIN ( PortfolioTrust[last_successful_load] )
+	measure 'Last successful load' = MIN ( portfolio_trust[last_successful_load] )
 		formatString: yyyy-mm-dd hh:nn
 		displayFolder: Data trust
 		lineageTag: 076c7cfc-c584-4eda-bad3-088b1cc1a8c0
@@ -18,12 +18,12 @@ table PortfolioTrust
 		lineageTag: 87e5137a-3d2d-447d-a219-46682d16b8a2
 
 	/// Status of the latest load run (log.etl_log), for one portfolio.
-	measure 'Last load status' = IF ( HASONEVALUE ( PortfolioTrust[portfolio_id] ), MAX ( PortfolioTrust[last_load_status] ) )
+	measure 'Last load status' = IF ( HASONEVALUE ( portfolio_trust[portfolio_id] ), MAX ( portfolio_trust[last_load_status] ) )
 		displayFolder: Data trust
 		lineageTag: d598202d-d6d7-4e66-94fe-7cf6c69f01b3
 
 	/// UTC time of the latest load run, successful or not.
-	measure 'Last load at' = MAX ( PortfolioTrust[last_load_at] )
+	measure 'Last load at' = MAX ( portfolio_trust[last_load_at] )
 		formatString: yyyy-mm-dd hh:nn
 		displayFolder: Data trust
 		lineageTag: 59a81b84-c5d5-496a-9be2-f21d2ae5df2f
@@ -31,15 +31,15 @@ table PortfolioTrust
 	/// 1 when the latest load of any visible portfolio failed (T2: red).
 	measure 'Last load failed' =
 			IF (
-			    NOT ISEMPTY ( PortfolioTrust ),
-			    IF ( CALCULATE ( COUNTROWS ( PortfolioTrust ), PortfolioTrust[last_load_status] IN { "Failed", "Silver failed" } ) > 0, 1, 0 )
+			    NOT ISEMPTY ( portfolio_trust ),
+			    IF ( CALCULATE ( COUNTROWS ( portfolio_trust ), portfolio_trust[last_load_status] IN { "Failed", "Silver failed" } ) > 0, 1, 0 )
 			)
 		formatString: 0
 		displayFolder: Data trust
 		lineageTag: 6ec64238-f549-4021-8ae4-f27a45d05484
 
 	/// UTC time of the last successful Gold load.
-	measure 'Gold refreshed at' = MIN ( PortfolioTrust[gold_refreshed_at] )
+	measure 'Gold refreshed at' = MIN ( portfolio_trust[gold_refreshed_at] )
 		formatString: yyyy-mm-dd hh:nn
 		displayFolder: Data trust
 		lineageTag: 15278bb2-e422-452d-9134-7334c399f7fa
@@ -47,13 +47,13 @@ table PortfolioTrust
 	/// 1 when Silver was loaded after the last Gold refresh, so Gold does not show the latest data yet (T2: amber).
 	measure 'Gold older than Silver' =
 			IF (
-			    NOT ISEMPTY ( PortfolioTrust ),
+			    NOT ISEMPTY ( portfolio_trust ),
 			    IF (
 			        COUNTROWS (
 			            FILTER (
-			                PortfolioTrust,
-			                ISBLANK ( PortfolioTrust[gold_refreshed_at] )
-			                    || PortfolioTrust[gold_refreshed_at] < PortfolioTrust[last_successful_load]
+			                portfolio_trust,
+			                ISBLANK ( portfolio_trust[gold_refreshed_at] )
+			                    || portfolio_trust[gold_refreshed_at] < portfolio_trust[last_successful_load]
 			            )
 			        ) > 0,
 			        1, 0
@@ -65,14 +65,14 @@ table PortfolioTrust
 
 	/// Worst Silver data-quality status of the visible portfolios (latest run; information-only rules excluded).
 	measure 'Silver DQ status' =
-			VAR _w = MAXX ( PortfolioTrust, SWITCH ( PortfolioTrust[silver_dq_status], "Failed", 3, "Warning", 2, "Passed", 1 ) )
+			VAR _w = MAXX ( portfolio_trust, SWITCH ( portfolio_trust[silver_dq_status], "Failed", 3, "Warning", 2, "Passed", 1 ) )
 			RETURN SWITCH ( _w, 3, "Failed", 2, "Warning", 1, "Passed" )
 		displayFolder: Data trust
 		lineageTag: 7365ce3f-6e17-4e45-9718-1b391b114e9c
 
 	/// Worst Gold data-quality status of the visible portfolios (latest run; information-only rules excluded).
 	measure 'Gold DQ status' =
-			VAR _w = MAXX ( PortfolioTrust, SWITCH ( PortfolioTrust[gold_dq_status], "Failed", 3, "Warning", 2, "Passed", 1 ) )
+			VAR _w = MAXX ( portfolio_trust, SWITCH ( portfolio_trust[gold_dq_status], "Failed", 3, "Warning", 2, "Passed", 1 ) )
 			RETURN SWITCH ( _w, 3, "Failed", 2, "Warning", 1, "Passed" )
 		displayFolder: Data trust
 		lineageTag: b3ac4036-3835-4b56-95ba-9ef3a2a3d684
@@ -89,13 +89,13 @@ table PortfolioTrust
 		lineageTag: 298ff9ef-4415-4bd5-9b77-6117c5c85733
 
 	/// UTC time of the latest Gold DQ run.
-	measure 'DQ checked at' = MAX ( PortfolioTrust[dq_checked_at] )
+	measure 'DQ checked at' = MAX ( portfolio_trust[dq_checked_at] )
 		formatString: yyyy-mm-dd hh:nn
 		displayFolder: Data trust
 		lineageTag: d0532cf1-3cc9-4e37-b73e-bd778ab88bfb
 
 	/// UTC time the trust snapshot was written.
-	measure 'Trust snapshot at' = MAX ( PortfolioTrust[snapshot_utc] )
+	measure 'Trust snapshot at' = MAX ( portfolio_trust[snapshot_utc] )
 		formatString: yyyy-mm-dd hh:nn
 		displayFolder: Data trust
 		lineageTag: 0280f7eb-2d2a-41b9-9924-5173ac483687
@@ -129,37 +129,37 @@ table PortfolioTrust
 		lineageTag: 95950115-5c2a-421e-a95b-73f7eb951530
 
 	/// Incidents not closed (T1); any open incident makes the status red (T2).
-	measure 'Open incidents' = CALCULATE ( COUNTROWS ( Incident ), Incident[status] <> "Closed", ISBLANK ( Incident[closed_date] ) ) + 0
+	measure 'Open incidents' = CALCULATE ( COUNTROWS ( incident ), incident[status] <> "Closed", ISBLANK ( incident[closed_date] ) ) + 0
 		formatString: #,0
 		displayFolder: Data trust
 		lineageTag: 41f41759-8060-4727-a3e5-a09067a7f5f0
 
 	/// DQ rule results that count as Warning for the status.
-	measure 'DQ warnings' = CALCULATE ( COUNTROWS ( DataQualityIssue ), DataQualityIssue[trust_effect] = "Warning" ) + 0
+	measure 'DQ warnings' = CALCULATE ( COUNTROWS ( portfolio_dq_issue ), portfolio_dq_issue[trust_effect] = "Warning" ) + 0
 		formatString: #,0
 		displayFolder: Data trust
 		lineageTag: a9438248-ce9b-48fb-820b-517cdefb70f8
 
 	/// DQ rule results that count as Failed for the status.
-	measure 'DQ errors' = CALCULATE ( COUNTROWS ( DataQualityIssue ), DataQualityIssue[trust_effect] = "Failed" ) + 0
+	measure 'DQ errors' = CALCULATE ( COUNTROWS ( portfolio_dq_issue ), portfolio_dq_issue[trust_effect] = "Failed" ) + 0
 		formatString: #,0
 		displayFolder: Data trust
 		lineageTag: f806978d-1e81-4774-8015-50d20200c37f
 
 	/// DQ rule results shown for information only (GD-06, BR-18); no effect on the status.
-	measure 'DQ information' = CALCULATE ( COUNTROWS ( DataQualityIssue ), DataQualityIssue[trust_effect] = "Info" ) + 0
+	measure 'DQ information' = CALCULATE ( COUNTROWS ( portfolio_dq_issue ), portfolio_dq_issue[trust_effect] = "Info" ) + 0
 		formatString: #,0
 		displayFolder: Data trust
 		lineageTag: e7d90af9-eb89-4762-aa64-a701666fa3b5
 
 	/// Rows that failed the DQ rule.
-	measure 'DQ failed rows' = SUM ( DataQualityIssue[failed_rows] )
+	measure 'DQ failed rows' = SUM ( portfolio_dq_issue[failed_rows] )
 		formatString: #,0
 		displayFolder: Data trust
 		lineageTag: 35b6ba95-2c18-4e5e-935e-d68a011181ea
 
 	/// Rows the DQ rule checked.
-	measure 'DQ checked rows' = SUM ( DataQualityIssue[checked_rows] )
+	measure 'DQ checked rows' = SUM ( portfolio_dq_issue[checked_rows] )
 		formatString: #,0
 		displayFolder: Data trust
 		lineageTag: eb10d41c-7375-4a6d-901d-077814ad183b
@@ -172,7 +172,7 @@ table PortfolioTrust
 			    [Last load failed] = 1 || ISBLANK ( _age ) || _age > 50 || _dq = "Failed" || [Open incidents] > 0
 			VAR _green =
 			    [Last load failed] = 0 && _age <= 26 && _dq = "Passed" && [Gold older than Silver] = 0
-			RETURN IF ( NOT ISEMPTY ( PortfolioTrust ), IF ( _red, 3, IF ( _green, 1, 2 ) ) )
+			RETURN IF ( NOT ISEMPTY ( portfolio_trust ), IF ( _red, 3, IF ( _green, 1, 2 ) ) )
 		formatString: 0
 		displayFolder: Data trust
 		lineageTag: 3844d3a1-90b5-4bde-b4fe-79867946f9bb
@@ -194,7 +194,7 @@ table PortfolioTrust
 			        IF ( [Open incidents] > 0, "Open incident" ),
 			        IF ( [Gold older than Silver] = 1, "Gold older than Silver" )
 			    }
-			RETURN IF ( NOT ISEMPTY ( PortfolioTrust ), CONCATENATEX ( FILTER ( _r, NOT ISBLANK ( [Value] ) ), [Value], "; " ) )
+			RETURN IF ( NOT ISEMPTY ( portfolio_trust ), CONCATENATEX ( FILTER ( _r, NOT ISBLANK ( [Value] ) ), [Value], "; " ) )
 		displayFolder: Data trust
 		lineageTag: 39f2ace9-f5f5-4f7c-9dfd-99310b62ccf3
 
@@ -301,7 +301,7 @@ table PortfolioTrust
 
 		annotation SummarizationSetBy = Automatic
 
-	partition PortfolioTrust = entity
+	partition portfolio_trust = entity
 		mode: directLake
 		source
 			entityName: portfolio_trust
