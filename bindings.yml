@@ -14,9 +14,16 @@ bindings:
   - O365_CONNECTION_ID        # PL_DQ_Weekly / Send_Alert (KWR: Office 365 Email dev|test|prod)
   - PIPELINES_CONNECTION_ID   # PL_Nightly / Invoke Pipeline (conn_FabricPipelines_T01_TEST|PROD)
   - SM_KW_PORTFOLIO_ID        # kw-portfolio-app rayfin.yml connector kwmodel itemId (SM_KW_Portfolio)
+  - LAKEHOUSE_CONNECTION_ID   # DF_YDC_Bronze → LH_Bronze (conn_Lakehouse_T01_DEV|TEST|PROD)
 
 # Folders that stay in DEV only. Any folder under fabric/ with one of these names
 # (any letter case) is removed from `test` and `main` by the Bind ids workflow,
 # so Update all does not bring those items to TEST or PROD.
 exclude_folders:
   - archive
+# Build outputs that each branch keeps for its own environment. A promote never
+# takes them from the source branch (dev -> test, test -> main): the app bundle has
+# its environment compiled in (workspace, AppBackend URL, key), so it is built and
+# deployed per environment (rayfin up) and committed from that environment's workspace.
+keep_target:
+  - kw-portfolio-app.AppBackend/frontend/static-app.zip

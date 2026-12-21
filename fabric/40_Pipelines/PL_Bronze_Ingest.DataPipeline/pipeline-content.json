@@ -6,7 +6,10 @@
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT * FROM config.v_portfolio_due",
+            "sqlReaderQuery": {
+              "value": "SELECT portfolio_id, portfolio_name, database_id, secret_name,\r\n       CASE WHEN '@{pipeline().parameters.bf_from}' <> '' THEN 'backfill' ELSE load_mode END AS load_mode,\r\n       CASE WHEN '@{pipeline().parameters.bf_from}' <> ''\r\n            THEN DATEFROMPARTS(YEAR(CAST('@{pipeline().parameters.bf_from}' AS DATE)), MONTH(CAST('@{pipeline().parameters.bf_from}' AS DATE)), 1)\r\n            ELSE from_date END AS from_date,\r\n       CASE WHEN '@{pipeline().parameters.bf_to}' <> ''\r\n            THEN EOMONTH(CAST('@{pipeline().parameters.bf_to}' AS DATE))\r\n            ELSE to_date END AS to_date\r\nFROM config.v_portfolio_due\r\nWHERE '@{pipeline().parameters.bf_portfolio}' = ''\r\n   OR portfolio_id = '@{pipeline().parameters.bf_portfolio}'",
+              "type": "Expression"
+            },
             "partitionOption": "None",
             "queryTimeout": "02:00:00"
           },
@@ -19,7 +22,7 @@
                 "type": "DataWarehouse",
                 "typeProperties": {
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
                 },
                 "annotations": []
@@ -57,7 +60,7 @@
                 "type": "DataWarehouse",
                 "typeProperties": {
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
                 },
                 "annotations": []
@@ -104,7 +107,7 @@
                 "headers": {}
               },
               "externalReferences": {
-                "connection": "513d8ee9-cb85-498c-b2ff-b8b080bae06f"
+                "connection": "0d53a023-9c0b-4ac7-96ad-2f6299a5eb7f"
               },
               "policy": {
                 "timeout": "0.12:00:00",
@@ -239,7 +242,10 @@
               "type": "AppendVariable",
               "typeProperties": {
                 "variableName": "run_results",
-                "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Failed\",\"error\":\"Key Vault read failed\"}'))"
+                "value": {
+                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Failed\",\"error\":\"Key Vault read failed\"}'))",
+                  "type": "Expression"
+                }
               },
               "name": "Add_skip",
               "dependsOn": [
@@ -269,11 +275,12 @@
         "typeProperties": {
           "storedProcedureName": "[config].[usp_finish_all]",
           "storedProcedureParameters": {
+            "due": {
+              "value": "@string(activity('Lookup_Due').output.value)",
+              "type": "String"
+            },
             "results": {
-              "value": {
-                "value": "@string(variables('run_results'))",
-                "type": "Expression"
-              },
+              "value": "@string(variables('run_results'))",
               "type": "String"
             },
             "run_id": {
@@ -291,7 +298,7 @@
             "type": "DataWarehouse",
             "typeProperties": {
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "annotations": []
@@ -317,8 +324,16 @@
     ],
     "parameters": {
       "run_id": {
-        "type": "string",
-        "defaultValue": ""
+        "type": "string"
+      },
+      "bf_portfolio": {
+        "type": "string"
+      },
+      "bf_from": {
+        "type": "string"
+      },
+      "bf_to": {
+        "type": "string"
       }
     },
     "variables": {

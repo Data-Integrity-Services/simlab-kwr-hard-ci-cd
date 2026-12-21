@@ -12,6 +12,8 @@
 # (TEST or PROD) and DEV-only folders (archive) are removed.
 # GitHub reads PR-triggered workflows from the default branch, so this file must
 # also be on `main`.
+# Files listed under keep_target in bindings.yml (the app bundle) are never
+# taken from the source branch: each branch keeps its own environment's build.
 # The admin then runs "Update all" in the TEST or PROD workspace.
 name: Bind ids
 
@@ -116,6 +118,31 @@ jobs:
           git rm -r -q --cached fabric
           rm -rf fabric
           git checkout origin/dev -- fabric
+
+      - name: Keep the target's own build outputs (keep_target in bindings.yml)
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+        env:
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          # A file listed in keep_target is never taken from the source branch
+          # (dev -> test, test -> main). If the incoming copy equals the source
+          # branch's copy, the target's previous copy is put back. A commit made
+          # from the target's own workspace (e.g. TEST) is different, so it stays.
+          case "$TARGET" in test) SRC=dev ;; main) SRC=test ;; esac
+          git fetch -q origin "$SRC"
+          BASE=HEAD
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BASE="$BEFORE"; fi
+          python -c "import yaml; [print(p) for p in (yaml.safe_load(open('bindings.yml')).get('keep_target') or [])]" |
+          while read -r p; do
+            f="fabric/$p"
+            [ -f "$f" ] || continue
+            git cat-file -e "$BASE:$f" 2>/dev/null || continue
+            src=$(git rev-parse -q --verify "origin/$SRC:$f" || true)
+            if [ "$(git hash-object "$f")" = "$src" ] && [ "$(git rev-parse "$BASE:$f")" != "$src" ]; then
+              git checkout "$BASE" -- "$f"
+              echo "Kept $TARGET's own \`$f\` (not taken from $SRC)." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
       - name: Rewrite ids
         if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'

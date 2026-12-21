@@ -5,7 +5,22 @@
         "type": "InvokePipeline",
         "typeProperties": {
           "parameters": {
-            "run_id": "@pipeline().RunId"
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            },
+            "bf_portfolio": {
+              "value": "@coalesce(pipeline().parameters.portfolio, '')",
+              "type": "Expression"
+            },
+            "bf_from": {
+              "value": "@coalesce(pipeline().parameters.from_month, '')",
+              "type": "Expression"
+            },
+            "bf_to": {
+              "value": "@coalesce(pipeline().parameters.to_month, '')",
+              "type": "Expression"
+            }
           },
           "waitOnCompletion": true,
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -13,7 +28,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "af4c2d9c-43bf-4ec8-b50e-ecc72f222534"
+          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -29,9 +44,18 @@
         "type": "InvokePipeline",
         "typeProperties": {
           "parameters": {
-            "run_id": "@pipeline().RunId",
-            "from_override": "",
-            "to_override": ""
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            },
+            "from_override": {
+              "value": "@coalesce(pipeline().parameters.from_month, '')",
+              "type": "Expression"
+            },
+            "to_override": {
+              "value": "@coalesce(pipeline().parameters.to_month, '')",
+              "type": "Expression"
+            }
           },
           "waitOnCompletion": true,
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -39,7 +63,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "af4c2d9c-43bf-4ec8-b50e-ecc72f222534"
+          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -62,11 +86,20 @@
         "type": "InvokePipeline",
         "typeProperties": {
           "parameters": {
-            "run_id": "@pipeline().RunId",
+            "run_id": {
+              "value": "@pipeline().RunId",
+              "type": "Expression"
+            },
             "load_mode": "incremental",
-            "portfolios": "",
-            "from_month": "",
-            "to_month": ""
+            "portfolios": {
+              "value": "@coalesce(pipeline().parameters.portfolio, '')",
+              "type": "Expression"
+            },
+            "from_month": {
+              "value": "@if(empty(pipeline().parameters.from_month), '', formatDateTime(pipeline().parameters.from_month, 'yyyy-MM-01'))",
+              "type": "Expression"
+            },
+            "to_month": "@if(empty(pipeline().parameters.to_month), '', formatDateTime(pipeline().parameters.to_month, 'yyyy-MM-01'))"
           },
           "waitOnCompletion": true,
           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -74,7 +107,7 @@
           "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
-          "connection": "af4c2d9c-43bf-4ec8-b50e-ecc72f222534"
+          "connection": "73977e51-0304-44f9-89f8-f09def23f1e0"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -113,7 +146,7 @@
             "type": "DataWarehouse",
             "typeProperties": {
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "annotations": []
@@ -138,6 +171,20 @@
         ]
       }
     ],
+    "parameters": {
+      "portfolio": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "from_month": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "to_month": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
     "concurrency": 1
   }
 }

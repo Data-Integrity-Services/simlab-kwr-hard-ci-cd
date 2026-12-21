@@ -1,0 +1,104 @@
+# KW Portfolio app (Fabric Apps / Rayfin)
+
+A React data app for the KW portfolio scenario. It reads the semantic model
+**SM_KW_Portfolio** in the Fabric workspace **SIMLAB-KWR-HARD-T01-DEV** through the
+`kwmodel` connector. The full plan is in `app_plan.md`, which sits outside this repo.
+
+| Page | Status |
+|---|---|
+| R-1 Portfolio dashboard: KPI cards for revenue, opex, NOI and NOI margin vs budget, plus a 13-month NOI vs budget trend | built |
+| R-2 Income statement: kw_is tree lines by section with totals, NOI, below the line after NOI (own total, not part of NOI), unmapped accounts; lines expand to accounts | built |
+| R-3 Property comparison: NOI variance by property, ranked by amount (worst first, toggle); click a bar or row to open R-2 for that property | built |
+| R-4 Trend: 24 months, trailing-12 NOI vs budget and month-by-month NOI vs budget | built |
+| R-5 Occupancy: physical occupancy % and leased % (residential, BR-16/17) by property and unit type, 13-month trend | built |
+| R-6 Leasing and trade-out: new leases, renewals, trade-out % new / renewal / blended, band exceptions (BR-18) | built |
+| R-7 Arrears: month end only (BR-19); age buckets for current and former tenants, prepays separately, arrears per unit | built |
+| R-8 Data trust: Green / Amber / Red per portfolio with reasons (T2), last load, Gold age, last closed period, DQ rules (GD-06 as info), unmapped amount, open incidents | built |
+
+Notes:
+- Every number on R-1 to R-7 comes from a model measure (BI-03, model v4): R-5 and R-6 use the
+  MTD/YTD/T12 versions of the occupancy and leasing measures, R-7 the four age-bucket measures.
+  Queries only filter (portfolio, property, month); they define no measures of their own.
+- R-8 reads the trust snapshot (`log.usp_trust_snapshot` in WH_Config, through LH_Gold shortcuts; model v5).
+  The status is worked out in the model when the page loads; the snapshot is only as fresh as its last run.
+- Trend charts note when the number of reporting properties changes (inactive properties stop
+  after their last closed month), because the totals are then not like-for-like.
+
+## Rule: the app item is never committed from the workspace
+
+The app's Fabric item (the Rayfin app backend that `rayfin dev` and `rayfin up`
+create in the workspace) **must never be committed to Git from the workspace**.
+
+- SIMLAB-KWR-HARD-T01-DEV is Git-connected to branch `dev`, folder `/fabric`.
+  In the workspace's **Source control** panel, always **untick the app item**
+  before you commit anything else. Never use "Commit all".
+- The app's source of truth is this `app/` folder. It changes only through pull requests.
+- Reviewers: reject any PR that adds or changes a folder like `fabric/*.AppBackend/`
+  or another item for this app under `fabric/`.
+- Why: `fabric-deploy.yml` and `deploy_fabric.py` deploy what is under `fabric/`, and they
+  don't know this item type. A committed app item would be pushed to TEST and PROD outside
+  the app's own release steps, or it would break the deploy.
+
+## Security
+
+- The connector uses **delegated** auth. Every query runs as the signed-in user, so the
+  model's RLS roles (Portfolio_A, Portfolio_B, Portfolio_C, AllPortfolios) decide which data
+  that user sees. Users need **Read** and **Build** on SM_KW_Portfolio.
+- The filters in the app are the user's own choices. They are not a security boundary.
+- No secrets in the repo: `rayfin/.env*` is ignored, except `rayfin/.env.example`, which
+  holds placeholders only.
+
+## Setup
+
+Requirements: Node.js 22 and access to the DEV workspace.
+
+```powershell
+cd app
+npm ci
+npx rayfin login
+```
+
+> `npm run dev` only runs `rayfin env` and Vite; it needs `rayfin/.env`, which `rayfin dev`
+> or `rayfin up` write. `rayfin dev` **creates the app item in the DEV workspace** on first
+> use, but connectors are cloud-only, so **a local run cannot query SM_KW_Portfolio**. To
+> test pages against the model, deploy with `node scripts/use-env.mjs <dev|test|prod>` then `npx rayfin up --workspace-id <that id>` (see docs/app-deploy-plan.md)
+> (try `--dry-run` first). Agree either with the team first, and never commit the app item
+> from the workspace (see the rule above).
+
+## Checks (no Fabric connection needed)
+
+These are the checks the planned PR workflow (IMP-12, `app-ci.yml`) runs:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build:ci
+```
+
+`build:ci` is `tsc -b && vite build` without the `prebuild` hook (`rayfin env`), so it runs
+in CI with no sign-in. `npm run validate:visual` runs the query factories against the
+live model, so it is not part of CI. The chart specs are rendered headlessly in
+`src/lib/kw/r1-visuals.spec.ts` with synthetic numbers instead.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `rayfin/rayfin.yml` | App definition: Fabric auth, static hosting, the `kwmodel` connector (delegated) |
+| `src/lib/kw/dax.ts` | All DAX: shared filters (`TREATAS`), filter lists, R-1 queries. Only model measures are used |
+| `src/lib/kw/filters.tsx` | Shared filters: portfolio, property, month (defaults to `[Reporting month]`) and period MTD/YTD/T12 |
+| `src/lib/kw/env.ts` | Environment banner: DEV amber, TEST purple, UNKNOWN red, PROD none. Label from `RAYFIN_PUBLIC_APP_ENV`; the workspace id is only a check (unknown or mismatched = UNKNOWN) |
+| `src/lib/kw/r1-visuals.ts` | R-1 data shaping |
+| `src/components/kw/` | App shell (navy DIS sidebar), filter bar |
+| `src/pages/` | R-1 `portfolio-dashboard`, R-2 `income-statement`, R-3 `property-comparison`, R-4 `trend` |
+| `src/lib/kw/charts.ts`, `statement.ts`, `comparison.ts` | Shared chart specs and pure data shaping (unit tested) |
+| `.agents/`, `AGENTS.md` | Guidance from the Fabric Apps template, for coding agents |
+
+The R-1 page uses the period measures added to SM_KW_Portfolio in v3, for example
+`[NOI YTD]`, `[NOI budget YTD]`, `[NOI variance % YTD]`, `[NOI favourable flag YTD]` and
+`[Total revenue variance % T12]`. The app shows "measure not found" errors until those
+measures are in the model.
+
+The project was scaffolded from `@microsoft/create-rayfin` 2.1.0, template `dataapp`,
+which pins `@microsoft/rayfin` 2.0.0. See `LICENSE` (MIT, from the template).
