@@ -78,9 +78,14 @@ jobs:
         run: |
           az login --service-principal -u "$CLIENT_ID" -p "$SECRET" --tenant "$TENANT_ID" --allow-no-subscriptions --output none
           TOKEN=$(az account get-access-token --resource https://api.fabric.microsoft.com --query accessToken -o tsv)
-          CAP=$(curl -sf -H "Authorization: Bearer $TOKEN" "https://api.fabric.microsoft.com/v1/workspaces/$WS" | jq -r '.capacityId // empty')
+          CODE=$(curl -s -o ws.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "https://api.fabric.microsoft.com/v1/workspaces/$WS")
           az logout || true
-          [ -n "$CAP" ] || { echo "::error::workspace $WS has no capacity (or the service principal can't read it)"; exit 1; }
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Fabric API GET workspace $WS returned HTTP $CODE: $(jq -c '{errorCode, message}' ws.json 2>/dev/null || head -c 300 ws.json)"
+            exit 1
+          fi
+          CAP=$(jq -r '.capacityId // empty' ws.json)
+          [ -n "$CAP" ] || { echo "::error::workspace $WS has no capacity assigned"; exit 1; }
           echo "Workspace $WS on capacity $CAP"
 
       - name: Sign in (sp-kwr-t01-deploy)
