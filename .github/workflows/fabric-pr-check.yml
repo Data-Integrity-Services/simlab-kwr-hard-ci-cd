@@ -1,0 +1,84 @@
+name: Fabric PR checks
+
+on:
+  pull_request:
+    branches: [dev, test, main]
+    paths:
+      - "fabric/**"
+      - "scripts/**"
+      - ".github/workflows/fabric-pr-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Fabric JSON, Python, TMDL refs, and placeholders
+        run: |
+          python - <<'PY'
+          import ast, json, pathlib, re, sys
+
+          errors = []
+
+          # 1. Every .json under fabric/ parses
+          for p in sorted(pathlib.Path("fabric").rglob("*.json")):
+              try:
+                  json.loads(p.read_text(encoding="utf-8-sig"))
+              except Exception as e:
+                  errors.append(f"JSON parse failed: {p}: {e}")
+
+          # 2. Every .py under fabric/ and scripts/ compiles (skip Fabric %run / % magic lines)
+          for root in ("fabric", "scripts"):
+              if not pathlib.Path(root).exists():
+                  continue
+              for p in sorted(pathlib.Path(root).rglob("*.py")):
+                  try:
+                      src = "\n".join(
+                          "" if line.lstrip().startswith("%") else line
+                          for line in p.read_text(encoding="utf-8-sig").splitlines()
+                      )
+                      ast.parse(src, filename=str(p))
+                  except Exception as e:
+                      errors.append(f"Python syntax failed: {p}: {e}")
+
+          # 3. SM_KW_Portfolio model.tmdl refs exist on disk
+          sm = pathlib.Path("fabric/60_SemanticModels/SM_KW_Portfolio.SemanticModel/definition")
+          model_tmdl = sm / "model.tmdl"
+          if model_tmdl.exists():
+              txt = model_tmdl.read_text(encoding="utf-8-sig")
+              for m in re.finditer(r"(?m)^ref table (.+?)\s*$", txt):
+                  t = m.group(1).strip().strip("'")
+                  if not (sm / "tables" / f"{t}.tmdl").exists():
+                      errors.append(f"Missing table TMDL referenced in model.tmdl: {t}")
+              for m in re.finditer(r"(?m)^ref role (.+?)\s*$", txt):
+                  r = m.group(1).strip().strip("'")
+                  if not (sm / "roles" / f"{r}.tmdl").exists():
+                      errors.append(f"Missing role TMDL referenced in model.tmdl: {r}")
+
+          # 4. No unresolved <SET_ placeholders under fabric/ or scripts/
+          for root in ("fabric", "scripts"):
+              if not pathlib.Path(root).exists():
+                  continue
+              for p in sorted(pathlib.Path(root).rglob("*")):
+                  if p.is_file() and p.suffix in (".json", ".py", ".sql", ".tmdl", ".yml", ".yaml"):
+                      t = p.read_text(encoding="utf-8-sig", errors="ignore")
+                      if "<SET_" in t:
+                          errors.append(f"Unresolved <SET_ placeholder in {p}")
+
+          # 5. No Teams activity: its connection cannot be shared, so TEST and PROD cannot use it
+          for p in sorted(pathlib.Path("fabric").rglob("pipeline-content.json")):
+              if '"MicrosoftTeams"' in p.read_text(encoding="utf-8-sig"):
+                  errors.append(f"Teams activity in {p}: use the e-mail alert")
+
+          if errors:
+              for e in errors:
+                  print("ERROR:", e)
+              sys.exit(1)
+          print("All Fabric PR checks passed.")
+          PY
