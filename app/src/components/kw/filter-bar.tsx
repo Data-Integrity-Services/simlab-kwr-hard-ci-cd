@@ -14,7 +14,7 @@ export function FilterBar() {
         useFilters();
     // R-3 compares all properties; R-4 shows months and R-7 month-end balances, not a period.
     const propertyOff = page === "R3" || page === "R8"; // R-8 is per portfolio
-    const periodOff = page === "R4" || page === "R7" || page === "R8"; // R-7 month end; R-8 is "now"
+    const periodOff = page === "R4" || page === "R7" || page === "R8" || page === "VO"; // R-7 month end; R-8 is "now"; IMP-33 looks ahead
     const visibleProperties = filters.portfolio ? properties.filter((p) => p.portfolio === filters.portfolio) : properties;
     const preliminary = !!(filters.month && reportingMonth && filters.month > reportingMonth);
 

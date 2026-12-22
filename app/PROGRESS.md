@@ -33,6 +33,20 @@ R-8 progress (details in `app_plan.md` 12.13):
   - BI-05: pass.
   - BI-06: R-2 to R-4 pass (max 1.75 to 2.11 s cold). R-1 fails: 3.3 to 3.4 s cold, and 14.3 s on the first query of the day.
 - **Next:** speed up R-1 cold start (KPI query waits for the reporting month), then re-time R-1.
+- **2026-12-22: IMP-33 Vacancy outlook** (branch `feature/imp-33-vacancy-outlook`, from `feature/app-test`; not committed).
+  - Model v6 is live in DEV (185 measures, folder "Vacancy outlook"; no refresh was needed). Backup:
+    `model_backup\SM_KW_Portfolio_2026-12-22_before_v6`. Checked against SQL for Jun, Oct and Dec 2026.
+  - Page: `src/pages/vacancy-outlook.tsx`, `src/lib/kw/vacancy.ts`, 6 queries in `dax.ts`. Look-ahead = 3 calendar months.
+    Colours use On notice % only: red above 7%, amber above 5.5%.
+  - Checked in a local browser with live DEV data (Oct and Dec 2026, all portfolios and Harbor, bar click to leases).
+  - Back-test evidence: `screenshots/IMP-33/IMP-33_evidence.md`.
+  - Reporting month: Ridgeline Oct 2026, the other three Dec 2026 (all portfolios = Oct). Renewals are known to
+    Dec 2026, so for those three alone Renewal secured % shows "not known yet".
+  - Also fixed (`src/lib/kw/names.ts`): blank portfolios are hidden in the filters; properties with the same name
+    show as "Name (code)" on R-3 (chart and table) and in the vacancy ranking.
+  - RLS was not tested by impersonating a role.
+  - **Deployed to DEV** with `rayfin up` (with your yes) and checked live; `rayfin.yml` restored.
+  - **Next:** commit and open a PR (your call).
 - Committing: WH_Config's .gitignore hides the 3 new log files (`git add -f`).
 Nothing has been committed or pushed: the clone is on `feature/app-setup` (from `dev`, head
 `136998d`), and its push URL is turned off. All files are saved on disk.

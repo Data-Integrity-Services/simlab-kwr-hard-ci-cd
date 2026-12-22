@@ -67,14 +67,14 @@ const withFilters = (table: string, args: string[]): string =>
 export const portfoliosQuery = (): string => `EVALUATE
 FILTER (
     SUMMARIZECOLUMNS ( DimPortfolio[PortfolioCode], DimPortfolio[PortfolioName] ),
-    DimPortfolio[PortfolioCode] <> "UNKNOWN"
+    NOT ISBLANK ( DimPortfolio[PortfolioCode] ) && DimPortfolio[PortfolioCode] <> "UNKNOWN"
 )
 ORDER BY DimPortfolio[PortfolioName]`;
 
 export const propertiesQuery = (): string => `EVALUATE
 FILTER (
     SUMMARIZECOLUMNS ( DimProperty[PortfolioCode], DimProperty[PropertyCode], DimProperty[PropertyName] ),
-    DimProperty[PortfolioCode] <> "UNKNOWN"
+    NOT ISBLANK ( DimProperty[PropertyCode] ) && DimProperty[PortfolioCode] <> "UNKNOWN"
 )
 ORDER BY DimProperty[PropertyName]`;
 
@@ -445,6 +445,84 @@ FILTER (
     [Open] > 0
 )
 ORDER BY Incident[opened_date]`;
+
+// ---------------------------------------------------------------- Vacancy outlook (IMP-33, model v6)
+
+/** Model v6 measures, at the anchor month (BR-11), residential only (BR-16), 3 calendar months ahead. */
+const VO_RISK_COLS = [
+    `"VacancyRisk", [Vacancy risk %]`,
+    `"OnNotice", [On notice %]`,
+    `"AtRisk", [Units at risk]`,
+    `"Notice", [Notice without replacement]`,
+    `"ExpiringOnly", [Units at risk (expiring only)]`,
+    `"Units", [Units]`,
+    `"Rent", [Rent at risk]`,
+];
+const VO_LEASE_COLS = [
+    `"Expiring", [Leases expiring (3 months)]`,
+    `"Renewed", [Expiring leases renewed]`,
+    `"NotRenewed", [Expiring leases not renewed]`,
+    `"NotKnown", [Expiring leases, renewal not known yet]`,
+];
+
+export const voTotalsQuery = (f: KwFilters): string =>
+    rowQuery(
+        [...VO_RISK_COLS, ...VO_LEASE_COLS, `"RenewalSecured", [Renewal secured %]`, `"RenewalNote", [Renewal secured note]`, `"MonthToMonth", [Month-to-month leases]`],
+        monthEndArgs(f),
+    );
+
+export const voByPropertyQuery = (f: KwFilters): string =>
+    byQuery(["DimProperty[PropertyCode]", "DimProperty[PropertyName]"], monthEndArgs(f), VO_RISK_COLS);
+
+export const voByUnitTypeQuery = (f: KwFilters): string => byQuery(["DimUnit[UnitTypeDescription]"], monthEndArgs(f), VO_RISK_COLS);
+
+/** Expiring leases by lease end month. The measures keep only the 3 months after the anchor month. */
+export const voByMonthQuery = (f: KwFilters): string => `EVALUATE
+FILTER (
+    SUMMARIZECOLUMNS (
+        ${["DimLease[LeaseEndDate]", ...monthEndArgs(f), ...VO_LEASE_COLS].join(",\n        ")}
+    ),
+    [Expiring] > 0
+)
+ORDER BY DimLease[LeaseEndDate]`;
+
+/** Units at risk or with an expiring lease, for one property. */
+export function voUnitsQuery(f: KwFilters, property: string): string {
+    const cols = ["DimUnit[UnitKey]", "DimUnit[UnitCode]", "DimUnit[UnitTypeDescription]", ...monthEndArgs({ ...f, property })];
+    return `EVALUATE
+FILTER (
+    SUMMARIZECOLUMNS (
+        ${[...cols, `"AtRisk", [Units at risk]`, `"Notice", [Notice without replacement]`, `"Rent", [Rent at risk]`, `"Expiring", [Leases expiring (3 months)]`].join(",\n        ")}
+    ),
+    [AtRisk] > 0 || [Expiring] > 0
+)
+ORDER BY DimUnit[UnitCode]`;
+}
+
+/**
+ * The expiring leases of one property. The lease list is read without the month filter (a lease's rows are
+ * dated by event month); the month is then applied to the measures, which decide what counts as expiring.
+ */
+export function voLeasesQuery(f: KwFilters, property: string): string {
+    if (!f.month) throw new Error("voLeasesQuery needs a month");
+    const month = `TREATAS ( { ${daxDate(f.month)} }, DimMonth[MonthDate] )`;
+    const at = (m: string) => `CALCULATE ( ${m}, ${month} )`;
+    return `EVALUATE
+FILTER (
+    ADDCOLUMNS (
+        CALCULATETABLE (
+            SUMMARIZE ( FactLeaseActivity, DimUnit[UnitKey], DimLease[LeaseKey], DimLease[LeaseType], DimLease[LeaseStartDate], DimLease[LeaseEndDate] ),
+            ${filterArgs({ ...f, property }, { month: false }).join(",\n            ")},
+            DimLease[LeaseEndDate] >= ${daxDate(f.month)},
+            DimLease[LeaseEndDate] <= EOMONTH ( ${daxDate(f.month)}, 3 )
+        ),
+        "Expiring", ${at("[Leases expiring (3 months)]")},
+        "Renewed", ${at("[Expiring leases renewed]")},
+        "NotKnown", ${at("[Expiring leases, renewal not known yet]")}
+    ),
+    [Expiring] > 0
+)`;
+}
 
 // ---------------------------------------------------------------- result helpers
 

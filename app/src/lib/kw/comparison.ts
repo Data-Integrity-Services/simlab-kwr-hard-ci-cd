@@ -1,5 +1,6 @@
 import type { InteractionEvent } from "@microsoft/fabric-visuals-core";
 import { columnIndex, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import { labelRepeatedNames } from "@/lib/kw/names";
 
 /** R-3 data shaping (pure, unit tested). */
 
@@ -18,7 +19,7 @@ export function readProperties(t: TableLike | undefined): PropertyRow[] {
     const c = columnIndex(t, "PropertyCode"), n = columnIndex(t, "PropertyName");
     const a = columnIndex(t, "NOI"), b = columnIndex(t, "NOI budget"), v = columnIndex(t, "NOI variance");
     const vp = columnIndex(t, "NOI variance %"), m = columnIndex(t, "NOI margin");
-    return t.rows.map((row) => ({
+    const rows = t.rows.map((row) => ({
         code: String(row[c]),
         name: String(row[n]),
         noi: numberOrNull(row[a]),
@@ -27,6 +28,7 @@ export function readProperties(t: TableLike | undefined): PropertyRow[] {
         noiVariancePct: numberOrNull(row[vp]),
         noiMargin: numberOrNull(row[m]),
     }));
+    return labelRepeatedNames(rows);
 }
 
 export type RankOrder = "worst" | "best";

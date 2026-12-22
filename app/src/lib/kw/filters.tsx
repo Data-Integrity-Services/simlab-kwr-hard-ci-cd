@@ -10,16 +10,10 @@ import {
     type KwFilters,
     type Period,
 } from "@/lib/kw/dax";
+import { readPortfolioOptions, readPropertyOptions, type Option, type PropertyOption } from "@/lib/kw/names";
 
-export interface Option {
-    value: string;
-    label: string;
-}
-export interface PropertyOption extends Option {
-    portfolio: string;
-}
 
-export type PageId = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8";
+export type PageId = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8" | "VO";
 
 interface FiltersContextValue {
     filters: KwFilters;
@@ -72,19 +66,9 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
         [rep.table],
     );
 
-    const portfolios = useMemo<Option[]>(() => {
-        const t = pf.table;
-        if (!t) return [];
-        const c = columnIndex(t, "PortfolioCode"), n = columnIndex(t, "PortfolioName");
-        return t.rows.map((r) => ({ value: String(r[c]), label: String(r[n]) }));
-    }, [pf.table]);
+    const portfolios = useMemo(() => readPortfolioOptions(pf.table), [pf.table]);
 
-    const properties = useMemo<PropertyOption[]>(() => {
-        const t = pr.table;
-        if (!t) return [];
-        const p = columnIndex(t, "PortfolioCode"), c = columnIndex(t, "PropertyCode"), n = columnIndex(t, "PropertyName");
-        return t.rows.map((r) => ({ portfolio: String(r[p]), value: String(r[c]), label: String(r[n]) }));
-    }, [pr.table]);
+    const properties = useMemo(() => readPropertyOptions(pr.table), [pr.table]);
 
     const months = useMemo<Option[]>(() => {
         const t = mo.table;

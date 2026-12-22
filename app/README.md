@@ -14,6 +14,7 @@ A React data app for the KW portfolio scenario. It reads the semantic model
 | R-6 Leasing and trade-out: new leases, renewals, trade-out % new / renewal / blended, band exceptions (BR-18) | built |
 | R-7 Arrears: month end only (BR-19); age buckets for current and former tenants, prepays separately, arrears per unit | built |
 | R-8 Data trust: Green / Amber / Red per portfolio with reasons (T2), last load, Gold age, last closed period, DQ rules (GD-06 as info), unmapped amount, open incidents | built |
+| Vacancy outlook (IMP-33): vacancy risk %, units and rent at risk, renewals secured for the 3 calendar months after the reporting month; by property (click for its leases), month and unit type | built |
 
 Notes:
 - Every number on R-1 to R-7 comes from a model measure (BI-03, model v4): R-5 and R-6 use the
@@ -21,6 +22,9 @@ Notes:
   Queries only filter (portfolio, property, month); they define no measures of their own.
 - R-8 reads the trust snapshot (`log.usp_trust_snapshot` in WH_Config, through LH_Gold shortcuts; model v5).
   The status is worked out in the model when the page loads; the snapshot is only as fresh as its last run.
+- Vacancy outlook reads model v6. Colours use On notice % only (red above 7%, amber above 5.5%).
+  Gold has no renewal data after the last loaded month, so those leases show as "not known yet" and still
+  count in Vacancy risk %. For past months, renewals include what was recorded later.
 - Trend charts note when the number of reporting properties changes (inactive properties stop
   after their last closed month), because the totals are then not like-for-like.
 
