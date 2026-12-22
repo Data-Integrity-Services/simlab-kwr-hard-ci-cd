@@ -1,6 +1,7 @@
 import type { NoiMonth } from "@/components/kw/trend/data";
+import { shade } from "@/lib/kw/chart-style";
 import type { PropertyRow } from "@/lib/kw/comparison";
-import { COLOURS, OCCUPANCY_LABEL } from "@/lib/kw/constants";
+import { AGE_BUCKETS, BUCKET_KEYS, COLOURS, OCCUPANCY_LABEL, TENANT_LABEL } from "@/lib/kw/constants";
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
 import type { MonthRow } from "@/lib/kw/operations";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
@@ -49,6 +50,22 @@ export const TRADE_OUT_CHART: ChartSeries<"TradeOutNew" | "TradeOutRenewal" | "T
     { key: "TradeOutRenewal", label: "Renewal", colour: COLOURS.budget, kind: "dots" },
     { key: "TradeOutBlended", label: "Blended", colour: COLOURS.actual, kind: "dots" },
 ];
+
+/** Arrears by property: current and former tenants stacked. */
+export const TENANT_CHART: ChartSeries<"Current" | "Former">[] = [
+    { key: "Current", label: TENANT_LABEL.current, colour: COLOURS.actual, kind: "line" },
+    { key: "Former", label: TENANT_LABEL.former, colour: COLOURS.budget, kind: "line" },
+];
+
+export interface AgePart {
+    bucket: string;
+    amount: number | null;
+    colour: string;
+}
+
+/** Donut parts for one group of tenants: the model amount per age bucket, darker = older. */
+export const ageParts = (values: Record<(typeof BUCKET_KEYS)[number], number | null>): AgePart[] =>
+    BUCKET_KEYS.map((k, i) => ({ bucket: `${AGE_BUCKETS[i]} days`, amount: values[k], colour: shade((i + 1) / BUCKET_KEYS.length) }));
 
 export interface Heatmap {
     months: string[];

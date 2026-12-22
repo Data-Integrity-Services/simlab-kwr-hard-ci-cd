@@ -11,7 +11,7 @@ export interface TenantRow {
 }
 
 /** Current tenants first, then former tenants. */
-function readTenants(t: TableLike | undefined): TenantRow[] {
+export function readTenants(t: TableLike | undefined): TenantRow[] {
     if (!t) return [];
     const c = columnIndex(t, "IsCurrentTenant");
     return t.rows

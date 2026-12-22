@@ -1,15 +1,12 @@
 import type { VisualizationSpec } from "@microsoft/fabric-visuals";
 import type { DataTable } from "@microsoft/fabric-visuals-core";
-import { AGE_BUCKETS, COLOURS, FORMAT, TENANT_LABEL, type SeriesDef } from "@/lib/kw/constants";
+import { type SeriesDef } from "@/lib/kw/constants";
 
 /**
  * Shared chart specs (app_plan.md sections 6 and 8). Kept apart from the pages so the
  * unit tests can render them headlessly with synthetic numbers.
  */
 
-const AMT = FORMAT.amount;
-const ACTUAL_COLOUR = COLOURS.actual;
-const BUDGET_COLOUR = COLOURS.budget;
 
 /**
  * Months where the number of properties with actuals changes, e.g. inactive properties
@@ -85,40 +82,6 @@ export function multiLineTable(points: MonthPoint[], labels: string[], format = 
             { name: "status", displayName: "Period status" },
         ],
         rows: rows as DataTable["rows"],
-    };
-}
-
-// ---------------------------------------------------------------- R-7: arrears by age bucket
-
-/** Grouped bars: one group per age bucket, current and former tenants side by side. */
-export const BUCKET_BAR_SPEC: VisualizationSpec = {
-    mark: { type: "bar", cornerRadiusEnd: 2 },
-    encoding: {
-        x: { field: "bucket", type: "nominal", title: "Days past due", sort: [...AGE_BUCKETS], axis: { labelAngle: 0 } },
-        xOffset: { field: "tenants", type: "nominal", sort: [TENANT_LABEL.current, TENANT_LABEL.former] },
-        y: { field: "amount", type: "quantitative", title: "Arrears at month end" },
-        color: {
-            field: "tenants",
-            type: "nominal",
-            title: null,
-            scale: { domain: [TENANT_LABEL.current, TENANT_LABEL.former], range: [ACTUAL_COLOUR, BUDGET_COLOUR] },
-        },
-        tooltip: [
-            { field: "bucket", type: "nominal", title: "Days past due" },
-            { field: "tenants", type: "nominal", title: "Tenants" },
-            { field: "amount", type: "quantitative", title: "Arrears", format: ",.2f" },
-        ],
-    },
-};
-
-export function bucketBarTable(rows: { tenants: string; buckets: (number | null)[] }[]): DataTable {
-    return {
-        columns: [
-            { name: "bucket", displayName: "Days past due" },
-            { name: "tenants", displayName: "Tenants" },
-            { name: "amount", displayName: "Arrears", format: AMT },
-        ],
-        rows: rows.flatMap((r) => AGE_BUCKETS.map((b, i) => [b, r.tenants, r.buckets[i] ?? null])) as DataTable["rows"],
     };
 }
 

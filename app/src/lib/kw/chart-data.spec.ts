@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { readTenants } from "@/components/kw/arrears/data";
 import { readNoiMonths } from "@/components/kw/trend/data";
-import { LEASE_CHART, OCCUPANCY_CHART, TRADE_OUT_CHART, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
+import { LEASE_CHART, OCCUPANCY_CHART, TENANT_CHART, TRADE_OUT_CHART, ageParts, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
 import { rankProperties, readProperties } from "./comparison";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
 import { r5HeatmapQuery } from "./dax";
@@ -142,6 +143,22 @@ describe("Leasing charts", () => {
     it("stacked bars and trade-out lines draw the r6 columns", () => {
         const rows = readMonths(t, keys);
         for (const s of [...LEASE_CHART, ...TRADE_OUT_CHART]) expect(rows.map((r) => r.values[s.key])).toEqual(column(t, `[${s.key}]`));
+    });
+});
+
+describe("Arrears charts", () => {
+    const keys = ["B0_30", "B31_60", "B61_90", "BOver90", "TotalArrears", "PastDue30"];
+    const t = result(["DimTenant[IsCurrentTenant]", ...keys.map((k) => `[${k}]`)], [[false, 48.5, 70, 62, null, 180.5, 132], [true, 400, 70.25, 12, 3, 485.25, 85.25]]);
+    it("donut parts equal the r7 buckets per group of tenants, blank stays blank", () => {
+        const [current, former] = readTenants(t);
+        expect(ageParts(current.values).map((p) => p.amount)).toEqual([400, 70.25, 12, 3]);
+        expect(ageParts(former.values).map((p) => p.amount)).toEqual([48.5, 70, 62, null]);
+        expect(new Set(ageParts(current.values).map((p) => p.colour)).size).toBe(4);
+    });
+    it("stacked bars equal the r7 columns by property", () => {
+        const p = result(["DimProperty[PropertyCode]", "DimProperty[PropertyName]", "[Current]", "[Former]"], [["P1", "Oak", 10.5, null], ["P2", "Elm", 4, 6]]);
+        const rows = readByName(p, "PropertyCode", "PropertyName", ["Current", "Former"] as const);
+        for (const s of TENANT_CHART) expect(rows.map((r) => r.values[s.key])).toEqual(column(p, `[${s.key}]`));
     });
 });
 

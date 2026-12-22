@@ -4,12 +4,11 @@ import { AGE_BUCKETS, BUCKET_KEYS, TENANT_LABEL, type ArrearsPropertyKey } from 
 import { formatAmount } from "@/lib/kw/format";
 import type { Named } from "@/lib/kw/operations";
 
-const TENANT_COLUMNS: Column<TenantRow>[] = [
-    { key: "name", label: "Tenants", render: (r) => r.name },
-    ...AGE_BUCKETS.map((b, i) => ({ key: b, label: `${b} days`, numeric: true, render: (r: TenantRow) => formatAmount(r.values[BUCKET_KEYS[i]]) })),
-    { key: "total", label: "Total arrears", numeric: true, render: (r) => formatAmount(r.values.TotalArrears) },
-    { key: "pd", label: "Past due > 30 days", numeric: true, render: (r) => formatAmount(r.values.PastDue30) },
-];
+interface AgeRow {
+    key: keyof TenantRow["values"];
+    label: string;
+}
+const AGE_ROWS: AgeRow[] = [...BUCKET_KEYS.map((key, i) => ({ key, label: `${AGE_BUCKETS[i]} days` })), { key: "PastDue30", label: "Of which > 30 days" }];
 
 type PropertyRow = Named<ArrearsPropertyKey>;
 const PROPERTY_COLUMNS: Column<PropertyRow>[] = [
@@ -22,15 +21,21 @@ const PROPERTY_COLUMNS: Column<PropertyRow>[] = [
     { key: "pu", label: "Arrears per unit", numeric: true, render: (r) => formatAmount(r.values.PerUnit) },
 ];
 
+/** Age buckets as rows, so the table fits under the donut. "All tenants" comes from the model totals. */
 export function ArrearsByAgeTable({ tenants, total }: { tenants: TenantRow[]; total: TenantRow | undefined }) {
+    const groups = total ? [...tenants, total] : tenants;
+    if (groups.length === 0) return null;
     return (
         <SimpleTable
             title="Age buckets"
-            help="Current and former tenants separately."
-            columns={TENANT_COLUMNS}
-            rows={tenants}
-            rowKey={(r) => r.name}
-            footer={total}
+            help="The amounts behind the donut, at the selected month end."
+            columns={[
+                { key: "bucket", label: "Days past due", render: (r) => r.label },
+                ...groups.map((g) => ({ key: g.name, label: g.name, numeric: true, render: (r: AgeRow) => formatAmount(g.values[r.key]) })),
+            ]}
+            rows={AGE_ROWS}
+            rowKey={(r) => r.key}
+            footer={{ key: "TotalArrears", label: "Total arrears" }}
         />
     );
 }

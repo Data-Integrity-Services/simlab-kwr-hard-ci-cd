@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { BUCKET_BAR_SPEC, byNameTable, bucketBarTable, multiLineSpec, multiLineTable, propertyCountChanges } from "./charts";
+import { byNameTable, multiLineSpec, multiLineTable, propertyCountChanges } from "./charts";
 import { isPlaceholderCode, readByName, readMonths, readRow, sortBy } from "./operations";
 
 // Synthetic numbers only (no model data).
@@ -53,18 +53,7 @@ describe("R-5 to R-7 charts render", () => {
         expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
         expect(r.renderedDataMarkCount).toBeGreaterThan(0);
     });
-    it("arrears by age bucket, current vs former", async () => {
-        const data = bucketBarTable([
-            { tenants: "Current tenants", buckets: [400, 70, 12, 3] },
-            { tenants: "Former tenants", buckets: [48, 70, 62, 25] },
-        ]);
-        expect(data.rows).toHaveLength(8);
-        const r = await renderVisualToSvg(BUCKET_BAR_SPEC, { data, width: 600, height: 320 });
-        expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(r.renderedDataMarkCount).toBe(8);
-    });
 });
-
 describe("charts by name (UI feedback step 4)", () => {
     const series = [{ label: "A", colour: "#22406e" }, { label: "B", colour: "#9fb3d1" }];
     it("keeps two properties with the same name apart", () => {

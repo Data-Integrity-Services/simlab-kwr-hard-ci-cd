@@ -20,10 +20,12 @@ export function Arrears() {
             {error && <ErrorCard message={error} />}
             <ArrearsKpiCards totals={totals} />
             <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
-                <ArrearsAgeChart tenants={tenants} loading={tenantsLoading} />
+                <div className="flex min-w-0 flex-col gap-4">
+                    <ArrearsAgeChart tenants={tenants} allTenants={allTenants} loading={tenantsLoading} />
+                    <ArrearsByAgeTable tenants={tenants} total={allTenants} />
+                </div>
                 <ArrearsByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
-            <ArrearsByAgeTable tenants={tenants} total={allTenants} />
             <ArrearsByPropertyTable rows={properties} />
         </PageBody>
     );
