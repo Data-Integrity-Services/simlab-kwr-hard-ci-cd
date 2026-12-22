@@ -42,6 +42,7 @@
 # 
 # **Read the results:** `log.dq_result` has every row of every run. `log.v_dq_status` shows the status per portfolio for the latest run of each layer.
 
+
 # PARAMETERS CELL ********************
 
 run_id = ""

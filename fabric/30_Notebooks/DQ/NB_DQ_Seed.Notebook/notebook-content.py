@@ -26,7 +26,7 @@
 # MARKDOWN ********************
 
 # # NB_DQ_Seed
-# Saves the data-quality rules into `WH_Config.config.dq_rule`. `NB_DQ_Checks` reads that table and runs the rules, so this notebook is the source of truth for the rules (it is kept in Git).
+# Saves the data-quality rules into `WH_Config.config.dq_rule`. `NB_Gold_Table` (step check) reads that table and runs the rules in every Gold load, so this notebook is the source of truth for the rules (it is kept in Git).
 # 
 # **How to use**
 # 1. Run the first code cell (`%run NB_Gold_Seed_Common`) and the helpers cell.
@@ -35,7 +35,7 @@
 # 
 # **What a rule is:** an id, a name, a layer (`SILVER` or `GOLD`), a severity (`error` stops the run, `warning` is only reported) and a Spark SQL query that returns one row per portfolio: `portfolio`, `failed_rows`, `checked_rows` and an optional `detail`. `max_failed_pct` lets a rule tolerate a small share of failed rows (0 = none).
 # 
-# **Gold rules read `gold_<table>`**, the views `NB_DQ_Checks` (and `preview=True`) create over the published Gold tables.
+# **Gold rules read `gold_<table>`**, views over the staging tables in a Gold load, and over the published tables with `preview=True`.
 # 
 # **To add a rule:** copy a rule's cell, change it and run it. No pipeline change is needed.
 # 
