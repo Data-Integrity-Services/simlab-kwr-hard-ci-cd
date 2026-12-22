@@ -26,7 +26,7 @@ export function ChartCard({
                         <CardHeader className="px-4">
                             <CardHeading title={title} help={help} />
                         </CardHeader>
-                        <div className="min-h-0 flex-1">
+                        <div className="min-h-0 flex-1 [&>*]:border-0!">
                             <VegaVisual theme={theme} style={{ height: "100%", border: "none", boxShadow: "none" }} {...chart} />
                         </div>
                     </Card>

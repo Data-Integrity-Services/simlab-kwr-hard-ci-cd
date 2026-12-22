@@ -17,18 +17,10 @@ export const COLOURS = {
     notKnown: "#6b7584",
 } as const;
 
-/** Colours for KPI change text (CSS variables). */
-export const CHANGE_COLOUR = {
-    favourable: "var(--color-favourable)",
-    unfavourable: "var(--color-unfavourable)",
-    neutral: "var(--color-dis-muted-text)",
-} as const;
-
 // ---------------------------------------------------------------- number formats (model format strings)
 
 export const FORMAT = {
     percent: "0.0%",
-    changePercent: "+0.0%;-0.0%;0.0%",
     count: "#,0",
     amount: "#,0.00",
 } as const;

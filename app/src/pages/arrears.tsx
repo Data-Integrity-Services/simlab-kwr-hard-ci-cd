@@ -18,11 +18,9 @@ export function Arrears() {
                 help="Unpaid balances at the selected month end (BR-19), never summed over months; the period tabs do not apply. Prepays (credit balances) are shown separately and are not netted against arrears."
             />
             {error && <ErrorCard message={error} />}
+            <ArrearsKpiCards totals={totals} />
             <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="flex min-w-0 flex-col gap-4">
-                    <ArrearsKpiCards totals={totals} />
-                    <ArrearsAgeChart tenants={tenants} loading={tenantsLoading} />
-                </div>
+                <ArrearsAgeChart tenants={tenants} loading={tenantsLoading} />
                 <ArrearsByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
             <ArrearsByAgeTable tenants={tenants} total={allTenants} />

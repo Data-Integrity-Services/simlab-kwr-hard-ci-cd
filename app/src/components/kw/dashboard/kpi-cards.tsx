@@ -1,69 +1,63 @@
-import { KpiCard, useCssTheme } from "@microsoft/fabric-visuals";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { DashboardKpis } from "@/components/kw/dashboard/data";
-import { CHANGE_COLOUR, FORMAT } from "@/lib/kw/constants";
-import { formatMoneyShort, formatPoints } from "@/lib/kw/format";
-import { SPARK_SPEC, sparkTable, type TrendRow } from "@/lib/kw/r1-visuals";
-
-const changeColour = (flag: number | null) => (flag === 1 ? CHANGE_COLOUR.favourable : flag === -1 ? CHANGE_COLOUR.unfavourable : CHANGE_COLOUR.neutral);
-const arrow = (v: number | null) => (v === null ? undefined : v >= 0 ? "▲" : "▼");
-/** "+$2.36M vs budget $97.3M": signed short variance, never accounting brackets. */
-const vsBudget = (variance: number | null, budget: number | null) =>
-    `${formatMoneyShort(variance, { signed: true })} vs budget ${formatMoneyShort(budget)}`;
+import { Kpi, KpiRow } from "@/components/kw/kpi";
+import { Sparkline } from "@/components/kw/sparkline";
+import { formatChangePercent, formatMoneyShort, formatPercent, formatPoints } from "@/lib/kw/format";
+import type { TrendRow } from "@/lib/kw/r1-visuals";
+import { favourable } from "@/lib/kw/statement";
+import { cn } from "@/lib/utils";
 
 const MONEY_CARDS = [
-    { key: "revenue", title: "Total revenue" },
-    { key: "opex", title: "Total operating expenses" },
-    { key: "noi", title: "NOI" },
+    { key: "revenue", title: "Total revenue", rule: "higher" },
+    { key: "opex", title: "Total operating expenses", rule: "lower" },
+    { key: "noi", title: "NOI", rule: "higher" },
 ] as const;
 
-/** Revenue, opex, NOI (short money, change vs budget, sparkline) and NOI margin. */
-export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | undefined; trend: TrendRow[] }) {
-    const theme = useCssTheme();
+/** "▲ +1.4%  +$2.3M vs budget": green or red by effect, 1 favourable and -1 unfavourable. */
+function ChangeLine({ change, flag, text }: { change: string; flag: number | null; text: string }) {
     return (
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Key figures">
-            {!k ? (
-                [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-xl bg-white" />)
-            ) : (
+        <p className="flex flex-wrap gap-x-1.5">
+            <span className={cn("font-semibold tabular-nums", flag === 1 ? "text-favourable" : flag === -1 ? "text-unfavourable" : "text-dis-muted-text")}>
+                {change.startsWith("-") ? "▼" : "▲"} {change}
+            </span>
+            <span>{text}</span>
+        </p>
+    );
+}
+
+/** Revenue, opex, NOI (change against budget and last year, sparkline) and NOI margin. */
+export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | undefined; trend: TrendRow[] }) {
+    return (
+        <KpiRow loading={!k} count={4}>
+            {k && (
                 <>
-                    {MONEY_CARDS.map(({ key, title }) => (
-                        <KpiCard
-                            key={key}
-                            header={{ title }}
-                            theme={theme}
-                            callout={{
-                                metric: { value: formatMoneyShort(k[key]) },
-                                change: {
-                                    value: k[`${key}VariancePct`],
-                                    format: FORMAT.changePercent,
-                                    color: changeColour(k[`${key}Favourable`]),
-                                    icon: arrow(k[`${key}VariancePct`]),
-                                    subtext: vsBudget(k[`${key}Variance`], k[`${key}Budget`]),
-                                },
-                            }}
-                            chart={trend.length ? { data: sparkTable(trend, (r) => r[key], title), spec: SPARK_SPEC, theme } : undefined}
-                        />
-                    ))}
-                    <KpiCard
-                        header={{ title: "NOI margin" }}
-                        theme={theme}
-                        callout={{
-                            metric: { value: k.noiMargin, format: FORMAT.percent },
-                            metricSubtext: k.noiMarginBudget === null ? undefined : `Budget ${(k.noiMarginBudget * 100).toFixed(1)}%`,
-                            change:
-                                k.noiMargin === null || k.noiMarginBudget === null
-                                    ? undefined
-                                    : {
-                                          // percentage points vs the budget margin; a higher margin is favourable
-                                          value: formatPoints(k.noiMargin - k.noiMarginBudget),
-                                          color: changeColour(k.noiMargin - k.noiMarginBudget >= 0 ? 1 : -1),
-                                          icon: arrow(k.noiMargin - k.noiMarginBudget),
-                                          subtext: "vs budget",
-                                      },
-                        }}
-                    />
+                    {MONEY_CARDS.map(({ key, title, rule }) => {
+                        const lyPct = k[`${key}LyChangePct`];
+                        return (
+                            <Kpi
+                                key={key}
+                                title={title}
+                                value={formatMoneyShort(k[key])}
+                                help={`Budget ${formatMoneyShort(k[`${key}Budget`])}${lyPct === null ? "" : `, same period last year ${formatMoneyShort(k[`${key}Ly`])}`}. The line shows the last 13 months.`}
+                                visual={trend.length > 0 && <Sparkline values={trend.map((r) => r[key])} label={`${title}, last 13 months`} />}
+                            >
+                                <ChangeLine change={formatChangePercent(k[`${key}VariancePct`])} flag={k[`${key}Favourable`]} text={`${formatMoneyShort(k[`${key}Variance`], { signed: true })} vs budget`} />
+                                {lyPct !== null && (
+                                    <ChangeLine change={formatChangePercent(lyPct)} flag={favourable(k[`${key}LyChange`], rule)} text={`${formatMoneyShort(k[`${key}LyChange`], { signed: true })} vs last year`} />
+                                )}
+                            </Kpi>
+                        );
+                    })}
+                    <Kpi title="NOI margin" value={formatPercent(k.noiMargin)} help="NOI divided by total revenue. The change is in percentage points.">
+                        {k.noiMargin !== null && k.noiMarginBudget !== null && (
+                            <ChangeLine
+                                change={formatPoints(k.noiMargin - k.noiMarginBudget)}
+                                flag={k.noiMargin - k.noiMarginBudget >= 0 ? 1 : -1}
+                                text={`vs budget ${formatPercent(k.noiMarginBudget)}`}
+                            />
+                        )}
+                    </Kpi>
                 </>
             )}
-        </section>
+        </KpiRow>
     );
 }

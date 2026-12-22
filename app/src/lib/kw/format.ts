@@ -22,6 +22,14 @@ export const formatPercent = (v: number | null | undefined): string => {
     return s === "-0.0%" ? "0.0%" : s; // no "-0.0%" for tiny negatives
 };
 
+/** Whole numbers, model format #,0; blank shows as an em dash. */
+export const formatCount = (v: number | null | undefined): string => (v === null || v === undefined ? "—" : Math.round(v).toLocaleString("en-US"));
+/** "+1.4%", "-0.2%", "0.0%". */
+export const formatChangePercent = (v: number | null | undefined): string => {
+    const s = formatPercent(v);
+    return v !== null && v !== undefined && v > 0 && s !== "0.0%" ? `+${s}` : s;
+};
+
 /**
  * Short money for KPI cards: 71234567 -> "$71.2M", 58823.87 -> "$58.8K".
  * `signed` adds "+" for positive values (variances): "+$1.4M". Always 1 decimal for K/M/B. Never accounting brackets.

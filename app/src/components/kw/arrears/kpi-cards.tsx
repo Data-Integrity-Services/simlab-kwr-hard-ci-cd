@@ -1,25 +1,20 @@
 import type { ArrearsTotals } from "@/components/kw/arrears/data";
 import { Kpi, KpiRow } from "@/components/kw/kpi";
 import { TENANT_LABEL } from "@/lib/kw/constants";
-import { useFilters } from "@/lib/kw/filters";
-import { formatAmount, formatMoneyShort, formatMonth } from "@/lib/kw/format";
+import { formatAmount, formatCount, formatMoneyShort } from "@/lib/kw/format";
+
+/** Balances, so each card says "at month end" (the period tabs do not apply). */
+const AT = "at month end";
 
 export function ArrearsKpiCards({ totals: t }: { totals: ArrearsTotals }) {
-    const { filters } = useFilters();
-    const at = filters.month ? `at ${formatMonth(filters.month)} month end` : "";
     return (
-        <KpiRow loading={!t} count={6} narrow>
-            <Kpi title="Total arrears" period={at} value={formatMoneyShort(t?.TotalArrears)} />
-            <Kpi title={TENANT_LABEL.current} period={at} value={formatMoneyShort(t?.Current)} />
-            <Kpi title={TENANT_LABEL.former} period={at} value={formatMoneyShort(t?.Former)} />
-            <Kpi title="Past due > 30 days" period={at} value={formatMoneyShort(t?.PastDue30)} />
-            <Kpi title="Prepays" period={at} value={formatMoneyShort(t?.Prepays)} subtext="Credit balances, shown as the model stores them (negative)" />
-            <Kpi
-                title="Arrears per unit"
-                period={at}
-                value={formatAmount(t?.PerUnit)}
-                subtext={t?.Units ? `Total arrears ÷ ${t.Units.toLocaleString("en-US")} residential units` : undefined}
-            />
+        <KpiRow loading={!t} count={6}>
+            <Kpi title="Total arrears" period={AT} value={formatMoneyShort(t?.TotalArrears)} />
+            <Kpi title={TENANT_LABEL.current} period={AT} value={formatMoneyShort(t?.Current)} />
+            <Kpi title={TENANT_LABEL.former} period={AT} value={formatMoneyShort(t?.Former)} />
+            <Kpi title="Past due > 30 days" period={AT} value={formatMoneyShort(t?.PastDue30)} />
+            <Kpi title="Prepays" period={AT} value={formatMoneyShort(t?.Prepays)} note="Credit balances, shown as the model stores them (negative)" />
+            <Kpi title="Arrears per unit" period={AT} value={formatAmount(t?.PerUnit)} note={t?.Units ? `Total arrears ÷ ${formatCount(t.Units)} residential units` : undefined} />
         </KpiRow>
     );
 }

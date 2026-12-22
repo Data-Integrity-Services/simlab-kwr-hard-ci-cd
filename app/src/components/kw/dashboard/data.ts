@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import { useKwQuery } from "@/hooks/use-kw-query";
-import { R1_KPI_MEASURES, columnIndex, numberOrNull, r1Query, type R1KpiKey, type TableLike } from "@/lib/kw/dax";
+import { R1_KPI_MEASURES, columnIndex, numberOrNull, optional, r1Query, type R1KpiKey, type TableLike } from "@/lib/kw/dax";
 import { useFilters } from "@/lib/kw/filters";
 import { readTrend } from "@/lib/kw/r1-visuals";
 
 export type DashboardKpis = Record<R1KpiKey, number | null> & { periodStatus: string | null };
 
-function readKpis(t: TableLike | undefined): DashboardKpis | undefined {
+export function readKpis(t: TableLike | undefined): DashboardKpis | undefined {
     if (!t || t.rows.length === 0) return undefined;
     const row = t.rows[0];
     const out = {} as DashboardKpis;
-    for (const key of Object.keys(R1_KPI_MEASURES) as R1KpiKey[]) out[key] = numberOrNull(row[columnIndex(t, `kpi_${key}`)]);
+    for (const key of Object.keys(R1_KPI_MEASURES) as R1KpiKey[]) out[key] = numberOrNull(key.includes("Ly") ? optional(t, row, `kpi_${key}`) : row[columnIndex(t, `kpi_${key}`)]); // LY can be blank for every row
     const s = row[columnIndex(t, "kpi_periodStatus")];
     out.periodStatus = typeof s === "string" ? s : null;
     return out;
