@@ -221,6 +221,6 @@ Every number still comes from model measures (BI-03); the values did not change.
 1. Polish: done. Text under titles moved to an (i) on each card; compact KPI cards in one row; "vs last year" on the Dashboard cards (not on NOI margin: the model has no last-year measure for it); the statement table fits from 1280 px; Vacancy outlook and Arrears texts.
 2. Charts: done. All charts are shadcn charts (Recharts) with one style in `src/lib/kw/chart-style.ts`; the Vega visuals are gone. New: bubble chart (Property comparison), gauges and the property by month heatmap (Occupancy), donut with tenants toggle (Arrears), shaded preliminary months.
    - One new query: `r5HeatmapQuery`, `[Physical occupancy %]` by property and month.
-3. Load time: measured before the deploy with a production build and live DEV queries through a test relay (4 runs). Back to a page: 0.1 to 0.2 s. First visit: 0.9 to 2.7 s, but Dashboard and Occupancy went up to 3.5 s in some runs. An empty query already takes about 0.65 s there, so measure again on the live app.
+3. Load time: measured before the deploy with a production build and live DEV queries through a test relay (5 runs). Back to a page: 0.1 to 0.2 s. First visit: 0.9 to 2.7 s, but Dashboard and Occupancy went up to 3.5 s in some runs. An empty query already takes about 0.65 s there, so measure again on the live app.
 
 **To do in the next model update (v8):** Data trust adds `[DQ errors] + [DQ warnings] + [DQ information]` in the app's query (`r8IssuesQuery`). Add one model measure for the total and use that instead (BI-03).
