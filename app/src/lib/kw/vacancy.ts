@@ -1,8 +1,6 @@
-import type { VisualizationSpec } from "@microsoft/fabric-visuals";
-import type { DataTable } from "@microsoft/fabric-visuals-core";
 import { columnIndex, monthKey, numberOrNull, optional, type TableLike } from "@/lib/kw/dax";
-import { AMBER_ABOVE, BANDS, BAND_COLOUR, BAND_LABEL, RED_ABOVE, RENEWAL_COLOUR, RENEWAL_STATUS, type Band, type RenewalStatus } from "@/lib/kw/constants";
-import { formatCount, formatMonth, formatPercent } from "@/lib/kw/format";
+import { AMBER_ABOVE, RED_ABOVE, type Band, type RenewalStatus } from "@/lib/kw/constants";
+import { formatCount, formatPercent } from "@/lib/kw/format";
 import { labelRepeatedNames } from "@/lib/kw/names";
 import { sortBy } from "@/lib/kw/operations";
 
@@ -108,87 +106,6 @@ export function readExpiring(t: TableLike | undefined, month: string | null): Ex
         hit.counts["Not known yet"] += num(t, row, "NotKnown") ?? 0;
     }
     return out;
-}
-
-export function expiringSpec(months: string[]): VisualizationSpec {
-    return {
-        mark: { type: "bar" },
-        encoding: {
-            x: { field: "month", type: "nominal", title: "Lease end month", sort: months.map(formatMonth), axis: { labelAngle: 0 } },
-            y: { field: "leases", type: "quantitative", title: "Leases", stack: "zero" },
-            color: {
-                field: "status",
-                type: "nominal",
-                title: null,
-                scale: { domain: [...RENEWAL_STATUS], range: RENEWAL_STATUS.map((s) => RENEWAL_COLOUR[s]) },
-                legend: { labelLimit: 0 },
-            },
-            order: { field: "rank", type: "quantitative" },
-            tooltip: [
-                { field: "month", type: "nominal", title: "Lease end month" },
-                { field: "status", type: "nominal", title: "Renewal" },
-                { field: "leases", type: "quantitative", title: "Leases", format: ",.0f" },
-            ],
-        },
-    };
-}
-
-export function expiringTable(rows: ExpiringMonth[]): DataTable {
-    return {
-        columns: [
-            { name: "month", displayName: "Lease end month" },
-            { name: "status", displayName: "Renewal" },
-            { name: "leases", displayName: "Leases", format: "#,0" },
-            { name: "rank", displayName: "Order" },
-        ],
-        rows: rows.flatMap((r) => RENEWAL_STATUS.map((s, i) => [formatMonth(r.month), s, r.counts[s], i])) as DataTable["rows"],
-    };
-}
-
-// ---------------------------------------------------------------- vacancy risk bars (properties and unit types)
-
-/** Horizontal bars of Vacancy risk %, in the given order. The colour is the On notice % band only. */
-export function riskBarSpec(order: string[], nameTitle: string, clickable: boolean): VisualizationSpec {
-    return {
-        mark: { type: "bar", cornerRadiusEnd: 2, ...(clickable ? { cursor: "pointer" } : {}) },
-        encoding: {
-            y: { field: "name", type: "nominal", title: null, sort: order, axis: { labelLimit: 220 } },
-            x: { field: "risk", type: "quantitative", title: "Vacancy risk %", stack: null, axis: { format: ".0%" }, scale: { zero: true } },
-            color: {
-                field: "band",
-                type: "nominal",
-                title: null,
-                scale: { domain: BANDS.map((b) => BAND_LABEL[b]), range: BANDS.map((b) => BAND_COLOUR[b]) },
-                legend: { labelLimit: 0, orient: "top" },
-            },
-            tooltip: [
-                { field: "name", type: "nominal", title: nameTitle },
-                { field: "risk", type: "quantitative", title: "Vacancy risk %", format: ".1%" },
-                { field: "onNotice", type: "quantitative", title: "On notice %", format: ".1%" },
-                { field: "atRisk", type: "quantitative", title: "Units at risk", format: ",.0f" },
-                { field: "notice", type: "quantitative", title: "of which on notice", format: ",.0f" },
-                { field: "units", type: "quantitative", title: "Residential units", format: ",.0f" },
-                { field: "rent", type: "quantitative", title: "Rent at risk per month", format: "$,.0f" },
-            ],
-        },
-    };
-}
-
-export function riskBarTable(rows: RiskRow[]): DataTable {
-    return {
-        columns: [
-            { name: "code", displayName: "Code" },
-            { name: "name", displayName: "Name" },
-            { name: "risk", displayName: "Vacancy risk %", format: "0.0%" },
-            { name: "band", displayName: "On notice" },
-            { name: "onNotice", displayName: "On notice %", format: "0.0%" },
-            { name: "atRisk", displayName: "Units at risk", format: "#,0" },
-            { name: "notice", displayName: "Units on notice", format: "#,0" },
-            { name: "units", displayName: "Residential units", format: "#,0" },
-            { name: "rent", displayName: "Rent at risk", format: "#,0.00" },
-        ],
-        rows: rows.map((r) => [r.code, r.name, r.vacancyRisk, BAND_LABEL[noticeBand(r.onNotice)], r.onNotice, r.atRisk, r.notice, r.units, r.rent]),
-    };
 }
 
 // ---------------------------------------------------------------- one property's leases

@@ -8,7 +8,6 @@
 import type { ReactElement } from 'react';
 import { createRoot, type Root as ReactRoot } from 'react-dom/client';
 import { ErrorBoundary } from "react-error-boundary";
-import { useCssTheme } from "@microsoft/fabric-visuals";
 
 import App from './App.tsx';
 import { ErrorFallback } from './ErrorFallback';
@@ -25,10 +24,9 @@ const rayfinAuthService: IAuthService = bootstrapAuth();
 
 function Root(): ReactElement {
     const { isDark, toggleTheme } = useAppTheme();
-    const theme = useCssTheme();
 
     return (
-        <ThemeContext.Provider value={{ isDark, toggleTheme, theme }}>
+        <ThemeContext.Provider value={{ isDark, toggleTheme }}>
             <ErrorBoundary FallbackComponent={ErrorFallback}>
                 <AuthProvider rayfinAuthService={rayfinAuthService}>
                     <AuthGate>

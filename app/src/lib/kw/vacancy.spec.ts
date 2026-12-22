@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
+import { RENEWAL_CHART, expiringRows } from "./chart-data";
 import { voByMonthQuery, voByPropertyQuery, voLeasesQuery, voTotalsQuery, voUnitsQuery, type KwFilters } from "./dax";
-import { expiringSpec, expiringTable, monthsAfter, noticeBand, noticeText, readExpiring, readLeases, readRisk, readTotals, riskBarSpec, riskBarTable } from "./vacancy";
+import { monthsAfter, noticeBand, noticeText, readExpiring, readLeases, readRisk, readTotals } from "./vacancy";
 
 // Synthetic numbers only (no model data).
 const cols = (names: string[]) => names.map((name) => ({ name }));
@@ -54,6 +54,8 @@ describe("Vacancy outlook limits and readers", () => {
     };
     it("ranks highest first, drops rows without units and keeps repeated names apart", () => {
         expect(readRisk(risk, "PropertyCode", "PropertyName").map((r) => r.name)).toEqual(["Birch", "Alder (P3)", "Alder (P1)"]);
+        // the bars draw the query values, unchanged
+        expect(readRisk(risk, "PropertyCode", "PropertyName").map((r) => [r.vacancyRisk, r.onNotice, r.rent])).toEqual([[0.2, 0.08, 2000], [0.15, 0.06, 1500], [0.1, 0.02, 1000]]);
     });
     const months = {
         columns: cols(["DimLease[LeaseEndDate]", "[Expiring]", "[Renewed]", "[NotRenewed]", "[NotKnown]"]),
@@ -69,6 +71,7 @@ describe("Vacancy outlook limits and readers", () => {
             { Renewed: 0, "Not renewed": 0, "Not known yet": 0 },
             { Renewed: 0, "Not renewed": 0, "Not known yet": 4 },
         ]);
+        expect(expiringRows(r).map((x) => [x.name, ...RENEWAL_CHART.map((s) => x.values[s.key])])).toEqual([["Nov 2026", 3, 2, 0], ["Dec 2026", 0, 0, 0], ["Jan 2027", 0, 0, 4]]);
     });
     it("joins units and leases, counts rent once per unit and keeps units on notice without an ending lease", () => {
         const units = {
@@ -94,23 +97,5 @@ describe("Vacancy outlook limits and readers", () => {
             ["101", "Not known yet", null],
             ["102", "Renewed", null],
         ]);
-    });
-    it("renders both chart types without errors", async () => {
-        const rows = readRisk(risk, "PropertyCode", "PropertyName");
-        const ex = readExpiring(months, "2026-10-01");
-        for (const [spec, data] of [
-            [riskBarSpec(rows.map((r) => r.name), "Property", true), riskBarTable(rows)],
-            [expiringSpec(ex.map((r) => r.month)), expiringTable(ex)],
-        ] as const) {
-            const result = await renderVisualToSvg(spec, { data, width: 600, height: 300 });
-            expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-            expect(result.renderedDataMarkCount).toBeGreaterThan(0);
-        }
-    });
-
-    it("does not stack the risk bars, so the library's hover layer stays off and a click reaches the bar", () => {
-        const spec = riskBarSpec(["A"], "Property", true) as { encoding: { x: { stack?: unknown } } };
-        expect(spec.encoding.x.stack).toBeNull();
-        expect(riskBarTable([]).columns.map((c) => c.name)).toContain("code");
     });
 });

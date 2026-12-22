@@ -1,4 +1,3 @@
-import type { InteractionEvent } from "@microsoft/fabric-visuals-core";
 import { columnIndex, numberOrNull, type TableLike } from "@/lib/kw/dax";
 import { labelRepeatedNames } from "@/lib/kw/names";
 
@@ -46,20 +45,4 @@ export function rankProperties(rows: PropertyRow[], order: RankOrder): PropertyR
         }
         return dir * (x.noiVariance - y.noiVariance) || x.name.localeCompare(y.name);
     });
-}
-
-/** Property code from a chart click (a select event with a set predicate on `code`), else null. */
-export function clickedCode(events: readonly InteractionEvent[]): string | null {
-    for (const e of events) {
-        if (e.action !== "select") continue;
-        for (const sel of e.selections) {
-            for (const p of sel.predicates) {
-                if (p.type === "set" && p.fieldId === "code" && !p.excluded) {
-                    const v = p.values[0];
-                    if (v && v.kind === "value" && v.value !== null && v.value !== undefined) return String(v.value);
-                }
-            }
-        }
-    }
-    return null;
 }

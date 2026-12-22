@@ -12,6 +12,7 @@ export function VacancyKpiCards({ value: t, error, range }: VacancyOutlookData["
                 title="Vacancy risk %"
                 period={range}
                 value={formatPercent(t?.vacancyRisk)}
+                gauge={{ value: t?.vacancyRisk }}
                 help={t && noticeText(t)}
                 note={`${formatCount(t?.atRisk)} of ${formatCount(t?.units)} residential units`}
             />

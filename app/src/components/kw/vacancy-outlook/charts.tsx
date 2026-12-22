@@ -1,49 +1,71 @@
 import { useMemo } from "react";
-import { ChartCard } from "@/components/kw/chart";
 import { ErrorCard } from "@/components/kw/error-card";
 import { MessageCard } from "@/components/kw/message-card";
+import { RankBars } from "@/components/kw/rank-bars";
+import { StackedBars } from "@/components/kw/stacked-bars";
 import type { VacancyOutlookData } from "@/components/kw/vacancy-outlook/data";
-import { clickedCode } from "@/lib/kw/comparison";
-import { expiringSpec, expiringTable, riskBarSpec, riskBarTable } from "@/lib/kw/vacancy";
+import { RENEWAL_CHART, expiringRows } from "@/lib/kw/chart-data";
+import { countTick, percentTick } from "@/lib/kw/chart-style";
+import { BANDS, BAND_COLOUR, BAND_LABEL } from "@/lib/kw/constants";
+import { formatAmount, formatCount, formatPercent } from "@/lib/kw/format";
+import { noticeBand, type RiskRow } from "@/lib/kw/vacancy";
 
-/** All bars visible, and no shared hover layer: it covers the bars, so clicks and the own tooltip are lost. */
-const RISK_BARS = { disableCategoricalScroll: true, disableLineChartCrosshairTooltip: true };
+/** Bars of Vacancy risk %; the colour is the On notice % band only. */
+const RISK_LOOK = {
+    value: (r: RiskRow) => r.vacancyRisk,
+    label: (r: RiskRow) => formatPercent(r.vacancyRisk),
+    colour: (r: RiskRow) => BAND_COLOUR[noticeBand(r.onNotice)],
+    tick: percentTick,
+    legend: BANDS.map((b) => ({ label: `On notice ${BAND_LABEL[b]}`, colour: BAND_COLOUR[b] })),
+};
+const tip = (r: RiskRow) => ({
+    title: r.name,
+    rows: [
+        { label: "Vacancy risk %", value: formatPercent(r.vacancyRisk) },
+        { label: "On notice %", value: formatPercent(r.onNotice) },
+        { label: "Units at risk", value: formatCount(r.atRisk) },
+        { label: "of which on notice", value: formatCount(r.notice) },
+        { label: "Residential units", value: formatCount(r.units) },
+        { label: "Rent at risk per month", value: formatAmount(r.rent) },
+    ],
+});
 
 export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOutlookData["properties"] & { onPick: (code: string) => void }) {
-    const spec = useMemo(() => riskBarSpec(rows.map((r) => r.name), "Property", true), [rows]);
-    const data = useMemo(() => riskBarTable(rows), [rows]);
     if (error) return <ErrorCard what="Properties" message={error} />;
     if (!isLoading && rows.length === 0) return <MessageCard>No residential units for this selection.</MessageCard>;
     return (
-        <ChartCard
+        <RankBars
             title="Sorted by vacancy risk, coloured by on notice %"
             help="Properties, highest vacancy risk first. On notice %: red above 7%, amber above 5.5%. Click a bar to list that property's leases below."
+            rows={rows}
             loading={isLoading}
-            spec={spec}
-            data={data}
-            selectableFields={["code"]}
-            onInteraction={(events) => {
-                const code = clickedCode(events);
-                if (code) onPick(code);
-            }}
-            capabilities={RISK_BARS}
-            minHeight={Math.max(220, 18 * rows.length + 120)}
+            tip={(r) => ({ ...tip(r), footer: "Click to list the leases below" })}
+            onPick={(r) => onPick(r.code)}
+            {...RISK_LOOK}
         />
     );
 }
 
 export function UnitTypeRiskChart({ rows, isLoading, error }: VacancyOutlookData["unitTypes"]) {
-    const spec = useMemo(() => riskBarSpec(rows.map((r) => r.name), "Unit type", false), [rows]);
-    const data = useMemo(() => riskBarTable(rows), [rows]);
     if (error) return <ErrorCard what="Unit types" message={error} />;
-    return <ChartCard title="Vacancy risk % by unit type" help="Highest first." loading={isLoading} spec={spec} data={data} capabilities={RISK_BARS} minHeight={320} />;
+    return <RankBars title="Vacancy risk % by unit type" help="Highest first, coloured by on notice %." rows={rows} loading={isLoading} tip={tip} minHeight={320} {...RISK_LOOK} />;
 }
 
 export function ExpiringLeasesChart({ rows, isLoading, error }: VacancyOutlookData["expiring"]) {
-    const spec = useMemo(() => expiringSpec(rows.map((r) => r.month)), [rows]);
-    const data = useMemo(() => expiringTable(rows), [rows]);
+    const data = useMemo(() => expiringRows(rows), [rows]);
     if (error) return <ErrorCard what="Expiring leases" message={error} />;
     return (
-        <ChartCard title="Expiring leases by month" help="Renewed, not renewed, or not known yet in the loaded data." loading={isLoading} spec={spec} data={data} minHeight={320} />
+        <StackedBars
+            layout="columns"
+            title="Expiring leases by month"
+            help="By lease end month: renewed, not renewed, or not known yet in the loaded data."
+            rows={data}
+            series={RENEWAL_CHART}
+            format={formatCount}
+            tick={countTick}
+            labels
+            loading={isLoading}
+            minHeight={320}
+        />
     );
 }

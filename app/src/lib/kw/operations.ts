@@ -56,3 +56,19 @@ export function sortBy<T extends { name: string }>(rows: T[], pick: (r: T) => nu
         return d * (x - y) || a.name.localeCompare(b.name);
     });
 }
+
+/**
+ * Months where the number of properties with actuals changes, e.g. inactive properties
+ * that stop reporting after their last closed month. Trends across such a change are not
+ * like-for-like, so the charts say so.
+ */
+export function propertyCountChanges(points: { month: string; properties: number | null }[]): { month: string; from: number; to: number }[] {
+    const out: { month: string; from: number; to: number }[] = [];
+    let prev: number | null = null;
+    for (const p of points) {
+        if (p.properties === null) continue;
+        if (prev !== null && p.properties !== prev) out.push({ month: p.month, from: prev, to: p.properties });
+        prev = p.properties;
+    }
+    return out;
+}

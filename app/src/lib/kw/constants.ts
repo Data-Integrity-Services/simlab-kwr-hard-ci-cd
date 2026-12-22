@@ -5,7 +5,7 @@ import type { Section } from "@/lib/kw/dax";
 
 // ---------------------------------------------------------------- colours
 
-/** Chart colours. Hex values because the chart specs cannot read CSS variables; the brand ones come from brand.ts. */
+/** Chart colours. Hex values, so tints can be calculated from them; the brand ones come from brand.ts. */
 export const COLOURS = {
     actual: BRAND.colours["navy-mid"],
     budget: BRAND.colours["blue-light"],
@@ -15,14 +15,6 @@ export const COLOURS = {
     amber: "#d98e04",
     notRenewed: BRAND.colours["blue-mid"],
     notKnown: "#6b7584",
-} as const;
-
-// ---------------------------------------------------------------- number formats (model format strings)
-
-export const FORMAT = {
-    percent: "0.0%",
-    count: "#,0",
-    amount: "#,0.00",
 } as const;
 
 // ---------------------------------------------------------------- pages
@@ -63,22 +55,11 @@ export const TREND_MONTHS = 24;
 export const OCCUPANCY_KEYS = ["Physical", "Leased", "Units"] as const;
 export type OccupancyKey = (typeof OCCUPANCY_KEYS)[number];
 export const OCCUPANCY_LABEL: Record<OccupancyKey, string> = { Physical: "Physical occupancy %", Leased: "Leased %", Units: "Residential units" };
-export const OCCUPANCY_SERIES: SeriesDef[] = [
-    { label: OCCUPANCY_LABEL.Physical, colour: COLOURS.actual },
-    { label: OCCUPANCY_LABEL.Leased, colour: COLOURS.accent },
-];
 
 // ---------------------------------------------------------------- R-6 Leasing
 
 export const LEASING_KEYS = ["New", "Renewals", "TradeOutNew", "TradeOutRenewal", "TradeOutBlended", "InBand", "BandExceptions"] as const;
 export type LeasingKey = (typeof LEASING_KEYS)[number];
-export const TRADE_OUT_LABEL = { TradeOutNew: "Trade-out % (new)", TradeOutRenewal: "Trade-out % (renewal)", TradeOutBlended: "Trade-out % (blended)" } as const;
-/** Short names: the chart title already says trade-out %. */
-export const TRADE_OUT_SERIES: SeriesDef[] = [
-    { label: "New", colour: COLOURS.accent },
-    { label: "Renewal", colour: COLOURS.budget },
-    { label: "Blended", colour: COLOURS.actual },
-];
 
 // ---------------------------------------------------------------- R-7 Arrears
 
@@ -127,16 +108,6 @@ export const RENEWAL_STATUS = ["Renewed", "Not renewed", "Not known yet"] as con
 export type RenewalStatus = (typeof RENEWAL_STATUS)[number];
 export const RENEWAL_COLOUR: Record<RenewalStatus, string> = { Renewed: COLOURS.actual, "Not renewed": COLOURS.notRenewed, "Not known yet": COLOURS.notKnown };
 
-// ---------------------------------------------------------------- charts first (UI feedback step 4)
-
-export const LEASE_KIND_SERIES: SeriesDef[] = [
-    { label: "New leases", colour: COLOURS.actual },
-    { label: "Renewals", colour: COLOURS.budget },
-];
-export const TENANT_SERIES: SeriesDef[] = [
-    { label: TENANT_LABEL.current, colour: COLOURS.actual },
-    { label: TENANT_LABEL.former, colour: COLOURS.budget },
-];
 
 /** R-8 limits on hours since the last successful load (same as TRUST_RULE_HELP). */
 export const LOAD_AGE_AMBER = 26;

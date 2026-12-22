@@ -1,10 +1,12 @@
 import type { NoiMonth } from "@/components/kw/trend/data";
 import { shade } from "@/lib/kw/chart-style";
 import type { PropertyRow } from "@/lib/kw/comparison";
-import { AGE_BUCKETS, BUCKET_KEYS, COLOURS, LOAD_AGE_AMBER, LOAD_AGE_RED, LOAD_AGE_SERIES, OCCUPANCY_LABEL, TENANT_LABEL } from "@/lib/kw/constants";
+import { AGE_BUCKETS, BUCKET_KEYS, COLOURS, LOAD_AGE_AMBER, LOAD_AGE_RED, LOAD_AGE_SERIES, OCCUPANCY_LABEL, RENEWAL_COLOUR, RENEWAL_STATUS, TENANT_LABEL, type RenewalStatus } from "@/lib/kw/constants";
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import { formatMonth } from "@/lib/kw/format";
 import type { MonthRow } from "@/lib/kw/operations";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
+import type { ExpiringMonth } from "@/lib/kw/vacancy";
 
 /**
  * What the charts draw: the model values from the query results, only re-shaped (BI-03, no calculations).
@@ -69,6 +71,10 @@ export const ageParts = (values: Record<(typeof BUCKET_KEYS)[number], number | n
 
 /** Data trust: the limit that the hours since the last load have passed. */
 export const loadAgeBand = (hours: number) => LOAD_AGE_SERIES[hours > LOAD_AGE_RED ? 2 : hours > LOAD_AGE_AMBER ? 1 : 0];
+
+/** Vacancy outlook: leases ending per month by renewal status. */
+export const RENEWAL_CHART: Pick<ChartSeries<RenewalStatus>, "key" | "label" | "colour">[] = RENEWAL_STATUS.map((s) => ({ key: s, label: s, colour: RENEWAL_COLOUR[s] }));
+export const expiringRows = (rows: ExpiringMonth[]) => rows.map((r) => ({ name: formatMonth(r.month), values: r.counts }));
 
 export interface Heatmap {
     months: string[];

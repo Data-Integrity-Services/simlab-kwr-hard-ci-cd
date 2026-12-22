@@ -64,7 +64,7 @@ export function ChartPanel({
                 {message ? (
                     <p className="text-sm text-dis-muted-text">{message}</p>
                 ) : (
-                    <ChartContainer config={config} role="figure" aria-label={title} className="absolute inset-x-4 inset-y-0 aspect-auto">
+                    <ChartContainer config={config} role="figure" aria-label={title} className="absolute inset-x-4 inset-y-0 aspect-auto [&_g]:outline-none">
                         {children}
                     </ChartContainer>
                 )}

@@ -39,7 +39,7 @@ export function ArrearsAgeChart({ tenants, allTenants, loading }: { tenants: Ten
             </CardHeader>
             <CardContent className="flex flex-1 flex-wrap items-center justify-center gap-x-8 gap-y-4 px-4">
                 <div className="relative size-60">
-                    <ChartContainer config={{}} role="figure" aria-label={`Arrears by age, ${group.name}`} className="aspect-auto size-full">
+                    <ChartContainer config={{}} role="figure" aria-label={`Arrears by age, ${group.name}`} className="aspect-auto size-full [&_g]:outline-none">
                         <PieChart>
                             <ChartTooltip content={<ChartTip build={tip} />} wrapperStyle={{ zIndex: 1 }} />
                             <Pie data={drawn} dataKey="amount" nameKey="bucket" innerRadius={74} outerRadius={112} startAngle={90} endAngle={-270} cornerRadius={4} stroke="#ffffff" strokeWidth={2} {...ANIMATION}>

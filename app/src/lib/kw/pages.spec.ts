@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import type { InteractionEvent } from "@microsoft/fabric-visuals-core";
-import { clickedCode, rankProperties, readProperties } from "./comparison";
+import { rankProperties, readProperties } from "./comparison";
 import { favourable, readLines, readNoi, readSections } from "./statement";
 
 // Synthetic numbers only (no model data).
@@ -55,12 +54,5 @@ describe("R-3 ranking and drill", () => {
         const rows = readProperties(t);
         expect(rankProperties(rows, "worst").map((r) => r.code)).toEqual(["P3", "P1", "P2", "P4"]);
         expect(rankProperties(rows, "best").map((r) => r.code)).toEqual(["P2", "P1", "P3", "P4"]);
-    });
-    it("reads the property code from a bar click", () => {
-        const events: InteractionEvent[] = [
-            { action: "select", selections: [{ predicates: [{ type: "set", fieldId: "code", values: [{ kind: "value", value: "P3" }] }] }] },
-        ];
-        expect(clickedCode(events)).toBe("P3");
-        expect(clickedCode([{ action: "clear" }])).toBeNull();
     });
 });

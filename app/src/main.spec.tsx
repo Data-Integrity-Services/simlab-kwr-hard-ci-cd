@@ -42,7 +42,6 @@ vi.mock("./App.tsx", () => ({
         );
     },
 }));
-vi.mock("@microsoft/fabric-visuals", () => ({ useCssTheme: () => ({}) }));
 vi.mock("./hooks/use-theme", () => ({
     useAppTheme: () => ({ isDark: false, toggleTheme: vi.fn() }),
 }));

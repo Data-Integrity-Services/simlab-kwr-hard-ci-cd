@@ -1,8 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { byNameTable, multiLineSpec, multiLineTable, propertyCountChanges } from "./charts";
-import { isPlaceholderCode, readByName, readMonths, readRow, sortBy } from "./operations";
+import { isPlaceholderCode, propertyCountChanges, readByName, readMonths, readRow, sortBy } from "./operations";
 
 // Synthetic numbers only (no model data).
 const cols = (names: string[]) => names.map((name) => ({ name }));
@@ -42,25 +40,9 @@ describe("R-5 to R-7 readers", () => {
     });
 });
 
-describe("R-5 to R-7 charts render", () => {
-    it("multi-line percentages", async () => {
-        const labels = ["Physical occupancy %", "Leased %"];
-        const pts = months(13, 12).map((m, i) => ({ ...m, values: { [labels[0]]: 0.95 + i / 1000, [labels[1]]: 0.93 + i / 1000 } }));
-        const r = await renderVisualToSvg(
-            multiLineSpec(labels.map((label, i) => ({ label, colour: i ? "#2a6fdb" : "#22406e" })), "Share"),
-            { data: multiLineTable(pts, labels), width: 800, height: 300 },
-        );
-        expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(r.renderedDataMarkCount).toBeGreaterThan(0);
-    });
-});
 describe("charts by name (UI feedback step 4)", () => {
-    const series = [{ label: "A", colour: "#22406e" }, { label: "B", colour: "#9fb3d1" }];
     it("keeps two properties with the same name apart", () => {
         const t = { columns: [{ name: "PropertyCode" }, { name: "PropertyName" }, { name: "V" }], rows: [["p1", "Westlake", 1], ["p2", "Westlake", 2], ["p3", "Elm", 3]] };
         expect(readByName(t, "PropertyCode", "PropertyName", ["V"] as const).map((r) => r.name)).toEqual(["Westlake (p1)", "Westlake (p2)", "Elm"]);
-    });
-    it("writes one row per name and series, blank when a series is missing", () => {
-        expect(byNameTable([{ name: "Elm", values: { A: 5 } }], series, "#,0").rows).toEqual([["Elm", "A", 5, 0], ["Elm", "B", null, 1]]);
     });
 });
