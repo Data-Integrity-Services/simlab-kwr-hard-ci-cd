@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 function MessageRow({ children, error = false }: { children: React.ReactNode; error?: boolean }) {
     return (
         <TableRow>
-            <TableCell colSpan={8} className={cn("pl-14 text-xs", error ? "text-unfavourable" : "text-dis-muted-text")}>
+            <TableCell colSpan={8} className={cn("pl-10! text-xs", error ? "text-unfavourable" : "text-dis-muted-text")}>
                 {children}
             </TableCell>
         </TableRow>
@@ -29,7 +29,7 @@ export function AccountRows({ tree, line, rule, hasPrior }: { tree: string; line
         <>
             {accounts.map((a) => (
                 <TableRow key={a.code} className="text-xs text-dis-muted-text">
-                    <TableCell className="py-1 pl-14">
+                    <TableCell className="py-1 pl-10! whitespace-normal">
                         {a.code} · {a.description}
                     </TableCell>
                     <AmountCells a={a} rule={rule} hasPrior={hasPrior} />

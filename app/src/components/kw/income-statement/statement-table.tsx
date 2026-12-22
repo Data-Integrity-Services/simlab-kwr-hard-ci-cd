@@ -24,7 +24,7 @@ function NotPartOfNoi() {
 function ExpandButton({ open, onClick, children }: { open: boolean; onClick: () => void; children: ReactNode }) {
     return (
         <button type="button" className="flex items-center gap-1 text-left hover:text-dis-accent" onClick={onClick} aria-expanded={open}>
-            {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+            {open ? <ChevronDown className="size-3.5 shrink-0" /> : <ChevronRight className="size-3.5 shrink-0" />}
             {children}
         </button>
     );
@@ -53,7 +53,7 @@ function SectionRows({ section, lines, total, open, hasPrior }: { section: Secti
     return (
         <>
             <TableRow className="bg-dis-page hover:bg-dis-page">
-                <TableCell colSpan={8} className="pt-4 text-xs font-semibold tracking-wide text-dis-navy uppercase">
+                <TableCell colSpan={8} className="pt-4 pl-3! text-xs font-semibold tracking-wide text-dis-navy uppercase">
                     {SECTION_LABEL[section].header}
                     {belowTheLine && <NotPartOfNoi />}
                 </TableCell>
@@ -63,7 +63,7 @@ function SectionRows({ section, lines, total, open, hasPrior }: { section: Secti
                 return (
                     <Fragment key={key}>
                         <TableRow>
-                            <TableCell className={cn("py-1.5", line.indent > 4 ? "pl-10" : "pl-6")}>
+                            <TableCell className={cn("py-1.5 whitespace-normal", line.indent > 4 ? "pl-8!" : "pl-5!")}>
                                 <ExpandButton open={open.has(key)} onClick={() => open.toggle(key)}>
                                     {line.description}
                                 </ExpandButton>
@@ -75,7 +75,7 @@ function SectionRows({ section, lines, total, open, hasPrior }: { section: Secti
                 );
             })}
             <TableRow className="border-t-2 border-dis-navy/30 font-semibold">
-                <TableCell className="py-2">
+                <TableCell className="py-2 pl-3! whitespace-normal">
                     {SECTION_LABEL[section].total}
                     {belowTheLine && <NotPartOfNoi />}
                 </TableCell>
@@ -90,13 +90,13 @@ function UnmappedRows({ amount, open, hasPrior }: { amount: number | null; open:
     return (
         <>
             <TableRow className={cn("font-semibold", nonZero && "bg-unfavourable/10 hover:bg-unfavourable/15")}>
-                <TableCell className="py-2">
+                <TableCell className="py-2 pl-3! whitespace-normal">
                     <ExpandButton open={open.has(UNMAPPED_TREE)} onClick={() => open.toggle(UNMAPPED_TREE)}>
                         Unmapped accounts
                     </ExpandButton>
                 </TableCell>
                 <TableCell className={cn("text-right tabular-nums", nonZero && "text-unfavourable")}>{formatAmount(amount)}</TableCell>
-                <TableCell colSpan={6} className="text-xs font-normal text-dis-muted-text">
+                <TableCell colSpan={6} className="text-xs whitespace-normal font-normal text-dis-muted-text">
                     Actuals on accounts outside the KW tree. Not included in any line above.
                 </TableCell>
             </TableRow>
@@ -113,24 +113,25 @@ export function StatementTable({ lines, totals, noi, hasPrior, isLoading }: Inco
     return (
         <Card className="py-0">
             <CardContent className="overflow-x-auto px-0">
-                <Table className="text-xs 2xl:text-sm">
+                {/* fixed columns: long names wrap, so the table never needs a horizontal scrollbar on a desktop screen */}
+                <Table className="min-w-[860px] table-fixed text-xs xl:min-w-0 2xl:text-sm [&_:is(td,th)]:px-1.5 [&_:is(td,th):last-child]:pr-3">
                     <TableHeader className="bg-white">
-                        <TableRow>
-                            <TableHead className="w-[26%]">Line</TableHead>
-                            <TableHead className="text-right">Actual</TableHead>
-                            <TableHead className="text-right">Budget</TableHead>
-                            <TableHead className="text-right">Variance</TableHead>
-                            <TableHead className="text-right">Variance %</TableHead>
-                            <TableHead className="border-l border-dis-border text-right">Last year</TableHead>
-                            <TableHead className="text-right">Change</TableHead>
-                            <TableHead className="text-right">Change %</TableHead>
+                        <TableRow className="[&>th]:align-bottom [&>th]:whitespace-normal">
+                            <TableHead className="w-[25%] pl-3!">Line</TableHead>
+                            <TableHead className="w-[12.5%] text-right">Actual</TableHead>
+                            <TableHead className="w-[12.5%] text-right">Budget</TableHead>
+                            <TableHead className="w-[11%] text-right">Variance</TableHead>
+                            <TableHead className="w-[7.5%] text-right">Variance %</TableHead>
+                            <TableHead className="w-[13%] border-l border-dis-border text-right">Last year</TableHead>
+                            <TableHead className="w-[11%] text-right">Change</TableHead>
+                            <TableHead className="w-[7.5%] text-right">Change %</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {section("Total revenue")}
                         {section("Total operating expenses")}
                         <TableRow className="border-y-2 border-dis-navy bg-secondary font-bold text-dis-navy hover:bg-secondary">
-                            <TableCell className="py-2.5">NOI</TableCell>
+                            <TableCell className="py-2.5 pl-3!">NOI</TableCell>
                             <AmountCells a={noi ?? NO_AMOUNTS} rule="higher" hasPrior={hasPrior} />
                         </TableRow>
                         {section("Total below the line")}
