@@ -1,18 +1,19 @@
+import { BRAND } from "@/lib/kw/brand";
 import type { Section } from "@/lib/kw/dax";
 
 /** Keys, labels and colours shared by the pages, components and chart specs. Types and values only, no logic. */
 
 // ---------------------------------------------------------------- colours
 
-/** Chart colours. Hex values because the chart specs cannot read CSS variables; same palette as global.css. */
+/** Chart colours. Hex values because the chart specs cannot read CSS variables; the brand ones come from brand.ts. */
 export const COLOURS = {
-    actual: "#22406e",
-    budget: "#9fb3d1",
-    accent: "#2a6fdb",
+    actual: BRAND.colours["navy-mid"],
+    budget: BRAND.colours["blue-light"],
+    accent: BRAND.colours.accent,
     favourable: "#1b7f3b",
     unfavourable: "#c0392b",
     amber: "#d98e04",
-    notRenewed: "#4674b5",
+    notRenewed: BRAND.colours["blue-mid"],
     notKnown: "#6b7584",
 } as const;
 
@@ -33,8 +34,6 @@ export const FORMAT = {
 } as const;
 
 // ---------------------------------------------------------------- pages
-
-export const APP_NAME = "KW Portfolio";
 
 export const PAGE_TITLE = {
     R1: "Portfolio dashboard",

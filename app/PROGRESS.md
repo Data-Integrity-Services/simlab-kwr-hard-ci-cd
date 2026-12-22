@@ -211,3 +211,4 @@ Nothing has been committed or pushed: the clone is on `feature/app-setup` (from 
 4. More visual: done. Charts first, tables below. Income statement has a revenue to NOI waterfall, variance bars per line, and the same period last year (shadcn chart, Recharts).
    - Last year is not a model measure: the app runs the same model measure with the month filter 12 months back. The model was not changed. It is left out when the data (from Dec 2023) does not cover the whole period.
    - Properties that share a name now show their code in the Occupancy, Leasing and Arrears tables too.
+5. Branding slot: done. Name, logo slot and brand colours are in `src/lib/kw/brand.ts`; text wordmark "KW Portfolio" for now.

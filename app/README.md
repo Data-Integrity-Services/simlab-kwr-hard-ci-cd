@@ -94,6 +94,7 @@ live model, so it is not part of CI. The chart specs are rendered headlessly in
 | `src/lib/kw/filters.tsx` | Shared filters: portfolio, property, month (defaults to `[Reporting month]`) and period MTD/YTD/T12 |
 | `src/lib/kw/env.ts` | Environment banner: DEV amber, TEST purple, UNKNOWN red, PROD none. Label from `RAYFIN_PUBLIC_APP_ENV`; the workspace id is only a check (unknown or mismatched = UNKNOWN) |
 | `src/lib/kw/r1-visuals.ts` | R-1 data shaping |
+| `src/lib/kw/brand.ts` | Brand: name, logo slot and colours. The only file to change for a rebrand |
 | `src/lib/kw/constants.ts` | Keys, labels, colours, number formats and limits used by pages, components and charts |
 | `src/components/kw/` | Shared parts: app shell, filter bar, page header, chart card, KPI row, table |
 | `src/components/kw/<page>/` | One folder per page: `data.ts` (queries and shaping) and its cards, charts and tables |

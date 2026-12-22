@@ -193,20 +193,20 @@ body,
 
 /* ------------------------------------------------------------------------
    DIS look (app_plan.md section 8): navy sidebar, white cards, light page.
-   Colours taken from the existing SimLab reports. Also defines the tokens the
+   The --brand-* colours come from src/lib/kw/brand.ts. Also defines the tokens the
    shadcn/ui components use (primary, popover, input, sidebar-*), mapped onto
    the same palette, so shadcn and the Fabric visuals share one theme.
    ------------------------------------------------------------------------ */
 @theme {
-  --color-dis-navy: #0b2341;
-  --color-dis-navy-active: #1d3a66;
-  --color-dis-navy-hover: #22406e;
-  --color-dis-accent: #2a6fdb;
-  --color-dis-muted-text: #5b6b82;
-  --color-dis-page: #f4f6f9;
-  --color-dis-border: #e3e8ef;
-  --color-dis-actual: #22406e;
-  --color-dis-budget: #9fb3d1;
+  --color-dis-navy: var(--brand-navy);
+  --color-dis-navy-active: var(--brand-navy-active);
+  --color-dis-navy-hover: var(--brand-navy-mid);
+  --color-dis-accent: var(--brand-accent);
+  --color-dis-muted-text: var(--brand-muted-text);
+  --color-dis-page: var(--brand-page);
+  --color-dis-border: var(--brand-line);
+  --color-dis-actual: var(--brand-navy-mid);
+  --color-dis-budget: var(--brand-blue-light);
   --color-favourable: #1b7f3b;
   --color-unfavourable: #c0392b;
   --color-caution: #b45309; /* R-8 Amber status (readable on white) */
@@ -214,32 +214,32 @@ body,
   --color-env-test: #7c3aed;
   --color-env-unknown: #b91c1c; /* label and workspace don't agree */
 
-  --color-brand: #0b2341;
-  --color-brand-foreground: #2a6fdb;
-  --color-ring: #2a6fdb;
-  --color-border: #e3e8ef;
-  --color-muted-foreground: #5b6b82;
+  --color-brand: var(--brand-navy);
+  --color-brand-foreground: var(--brand-accent);
+  --color-ring: var(--brand-accent);
+  --color-border: var(--brand-line);
+  --color-muted-foreground: var(--brand-muted-text);
 
-  --color-primary: #0b2341;
+  --color-primary: var(--brand-navy);
   --color-primary-foreground: #ffffff;
-  --color-secondary: #e3ecf6;
-  --color-secondary-foreground: #0b2341;
-  --color-accent-foreground: #0b2341;
+  --color-secondary: var(--brand-sidebar-text);
+  --color-secondary-foreground: var(--brand-navy);
+  --color-accent-foreground: var(--brand-navy);
   --color-card-foreground: #242424;
   --color-popover: #ffffff;
   --color-popover-foreground: #242424;
-  --color-input: #c9d6ea;
+  --color-input: var(--brand-input-line);
 
-  --color-sidebar: #0b2341;
-  --color-sidebar-foreground: #e3ecf6;
-  --color-sidebar-accent: #1d3a66;
+  --color-sidebar: var(--brand-navy);
+  --color-sidebar-foreground: var(--brand-sidebar-text);
+  --color-sidebar-accent: var(--brand-navy-active);
   --color-sidebar-accent-foreground: #ffffff;
-  --color-sidebar-border: #16315a;
-  --color-sidebar-ring: #2a6fdb;
+  --color-sidebar-border: var(--brand-sidebar-line);
+  --color-sidebar-ring: var(--brand-accent);
 }
 
 :root {
   /* raw variables read directly by sidebar.tsx */
-  --sidebar-accent: #1d3a66;
-  --sidebar-border: #16315a;
+  --sidebar-accent: var(--brand-navy-active);
+  --sidebar-border: var(--brand-sidebar-line);
 }

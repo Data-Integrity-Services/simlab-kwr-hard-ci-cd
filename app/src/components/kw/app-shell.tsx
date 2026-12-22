@@ -15,7 +15,9 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_COMMIT, APP_ENV, APP_ENV_CHECK, APP_VERSION } from "@/lib/kw/env";
-import { APP_NAME, PAGE_TITLE, type PageId } from "@/lib/kw/constants";
+import { BrandMark } from "@/components/kw/brand-mark";
+import { BRAND } from "@/lib/kw/brand";
+import { PAGE_TITLE, type PageId } from "@/lib/kw/constants";
 import { useFilters } from "@/lib/kw/filters";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +64,7 @@ export function EnvBanner() {
 export function AppShell({ children }: { children: ReactNode }) {
     const { page, setPage } = useFilters();
     useEffect(() => {
-        document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}${APP_NAME}`;
+        document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}${BRAND.name}`;
     }, []);
     return (
         <TooltipProvider>
@@ -79,9 +81,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                             APP_ENV === "UNKNOWN" && "border-r-4 border-r-env-unknown",
                         )}
                     >
-                        <SidebarHeader className="px-4 py-5">
-                            <div className="text-base font-semibold text-white">{APP_NAME}</div>
-                            <div className="text-xs text-sidebar-foreground/70">SimLab · Data Integrity Services</div>
+                        <SidebarHeader className="px-4 py-5 group-data-[collapsible=icon]:px-2.5">
+                            <BrandMark />
                         </SidebarHeader>
                         <SidebarContent>
                             <SidebarGroup>
