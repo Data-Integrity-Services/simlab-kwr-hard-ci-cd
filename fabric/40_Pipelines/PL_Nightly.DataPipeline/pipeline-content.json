@@ -169,6 +169,55 @@
             ]
           }
         ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "@concat('The nightly load failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log (this run id) and R-8 Data trust.')",
+          "to": "sam.ismatov@diservicesinc.com",
+          "subject": {
+            "value": "@concat('KWR nightly load FAILED (run ', pipeline().RunId, ')')",
+            "type": "Expression"
+          },
+          "upn": "noreply@diservicesinc.com"
+        },
+        "externalReferences": {
+          "connection": "24e447b3-0b4a-40ff-8302-c817aec0452f"
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Send_Failure_Alert",
+        "description": "E-mails the alert when the nightly load failed",
+        "dependsOn": [
+          {
+            "activity": "SP_Nightly_Finish",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": "The nightly load failed: see WH_Config log.etl_log and R-8 Data trust",
+          "errorCode": "NIGHTLY_FAILED"
+        },
+        "name": "Mark_Failed",
+        "description": "Keeps the run Failed in the monitor after the alert was sent",
+        "dependsOn": [
+          {
+            "activity": "Send_Failure_Alert",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
       }
     ],
     "parameters": {

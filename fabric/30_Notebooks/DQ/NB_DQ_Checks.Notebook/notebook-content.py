@@ -135,6 +135,9 @@ def register_gold_views():
         spark.sql("SELECT PropertyId, PropertyId AS PropertyKey, CAST(NULL AS DATE) AS valid_from, CAST(NULL AS DATE) AS valid_to, "
                   "false AS is_excluded FROM LH_Silver.dbo.dim_property").createOrReplaceTempView("property_scope")
 
+    for t in ("fact_tenantaging", "fact_leasemeasures", "fact_unitmeasures"):
+        spark.read.table(f"LH_Silver.dbo.{t}").createOrReplaceTempView(f"silver_{t}")
+
 
 if layer in ("", "GOLD"):
     register_gold_views()

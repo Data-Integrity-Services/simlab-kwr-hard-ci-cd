@@ -23,21 +23,21 @@
             },
             "portfolios": {
               "value": {
-                "value": "@coalesce(pipeline().parameters.portfolios, '')",
+                "value": "@pipeline().parameters.portfolios",
                 "type": "Expression"
               },
               "type": "String"
             },
             "from_month": {
               "value": {
-                "value": "@coalesce(pipeline().parameters.from_month, '')",
+                "value": "@pipeline().parameters.from_month",
                 "type": "Expression"
               },
               "type": "String"
             },
             "to_month": {
               "value": {
-                "value": "@coalesce(pipeline().parameters.to_month, '')",
+                "value": "@pipeline().parameters.to_month",
                 "type": "Expression"
               },
               "type": "String"
@@ -53,7 +53,7 @@
           "secureOutput": false
         },
         "name": "Load_Gold",
-        "description": "Runs NB_Gold_Table: builds every enabled Gold table into staging, then publishes all of them to LH_Gold.dbo (facts: only the months of load_mode); if one table fails to build, nothing is published",
+        "description": "Runs NB_Gold_Table: builds every enabled Gold table into staging, runs active GOLD DQ rules on staging, then publishes to LH_Gold.dbo; any build or DQ error stops publish",
         "dependsOn": []
       },
       {
@@ -66,15 +66,15 @@
               "type": "String"
             },
             "portfolios": {
-              "value": "@coalesce(pipeline().parameters.portfolios, '')",
+              "value": "@pipeline().parameters.portfolios",
               "type": "String"
             },
             "from_month": {
-              "value": "@coalesce(pipeline().parameters.from_month, '')",
+              "value": "@pipeline().parameters.from_month",
               "type": "String"
             },
             "to_month": {
-              "value": "@coalesce(pipeline().parameters.to_month, '')",
+              "value": "@pipeline().parameters.to_month",
               "type": "String"
             },
             "windows": {
@@ -116,6 +116,47 @@
       {
         "type": "SqlServerStoredProcedure",
         "typeProperties": {
+          "storedProcedureName": "[config].[usp_incident_from_dq]",
+          "storedProcedureParameters": {
+            "run_id": {
+              "value": "@if(empty(pipeline().parameters.run_id), pipeline().RunId, pipeline().parameters.run_id)",
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Open_Incidents",
+        "description": "Opens/closes incidents based on this run's Gold DQ results (no-op if no dq_result rows exist for run_id)",
+        "dependsOn": [
+          {
+            "activity": "Load_Gold",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
           "storedProcedureName": "[log].[usp_trust_snapshot]"
         },
         "linkedService": {
@@ -138,12 +179,19 @@
           "secureOutput": false
         },
         "name": "Snapshot_Trust",
-        "description": "Refreshes the R-8 data-trust snapshot (log.portfolio_trust) after the new Gold load",
+        "description": "Refreshes the R-8 data-trust snapshot (log.portfolio_trust) after Gold load and DQ incident update",
         "dependsOn": [
+          {
+            "activity": "Open_Incidents",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          },
           {
             "activity": "Finish_Gold",
             "dependencyConditions": [
-              "Succeeded"
+              "Succeeded",
+              "Skipped"
             ]
           }
         ]
