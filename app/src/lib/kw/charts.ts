@@ -1,17 +1,17 @@
 import type { VisualizationSpec } from "@microsoft/fabric-visuals";
 import type { DataTable } from "@microsoft/fabric-visuals-core";
+import { AGE_BUCKETS, COLOURS, FORMAT, TENANT_LABEL, type SeriesDef } from "@/lib/kw/constants";
 
 /**
  * Shared chart specs (app_plan.md sections 6 and 8). Kept apart from the pages so the
  * unit tests can render them headlessly with synthetic numbers.
  */
 
-/** Model format string for amounts (model_plan.md). */
-export const AMT = "#,0.00";
-const ACTUAL_COLOUR = "#22406e";
-const BUDGET_COLOUR = "#9fb3d1";
-const FAV = "#1b7f3b";
-const UNFAV = "#c0392b";
+const AMT = FORMAT.amount;
+const ACTUAL_COLOUR = COLOURS.actual;
+const BUDGET_COLOUR = COLOURS.budget;
+const FAV = COLOURS.favourable;
+const UNFAV = COLOURS.unfavourable;
 
 export interface ActualBudgetPoint {
     month: string;
@@ -181,11 +181,6 @@ export function varianceBarTable(bars: VarianceBar[]): DataTable {
 
 // ---------------------------------------------------------------- R-5 / R-6: several monthly lines
 
-export interface SeriesDef {
-    label: string;
-    colour: string;
-}
-
 /** Monthly lines for several series (percentages by default); preliminary months dashed. */
 export function multiLineSpec(series: SeriesDef[], yTitle: string, axisFormat = ".0%", valueFormat = ".1%"): VisualizationSpec {
     return {
@@ -247,20 +242,18 @@ export function multiLineTable(points: MonthPoint[], labels: string[], format = 
 
 // ---------------------------------------------------------------- R-7: arrears by age bucket
 
-export const AGE_BUCKETS = ["0-30", "31-60", "61-90", "Over 90"] as const;
-
 /** Grouped bars: one group per age bucket, current and former tenants side by side. */
 export const BUCKET_BAR_SPEC: VisualizationSpec = {
     mark: { type: "bar", cornerRadiusEnd: 2 },
     encoding: {
         x: { field: "bucket", type: "nominal", title: "Days past due", sort: [...AGE_BUCKETS], axis: { labelAngle: 0 } },
-        xOffset: { field: "tenants", type: "nominal", sort: ["Current tenants", "Former tenants"] },
+        xOffset: { field: "tenants", type: "nominal", sort: [TENANT_LABEL.current, TENANT_LABEL.former] },
         y: { field: "amount", type: "quantitative", title: "Arrears at month end" },
         color: {
             field: "tenants",
             type: "nominal",
             title: null,
-            scale: { domain: ["Current tenants", "Former tenants"], range: [ACTUAL_COLOUR, BUDGET_COLOUR] },
+            scale: { domain: [TENANT_LABEL.current, TENANT_LABEL.former], range: [ACTUAL_COLOUR, BUDGET_COLOUR] },
         },
         tooltip: [
             { field: "bucket", type: "nominal", title: "Days past due" },

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { useScopeLabel } from "@/hooks/use-scope-label";
 import { useFilters } from "@/lib/kw/filters";
 import { formatMonth } from "@/lib/kw/format";
 
@@ -19,12 +20,9 @@ export function PageHeader({
     scopeOverride?: string;
     children?: ReactNode;
 }) {
-    const { filters, portfolios, properties, reportingMonth } = useFilters();
-    const scope =
-        scopeOverride ??
-        ((filters.property && properties.find((p) => p.value === filters.property)?.label) ||
-            (filters.portfolio && portfolios.find((p) => p.value === filters.portfolio)?.label) ||
-            "All portfolios");
+    const { filters, reportingMonth } = useFilters();
+    const ownScope = useScopeLabel();
+    const scope = scopeOverride ?? ownScope;
     const when = filters.month ? `${period ? `${filters.period} to ` : "to "}${formatMonth(filters.month)}` : "";
     const preliminary = !!(filters.month && reportingMonth && filters.month > reportingMonth);
     return (

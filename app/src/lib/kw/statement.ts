@@ -25,12 +25,6 @@ export const SECTION_RULE: Record<Section, FavourableRule | null> = {
     "Total below the line": null,
 };
 
-export const SECTION_LABEL: Record<Section, { header: string; total: string }> = {
-    "Total revenue": { header: "Revenue", total: "Total revenue" },
-    "Total operating expenses": { header: "Operating expenses", total: "Total operating expenses" },
-    "Total below the line": { header: "Below the line", total: "Total below the line" },
-};
-
 /** 1 favourable, -1 unfavourable, 0 on budget or no variance. */
 export function favourable(variance: number | null, rule: FavourableRule): 1 | -1 | 0 {
     if (variance === null || Math.abs(variance) < 0.005) return 0;
@@ -70,11 +64,11 @@ export function readLines(t: TableLike | undefined): Record<Section, StatementLi
     return out;
 }
 
-const EMPTY: Amounts = { actual: null, budget: null, variance: null, variancePct: null };
+export const NO_AMOUNTS: Amounts = { actual: null, budget: null, variance: null, variancePct: null };
 
 /** Section totals keyed by section; missing sections are blank. */
 export function readSections(t: TableLike | undefined): Record<Section, Amounts> {
-    const out = { "Total revenue": EMPTY, "Total operating expenses": EMPTY, "Total below the line": EMPTY } as Record<Section, Amounts>;
+    const out = { "Total revenue": NO_AMOUNTS, "Total operating expenses": NO_AMOUNTS, "Total below the line": NO_AMOUNTS } as Record<Section, Amounts>;
     if (!t) return out;
     const s = columnIndex(t, "Section");
     for (const row of t.rows) if (isSection(row[s])) out[row[s] as Section] = readAmounts(t, row);
@@ -96,3 +90,6 @@ export function readAccounts(t: TableLike | undefined): AccountRow[] {
     const c = columnIndex(t, "AccountCode"), d = columnIndex(t, "AccountDescription");
     return t.rows.map((row) => ({ code: String(row[c]), description: String(row[d]), ...readAmounts(t, row) }));
 }
+
+/** True when actuals sit on accounts outside the KW tree (more than half a cent). */
+export const hasUnmapped = (amount: number | null | undefined): boolean => amount !== null && amount !== undefined && Math.abs(amount) > 0.005;

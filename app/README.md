@@ -94,8 +94,11 @@ live model, so it is not part of CI. The chart specs are rendered headlessly in
 | `src/lib/kw/filters.tsx` | Shared filters: portfolio, property, month (defaults to `[Reporting month]`) and period MTD/YTD/T12 |
 | `src/lib/kw/env.ts` | Environment banner: DEV amber, TEST purple, UNKNOWN red, PROD none. Label from `RAYFIN_PUBLIC_APP_ENV`; the workspace id is only a check (unknown or mismatched = UNKNOWN) |
 | `src/lib/kw/r1-visuals.ts` | R-1 data shaping |
-| `src/components/kw/` | App shell (navy DIS sidebar), filter bar |
-| `src/pages/` | R-1 `portfolio-dashboard`, R-2 `income-statement`, R-3 `property-comparison`, R-4 `trend` |
+| `src/lib/kw/constants.ts` | Keys, labels, colours, number formats and limits used by pages, components and charts |
+| `src/components/kw/` | Shared parts: app shell, filter bar, page header, chart card, KPI row, table |
+| `src/components/kw/<page>/` | One folder per page: `data.ts` (queries and shaping) and its cards, charts and tables |
+| `src/components/ui/` | shadcn components only |
+| `src/pages/` | One file per page. It only composes components from `src/components/kw/` |
 | `src/lib/kw/charts.ts`, `statement.ts`, `comparison.ts` | Shared chart specs and pure data shaping (unit tested) |
 | `.agents/`, `AGENTS.md` | Guidance from the Fabric Apps template, for coding agents |
 

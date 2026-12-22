@@ -202,3 +202,7 @@ Nothing has been committed or pushed: the clone is on `feature/app-setup` (from 
    - For Sam: the `refresh_info` / `gold_refresh` drift and its empty row.
 2. Still open: commit `app/` on `feature/app-setup` and open a PR to `dev` (your call). Answer R4: who commits
    the model from the DEV workspace (it's now v4 there, uncommitted).
+
+## UI feedback (branch `feature/app-ui-feedback`, started 2026-12-22)
+
+1. Code structure: done. Pages only compose; parts are in `src/components/kw/<page>/`, constants in `src/lib/kw/constants.ts`. No visual change (all 9 pages compared at 1440 px).

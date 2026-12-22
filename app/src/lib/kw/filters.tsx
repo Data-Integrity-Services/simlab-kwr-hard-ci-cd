@@ -10,10 +10,9 @@ import {
     type KwFilters,
     type Period,
 } from "@/lib/kw/dax";
+import type { PageId } from "@/lib/kw/constants";
 import { readPortfolioOptions, readPropertyOptions, type Option, type PropertyOption } from "@/lib/kw/names";
 
-
-export type PageId = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8" | "VO";
 
 interface FiltersContextValue {
     filters: KwFilters;

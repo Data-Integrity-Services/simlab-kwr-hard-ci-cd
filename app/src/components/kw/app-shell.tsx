@@ -15,19 +15,20 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_COMMIT, APP_ENV, APP_ENV_CHECK, APP_VERSION } from "@/lib/kw/env";
-import { useFilters, type PageId } from "@/lib/kw/filters";
+import { APP_NAME, PAGE_TITLE, type PageId } from "@/lib/kw/constants";
+import { useFilters } from "@/lib/kw/filters";
 import { cn } from "@/lib/utils";
 
-const PAGES: { id: PageId; title: string; icon: typeof LayoutDashboard }[] = [
-    { id: "R1", title: "Portfolio dashboard", icon: LayoutDashboard },
-    { id: "R2", title: "Income statement", icon: TableProperties },
-    { id: "R3", title: "Property comparison", icon: Building2 },
-    { id: "R4", title: "Trend", icon: LineChart },
-    { id: "R5", title: "Occupancy", icon: Home },
-    { id: "R6", title: "Leasing and trade-out", icon: KeyRound },
-    { id: "R7", title: "Arrears", icon: Wallet },
-    { id: "R8", title: "Data trust", icon: ShieldCheck },
-    { id: "VO", title: "Vacancy outlook", icon: TrendingDown },
+const PAGES: { id: PageId; icon: typeof LayoutDashboard }[] = [
+    { id: "R1", icon: LayoutDashboard },
+    { id: "R2", icon: TableProperties },
+    { id: "R3", icon: Building2 },
+    { id: "R4", icon: LineChart },
+    { id: "R5", icon: Home },
+    { id: "R6", icon: KeyRound },
+    { id: "R7", icon: Wallet },
+    { id: "R8", icon: ShieldCheck },
+    { id: "VO", icon: TrendingDown },
 ];
 
 /** DEV, TEST and UNKNOWN get a coloured stripe; PROD shows the version only in the sidebar footer. */
@@ -61,7 +62,7 @@ export function EnvBanner() {
 export function AppShell({ children }: { children: ReactNode }) {
     const { page, setPage } = useFilters();
     useEffect(() => {
-        document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}KW Portfolio`;
+        document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}${APP_NAME}`;
     }, []);
     return (
         <TooltipProvider>
@@ -79,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         )}
                     >
                         <SidebarHeader className="px-4 py-5">
-                            <div className="text-base font-semibold text-white">KW Portfolio</div>
+                            <div className="text-base font-semibold text-white">{APP_NAME}</div>
                             <div className="text-xs text-sidebar-foreground/70">SimLab · Data Integrity Services</div>
                         </SidebarHeader>
                         <SidebarContent>
@@ -90,11 +91,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                                             <SidebarMenuItem key={p.id}>
                                                 <SidebarMenuButton
                                                     isActive={page === p.id}
-                                                    tooltip={p.title}
+                                                    tooltip={PAGE_TITLE[p.id]}
                                                     onClick={() => setPage(p.id)}
                                                 >
                                                     <p.icon />
-                                                    <span>{p.title}</span>
+                                                    <span>{PAGE_TITLE[p.id]}</span>
                                                 </SidebarMenuButton>
                                             </SidebarMenuItem>
                                         ))}

@@ -1,23 +1,15 @@
 import type { VisualizationSpec } from "@microsoft/fabric-visuals";
 import type { DataTable } from "@microsoft/fabric-visuals-core";
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import { AMBER_ABOVE, BANDS, BAND_COLOUR, BAND_LABEL, RED_ABOVE, RENEWAL_COLOUR, RENEWAL_STATUS, type Band, type RenewalStatus } from "@/lib/kw/constants";
 import { formatMonth } from "@/lib/kw/format";
 import { labelRepeatedNames } from "@/lib/kw/names";
 import { sortBy } from "@/lib/kw/operations";
 
 /** IMP-33 Vacancy outlook: readers, colour limits and chart specs (pure, unit tested). */
 
-/** Limits on [On notice %], agreed 2026-12-22 from the Jun-Oct 2026 distribution over properties. */
-export const RED_ABOVE = 0.07;
-export const AMBER_ABOVE = 0.055;
-
-export type Band = "red" | "amber" | "none";
 export const noticeBand = (onNotice: number | null | undefined): Band =>
     onNotice === null || onNotice === undefined ? "none" : onNotice > RED_ABOVE ? "red" : onNotice > AMBER_ABOVE ? "amber" : "none";
-
-export const BAND_LABEL: Record<Band, string> = { red: "above 7%", amber: "5.5% to 7%", none: "5.5% or less" };
-const BAND_COLOUR: Record<Band, string> = { red: "#c0392b", amber: "#d98e04", none: "#22406e" };
-const BANDS: Band[] = ["red", "amber", "none"];
 
 /** Like numberOrNull(row[col]), but null when the engine leaves an all-blank column out of the result. */
 export function optional(t: TableLike, row: unknown[], name: string): unknown {
@@ -88,9 +80,6 @@ export function readTotals(t: TableLike | undefined): Totals | undefined {
 
 // ---------------------------------------------------------------- expiring leases by month
 
-export const RENEWAL_STATUS = ["Renewed", "Not renewed", "Not known yet"] as const;
-export type RenewalStatus = (typeof RENEWAL_STATUS)[number];
-
 export interface ExpiringMonth {
     month: string;
     counts: Record<RenewalStatus, number>;
@@ -127,7 +116,7 @@ export function expiringSpec(months: string[]): VisualizationSpec {
                 field: "status",
                 type: "nominal",
                 title: null,
-                scale: { domain: [...RENEWAL_STATUS], range: ["#22406e", "#4674b5", "#6b7584"] },
+                scale: { domain: [...RENEWAL_STATUS], range: RENEWAL_STATUS.map((s) => RENEWAL_COLOUR[s]) },
                 legend: { labelLimit: 0 },
             },
             order: { field: "rank", type: "quantitative" },
