@@ -165,29 +165,23 @@ export const SECTIONS = ["Total revenue", "Total operating expenses", "Total bel
 export type Section = (typeof SECTIONS)[number];
 
 /**
- * The same model measure one year earlier. The period measures use the filtered month as their anchor, so
- * moving the month filter back 12 months gives the same MTD, YTD or T12 window last year.
+ * Amounts for one subject, all from model measures. Last year (LY, model v7) is the same period one year
+ * earlier; the model leaves LY and the change blank when the data does not cover that whole period.
  */
-export function lastYear(measure: string, month: string): string {
-    const [y, m] = month.split("-").map(Number);
-    return `CALCULATE ( ${measure}, TREATAS ( { ${daxDate(`${y - 1}-${String(m).padStart(2, "0")}-01`)} }, DimMonth[MonthDate] ) )`;
-}
+const amounts = (subject: string, p: Period, budget: { budget: string; variance: string; variancePct: string }) =>
+    `"Actual", ${periodMeasure(subject, p)},
+    "Budget", ${periodMeasure(budget.budget, p)},
+    "Variance", ${periodMeasure(budget.variance, p)},
+    "VariancePct", ${periodMeasure(budget.variancePct, p)},
+    "Prior", ${periodMeasure(`${subject} LY`, p)},
+    "Change", ${periodMeasure(`${subject} change vs LY`, p)},
+    "ChangePct", ${periodMeasure(`${subject} change % vs LY`, p)}`;
 
-/** Same period last year and the change; the % uses the absolute base, like the model's variance %. */
-function priorCols(measure: string, f: KwFilters): string {
-    if (!f.month) throw new Error("the comparison with last year needs a month");
-    const prior = lastYear(measure, f.month);
-    return `"Prior", ${prior},
-    "Change", ${measure} - ${prior},
-    "ChangePct", DIVIDE ( ${measure} - ${prior}, ABS ( ${prior} ) )`;
-}
+const pMeasures = (f: KwFilters) => amounts("Actual", f.period, { budget: "Budget", variance: "Variance", variancePct: "Variance %" });
 
-const pMeasures = (f: KwFilters, p = f.period) =>
-    `"Actual", ${periodMeasure("Actual", p)},
-    "Budget", ${periodMeasure("Budget", p)},
-    "Variance", ${periodMeasure("Variance", p)},
-    "VariancePct", ${periodMeasure("Variance %", p)},
-    ${priorCols(periodMeasure("Actual", p), f)}`;
+/** Total revenue, Total operating expenses and NOI have their own measures in the model. */
+const totalMeasures = (name: "Total revenue" | "Total operating expenses" | "NOI", f: KwFilters) =>
+    amounts(name, f.period, { budget: `${name} budget`, variance: `${name} variance`, variancePct: `${name} variance %` });
 
 /** One row per kw_is tree line, with its sort key and indent. Lines without data still show. */
 export function r2LinesQuery(f: KwFilters): string {
@@ -204,32 +198,31 @@ SUMMARIZECOLUMNS (
 )`;
 }
 
-/** Section totals, from the section filter on the model's period measures (same as R-1's totals). */
+/** Section totals: revenue and opex from their own measures, below the line from [Actual] by section. */
 export function r2SectionsQuery(f: KwFilters): string {
     const args = filterArgs(f, { month: true });
+    const total = (name: "Total revenue" | "Total operating expenses") =>
+        withFilters(`ROW ( "Section", ${daxString(name)}, ${totalMeasures(name, f)} )`, args);
     return `EVALUATE
-SUMMARIZECOLUMNS (
-    DimAccount[Section],${args.length ? `\n    ${args.join(",\n    ")},` : ""}
-    ${pMeasures(f)}
+UNION (
+    ${total("Total revenue")},
+    ${total("Total operating expenses")},
+    SUMMARIZECOLUMNS (
+        DimAccount[Section],
+        ${[`TREATAS ( { "Total below the line" }, DimAccount[Section] )`, ...args].join(",\n        ")},
+        ${pMeasures(f)}
+    )
 )`;
 }
 
-/** Properties with actuals in the month(s) in the filter. */
-const PROPERTY_COUNT = `CALCULATE ( DISTINCTCOUNT ( FactFinancial[PropertyKey] ), FactFinancial[AmountType] = "Actual" )`;
-
-/** NOI row, the unmapped amount, and what is needed to say whether last year is comparable. */
+/** NOI row, the unmapped amount, and what the notes about last year need. */
 export function r2NoiQuery(f: KwFilters): string {
-    const p = f.period;
     const row = `ROW (
-        "Actual", ${periodMeasure("NOI", p)},
-        "Budget", ${periodMeasure("NOI budget", p)},
-        "Variance", ${periodMeasure("NOI variance", p)},
-        "VariancePct", ${periodMeasure("NOI variance %", p)},
-        "Unmapped", ${periodMeasure("Unmapped amount", p)},
-        ${priorCols(periodMeasure("NOI", p), f)},
-        "Properties", ${PROPERTY_COUNT},
-        "PriorProperties", ${lastYear(PROPERTY_COUNT, f.month ?? "")},
-        "FirstMonth", CALCULATE ( MIN ( DimMonth[MonthDate] ), FILTER ( ALL ( DimMonth[MonthDate] ), NOT ISBLANK ( [Actual] ) ) )
+        ${totalMeasures("NOI", f)},
+        "Unmapped", ${periodMeasure("Unmapped amount", f.period)},
+        "Properties", [Properties reporting],
+        "PriorProperties", [Properties reporting LY],
+        "FirstMonth", [First month with actuals]
     )`;
     return `EVALUATE\n${withFilters(row, filterArgs(f, { month: true }))}`;
 }

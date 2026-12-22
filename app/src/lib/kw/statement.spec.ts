@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { lastYear, r2LinesQuery, r2NoiQuery, type KwFilters, type TableLike } from "./dax";
+import { r2AccountsQuery, r2LinesQuery, r2NoiQuery, r2SectionsQuery, type KwFilters, type TableLike } from "./dax";
 import { NO_AMOUNTS, differenceBars, priorPeriod, readNoi, waterfallSteps, type StatementLine } from "./statement";
 
 const base: KwFilters = { portfolio: null, property: null, month: "2026-10-01", period: "YTD" };
 const line = (description: string, section: StatementLine["section"], a: Partial<StatementLine>): StatementLine => ({ ...NO_AMOUNTS, section, code: description, description, sort: 1, indent: 4, ...a });
 
 describe("same period last year", () => {
-    it("uses the same model measure with the month filter 12 months back", () => {
-        expect(lastYear("[NOI YTD]", "2026-10-01")).toBe("CALCULATE ( [NOI YTD], TREATAS ( { DATE ( 2025, 10, 1 ) }, DimMonth[MonthDate] ) )");
-        expect(r2LinesQuery(base)).toContain('"Prior", CALCULATE ( [Actual YTD], TREATAS ( { DATE ( 2025, 10, 1 ) }');
-        expect(r2NoiQuery({ ...base, period: "T12" })).toContain('"Prior", CALCULATE ( [NOI T12],');
-        expect(() => r2LinesQuery({ ...base, month: null })).toThrow();
+    const queries = (f: KwFilters) => [r2LinesQuery(f), r2SectionsQuery(f), r2NoiQuery(f), r2AccountsQuery(f, "kw_is", "4000")];
+
+    it("takes last year and the change from the model's LY measures", () => {
+        const lines = r2LinesQuery(base), totals = r2SectionsQuery({ ...base, period: "MTD" }), noi = r2NoiQuery({ ...base, period: "T12" });
+        for (const m of ["[Actual LY YTD]", "[Actual change vs LY YTD]", "[Actual change % vs LY YTD]"]) expect(lines).toContain(m);
+        for (const m of ["[Total revenue LY MTD]", "[Total revenue change vs LY MTD]", "[Total operating expenses LY MTD]", "[Total operating expenses change % vs LY MTD]", "[Actual LY MTD]"]) expect(totals).toContain(m);
+        for (const m of ["[NOI LY T12]", "[NOI change vs LY T12]", "[NOI change % vs LY T12]", "[Properties reporting]", "[Properties reporting LY]", "[First month with actuals]"]) expect(noi).toContain(m);
+    });
+
+    it("calculates nothing in the query (BI-03): no arithmetic, no shifted month", () => {
+        for (const period of ["MTD", "YTD", "T12"] as const)
+            for (const q of queries({ ...base, period })) {
+                expect(q).not.toMatch(/DIVIDE|ABS \(|EDATE|DISTINCTCOUNT|SUM \(|\] [-+*/] /);
+                expect([...new Set(q.match(/DATE \([^)]*\)/g))]).toEqual(["DATE ( 2026, 10, 1 )"]);
+            }
     });
 
     it("gives the window for each period, over a year end too", () => {
@@ -31,6 +41,10 @@ describe("waterfallSteps", () => {
     it("steps down from revenue to NOI, and up for a credit", () => {
         const s = waterfallSteps(opex, { ...NO_AMOUNTS, actual: 100 }, { ...NO_AMOUNTS, actual: 75 });
         expect(s.map((x) => [x.label, x.range])).toEqual([["Total revenue", [0, 100]], ["Payroll", [70, 100]], ["Refund", [70, 75]], ["NOI", [0, 75]]]);
+    });
+    it("carries last year and the change from the model, without calculating them", () => {
+        const s = waterfallSteps([line("Payroll", "Total operating expenses", { actual: 30, prior: 28, change: 2 })], { ...NO_AMOUNTS, actual: 100, prior: 90, change: 10 }, { ...NO_AMOUNTS, actual: 70 });
+        expect(s.map((x) => [x.prior, x.change])).toEqual([[90, 10], [28, 2], [null, null]]);
     });
     it("keeps a negative NOI below zero and is empty without data", () => {
         expect(waterfallSteps([], { ...NO_AMOUNTS, actual: 10 }, { ...NO_AMOUNTS, actual: -5 }).at(-1)!.range).toEqual([-5, 0]);

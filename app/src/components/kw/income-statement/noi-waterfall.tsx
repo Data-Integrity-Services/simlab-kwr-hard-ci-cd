@@ -46,10 +46,16 @@ export function NoiWaterfall({ lines, totals, noi, isLoading }: IncomeStatementD
 }
 
 function TooltipLine({ step }: { step: WaterfallStep }) {
+    const rows = [["Actual", step.amount], ...(step.prior === null ? [] : [["Last year", step.prior], ["Change", step.change]])] as [string, number | null][];
     return (
-        <span className="flex w-full justify-between gap-4">
-            <span className="text-muted-foreground">{step.label}</span>
-            <span className="font-medium tabular-nums">{formatAmount(step.amount)}</span>
-        </span>
+        <div className="grid w-full gap-1">
+            <div className="font-medium">{step.label}</div>
+            {rows.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                    <span className="text-muted-foreground">{label}</span>
+                    <span className="tabular-nums">{formatAmount(value)}</span>
+                </div>
+            ))}
+        </div>
     );
 }

@@ -18,8 +18,8 @@ export function useIncomeStatement() {
     return {
         /** First and last month of the same period last year. */
         prior,
-        /** False when the data starts after that period does; the comparison is then left out. */
-        hasPrior: !!(prior && noi?.firstMonth && noi.firstMonth <= prior.start),
+        /** False when the model has no complete period last year (LY measures are blank); the comparison is then left out. */
+        hasPrior: noi !== undefined && noi.prior !== null,
         lines,
         totals,
         noi,

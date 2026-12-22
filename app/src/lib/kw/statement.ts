@@ -7,7 +7,7 @@ export interface Amounts {
     budget: number | null;
     variance: number | null;
     variancePct: number | null;
-    /** Same period last year. */
+    /** Same period last year. Blank, with the change, when the data does not cover that whole period (model v7). */
     prior: number | null;
     change: number | null;
     changePct: number | null;
@@ -87,7 +87,7 @@ export interface NoiRow extends Amounts {
     /** Properties with actuals in the selected month, and in the same month last year. */
     properties: number | null;
     priorProperties: number | null;
-    /** First month with actuals for the selection. */
+    /** First month for which every selected portfolio has actuals. */
     firstMonth: string | null;
 }
 
@@ -118,6 +118,9 @@ export interface WaterfallStep {
     kind: "total" | "cost";
     /** The model amount shown. */
     amount: number;
+    /** Same period last year and the change, from the model. */
+    prior: number | null;
+    change: number | null;
     /** Where the bar starts and ends on the axis, low to high. */
     range: [number, number];
 }
@@ -125,16 +128,16 @@ export interface WaterfallStep {
 /** Total revenue, then down by each operating expense line, to NOI. Both totals come from the model, not from the steps. */
 export function waterfallSteps(lines: StatementLine[], revenue: Amounts, noi: Amounts): WaterfallStep[] {
     if (revenue.actual === null || noi.actual === null) return [];
-    const total = (label: string, amount: number): WaterfallStep => ({ label, kind: "total", amount, range: [Math.min(0, amount), Math.max(0, amount)] });
-    const out = [total("Total revenue", revenue.actual)];
+    const total = (label: string, a: Amounts, amount: number): WaterfallStep => ({ label, kind: "total", amount, prior: a.prior, change: a.change, range: [Math.min(0, amount), Math.max(0, amount)] });
+    const out = [total("Total revenue", revenue, revenue.actual)];
     let level = revenue.actual;
     for (const l of lines) {
         if (!l.actual) continue;
         const next = level - l.actual;
-        out.push({ label: l.description, kind: "cost", amount: l.actual, range: [Math.min(level, next), Math.max(level, next)] });
+        out.push({ label: l.description, kind: "cost", amount: l.actual, prior: l.prior, change: l.change, range: [Math.min(level, next), Math.max(level, next)] });
         level = next;
     }
-    return [...out, total("NOI", noi.actual)];
+    return [...out, total("NOI", noi, noi.actual)];
 }
 
 export interface DifferenceBar {
