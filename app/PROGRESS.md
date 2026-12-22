@@ -212,3 +212,6 @@ Nothing has been committed or pushed: the clone is on `feature/app-setup` (from 
    - Last year (BI-03): model v7 measures `<name> LY`, `change vs LY` and `change % vs LY` for MTD, YTD and T12 (42 new measures, sent to DEV 2026-12-22, checked against SQL). The app calculates none of it. They are blank when the data (from Dec 2023) does not cover the whole period last year.
    - Properties that share a name now show their code in the Occupancy, Leasing and Arrears tables too.
 5. Branding slot: done. Name, logo slot and brand colours are in `src/lib/kw/brand.ts`; text wordmark "KW Portfolio" for now.
+6. Property counts on the Portfolio dashboard and Trend use the model measure `[Properties reporting]` (BI-03).
+
+**To do in the next model update (v8):** Data trust adds `[DQ errors] + [DQ warnings] + [DQ information]` in the app's query (`r8IssuesQuery`). Add one model measure for the total and use that instead (BI-03).

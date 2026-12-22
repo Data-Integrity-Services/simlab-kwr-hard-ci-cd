@@ -145,7 +145,7 @@ SUMMARIZECOLUMNS (
         `"NOI budget", [NOI budget]`,
         `"Total revenue", [Total revenue]`,
         `"Total operating expenses", [Total operating expenses]`,
-        `"Properties", CALCULATE ( DISTINCTCOUNT ( FactFinancial[PropertyKey] ), FactFinancial[AmountType] = "Actual" )`,
+        `"Properties", [Properties reporting]`,
         `"Period status", [Period status]`,
         ...kpiCols,
         `"kpi_periodStatus", _k_periodStatus`,
@@ -276,7 +276,7 @@ SUMMARIZECOLUMNS (
     "NOI budget", [NOI budget],
     "NOI T12", [NOI T12],
     "NOI budget T12", [NOI budget T12],
-    "Properties", CALCULATE ( DISTINCTCOUNT ( FactFinancial[PropertyKey] ), FactFinancial[AmountType] = "Actual" ),
+    "Properties", [Properties reporting],
     "Period status", [Period status]
 )
 ORDER BY DimMonth[MonthDate]`;

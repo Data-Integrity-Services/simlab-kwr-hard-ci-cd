@@ -107,6 +107,16 @@ describe("R-2 to R-4 queries", () => {
     });
 });
 
+describe("property counts on the dashboard and Trend (BI-03)", () => {
+    it("come from the model measure, with nothing counted or calculated in the query", () => {
+        for (const f of [base, { ...base, month: "2026-08-01", portfolio: "A", property: "P01" }])
+            for (const q of [r1Query(f), r4Query(f)]) {
+                expect(q).toContain('"Properties", [Properties reporting]');
+                expect(q).not.toMatch(/COUNT|DIVIDE|ABS \(|SUM \(|FactFinancial|\] [-+*/] /);
+            }
+    });
+});
+
 describe("R-5 to R-7 queries", () => {
     it("uses the model's period measures with the month as anchor, no query windows", () => {
         for (const q of [r5TotalsQuery(base), r6TotalsQuery(base), r5ByPropertyQuery(base), r6ByPropertyQuery(base)]) {
