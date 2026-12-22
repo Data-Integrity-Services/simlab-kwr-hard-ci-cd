@@ -13,7 +13,7 @@ export function ArrearsKpiCards({ totals: t }: { totals: ArrearsTotals }) {
             <Kpi title={TENANT_LABEL.current} period={AT} value={formatMoneyShort(t?.Current)} />
             <Kpi title={TENANT_LABEL.former} period={AT} value={formatMoneyShort(t?.Former)} />
             <Kpi title="Past due > 30 days" period={AT} value={formatMoneyShort(t?.PastDue30)} />
-            <Kpi title="Prepays" period={AT} value={formatMoneyShort(t?.Prepays)} note="Credit balances, shown as the model stores them (negative)" />
+            <Kpi title="Prepays" period={AT} value={formatMoneyShort(t?.Prepays)} note="Tenants who paid ahead" help="Credit balances, shown as the model stores them (negative). They are not netted against arrears." />
             <Kpi title="Arrears per unit" period={AT} value={formatAmount(t?.PerUnit)} note={t?.Units ? `Total arrears ÷ ${formatCount(t.Units)} residential units` : undefined} />
         </KpiRow>
     );
