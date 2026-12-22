@@ -1,4 +1,5 @@
 import { BRAND } from "@/lib/kw/brand";
+import { formatMoneyShort } from "@/lib/kw/format";
 
 /**
  * The one shared style for every chart (shadcn charts, Recharts). Series colours come from COLOURS in
@@ -26,11 +27,35 @@ export const AREA_OPACITY = { top: 0.35, bottom: 0.03 } as const;
 /** Background of preliminary months (after the reporting month). */
 export const PRELIMINARY = { fill: "#d98e04", fillOpacity: 0.1, stroke: "none" } as const;
 
-/** An axis that fits the values with some room, not from zero: for lines and areas that are close together. */
-export function fittedDomain(values: (number | null)[], room = 0.12): [number, number] {
-    const known = values.filter((v): v is number => v !== null);
-    if (known.length === 0) return [0, 1];
-    const low = Math.min(...known), high = Math.max(...known);
-    const pad = (high - low || Math.abs(high) || 1) * room;
-    return [low - pad, high + pad];
+/** White edge between stacked parts, and around dots and bubbles that overlap. */
+export const GAP = { stroke: "#ffffff", strokeWidth: 1 } as const;
+
+export interface FittedAxis {
+    domain: [number, number];
+    ticks: number[];
 }
+
+/**
+ * Round tick values that fit the data, not from zero unless `zero`: monthly amounts and shares lie close
+ * together, and from zero every line would look flat. The charts say so in their (i).
+ */
+export function fittedAxis(values: (number | null)[], { zero = false, steps = 4 }: { zero?: boolean; steps?: number } = {}): FittedAxis {
+    const known = values.filter((v): v is number => v !== null && Number.isFinite(v));
+    if (known.length === 0) return { domain: [0, 1], ticks: [0, 1] };
+    let low = Math.min(...known), high = Math.max(...known);
+    if (zero) [low, high] = [Math.min(0, low), Math.max(0, high)];
+    if (low === high) [low, high] = low === 0 ? [0, 1] : [low - Math.abs(low) * 0.05, high + Math.abs(high) * 0.05];
+    const rough = (high - low) / steps, power = 10 ** Math.floor(Math.log10(rough));
+    const step = ([1, 2, 2.5, 5, 10].find((m) => m * power >= rough * 0.999) ?? 10) * power;
+    const first = Math.floor(low / step + 1e-9), last = Math.ceil(high / step - 1e-9);
+    const ticks = Array.from({ length: last - first + 1 }, (_, n) => Number(((first + n) * step).toPrecision(12)));
+    return { domain: [ticks[0], ticks[ticks.length - 1]], ticks };
+}
+
+/** Tick labels with as few decimals as keep every label different. */
+export function tickLabels(ticks: number[], format: (v: number, decimals: number) => string): (v: number) => string {
+    const d = [0, 1, 2, 3].find((n) => new Set(ticks.map((t) => format(t, n))).size === ticks.length) ?? 3;
+    return (v) => format(v, d);
+}
+export const moneyTick = (v: number, decimals: number): string => formatMoneyShort(v, { decimals });
+export const percentTick = (v: number, decimals: number): string => `${(v * 100).toFixed(decimals)}%`;

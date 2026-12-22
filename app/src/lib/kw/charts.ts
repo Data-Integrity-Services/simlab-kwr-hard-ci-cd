@@ -83,50 +83,6 @@ export function actualVsBudgetTable(points: ActualBudgetPoint[], actualLabel: st
     };
 }
 
-const NO_AXIS = { labels: false, ticks: false, domain: false, grid: false, title: null } as const;
-
-/**
- * KPI card sparkline: the line only, no axes, labels or grid (the Fabric visuals add
- * axes unless every part is turned off explicitly; `axis: null` is not enough).
- * Preliminary months are dashed.
- */
-export const SPARK_SPEC: VisualizationSpec = {
-    mark: { type: "line", interpolate: "monotone", strokeWidth: 2, color: ACTUAL_COLOUR },
-    encoding: {
-        x: { field: "month", type: "temporal", axis: NO_AXIS },
-        y: { field: "value", type: "quantitative", axis: NO_AXIS, scale: { zero: false } },
-        strokeDash: {
-            field: "part",
-            type: "nominal",
-            legend: null,
-            scale: { domain: ["Closed", "Preliminary"], range: [[1, 0], [4, 3]] },
-        },
-        tooltip: [
-            { field: "month", type: "temporal", timeUnit: "yearmonth", title: "Month" },
-            { field: "value", type: "quantitative", format: ",.2f" },
-            { field: "status", type: "nominal", title: "Period status" },
-        ],
-    },
-};
-
-export function sparkTable(points: { month: string; value: number | null; preliminary?: boolean }[], label: string): DataTable {
-    const rows: unknown[][] = points.map((p) => {
-        const status = p.preliminary ? "Preliminary" : "Closed";
-        return [p.month, p.value, status, status];
-    });
-    const lastClosed = [...points].reverse().find((p) => !p.preliminary);
-    if (lastClosed && points.some((p) => p.preliminary)) rows.push([lastClosed.month, lastClosed.value, "Preliminary", "Closed"]);
-    return {
-        columns: [
-            { name: "month", displayName: "Month" },
-            { name: "value", displayName: label, format: AMT },
-            { name: "part", displayName: "Line part" },
-            { name: "status", displayName: "Period status" },
-        ],
-        rows: rows as DataTable["rows"],
-    };
-}
-
 /**
  * Months where the number of properties with actuals changes, e.g. inactive properties
  * that stop reporting after their last closed month. Trends across such a change are not

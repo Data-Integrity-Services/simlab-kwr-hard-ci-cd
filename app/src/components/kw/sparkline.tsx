@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Area, AreaChart, YAxis } from "recharts";
 import { ChartContainer } from "@/components/ui/chart";
-import { ANIMATION, AREA_OPACITY, LINE, fittedDomain } from "@/lib/kw/chart-style";
+import { ANIMATION, AREA_OPACITY, LINE, fittedAxis } from "@/lib/kw/chart-style";
 import { COLOURS } from "@/lib/kw/constants";
 
 /** Small gradient area for a KPI card: the shape only, no axes. The values are in the chart below and in the tables. */
@@ -16,7 +16,7 @@ export function Sparkline({ values, label }: { values: (number | null)[]; label:
                         <stop offset="100%" stopColor={COLOURS.accent} stopOpacity={AREA_OPACITY.bottom} />
                     </linearGradient>
                 </defs>
-                <YAxis hide domain={fittedDomain(values)} />
+                <YAxis hide domain={fittedAxis(values).domain} />
                 <Area dataKey="value" type="monotone" stroke={COLOURS.accent} fill={`url(#${id})`} {...LINE} {...ANIMATION} />
             </AreaChart>
         </ChartContainer>

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { BUCKET_BAR_SPEC, byNameTable, SPARK_SPEC, bucketBarTable, multiLineSpec, multiLineTable, propertyCountChanges, sparkTable } from "./charts";
+import { BUCKET_BAR_SPEC, byNameTable, bucketBarTable, multiLineSpec, multiLineTable, propertyCountChanges } from "./charts";
 import { isPlaceholderCode, readByName, readMonths, readRow, sortBy } from "./operations";
 
 // Synthetic numbers only (no model data).
@@ -11,23 +11,6 @@ const months = (n: number, prelimFrom = n) =>
         const d = new Date(Date.UTC(2025, 9 + i, 1));
         return { month: d.toISOString().slice(0, 10), preliminary: i >= prelimFrom };
     });
-const svgTexts = (svg: string) => (svg.match(/<text[^>]*>[^<]*<\/text>/g) ?? []).map((t) => t.replace(/<[^>]+>/g, ""));
-
-describe("KPI sparkline", () => {
-    it("draws the line only: no axis labels, titles or any other text", async () => {
-        const pts = months(13, 11).map((m, i) => ({ ...m, value: 100 + i }));
-        const r = await renderVisualToSvg(SPARK_SPEC, { data: sparkTable(pts, "NOI"), width: 240, height: 70 });
-        expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(svgTexts(r.svg)).toEqual([]);
-        expect(r.renderedDataMarkCount).toBeGreaterThan(0);
-    });
-    it("marks preliminary months and joins them to the last closed month", () => {
-        const pts = months(13, 11).map((m, i) => ({ ...m, value: 100 + i }));
-        const t = sparkTable(pts, "NOI");
-        expect(t.rows).toHaveLength(14);
-        expect(t.rows.filter((r) => r[3] === "Preliminary")).toHaveLength(2);
-    });
-});
 
 describe("property count changes", () => {
     it("finds the month inactive properties stop reporting", () => {

@@ -4,14 +4,39 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Card for a shadcn (Recharts) chart, with the same title style and sizing as ChartCard. */
+export interface LegendItem {
+    label: string;
+    colour: string;
+    /** dashed = comparison line, shade = background (preliminary months). */
+    mark?: "dashed" | "shade";
+}
+
+function Legend({ items }: { items: LegendItem[] }) {
+    return (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-dis-muted-text">
+            {items.map(({ label, colour, mark }) => (
+                <li key={label} className="flex items-center gap-1.5">
+                    {mark === "dashed" ? (
+                        <span className="w-4 border-t-2 border-dashed" style={{ borderColor: colour }} />
+                    ) : (
+                        <span className="size-2.5 rounded-[3px]" style={{ background: colour, opacity: mark === "shade" ? 0.3 : 1 }} />
+                    )}
+                    {label}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** Card for a shadcn (Recharts) chart: title with (i), legend, then the chart in the space that is left. */
 export function ChartPanel({
     title,
     help,
     loading = false,
     message,
     minHeight,
-    config,
+    config = {},
+    legend,
     className,
     children,
 }: {
@@ -22,7 +47,9 @@ export function ChartPanel({
     /** Shown in place of the chart. */
     message?: string;
     minHeight: number;
-    config: ChartConfig;
+    config?: ChartConfig;
+    /** Leave out for a single series. */
+    legend?: LegendItem[];
     className?: string;
     children: ReactElement;
 }) {
@@ -32,11 +59,12 @@ export function ChartPanel({
             <CardHeader className="px-4">
                 <CardHeading title={title} help={help} />
             </CardHeader>
+            {legend && !message && <Legend items={legend} />}
             <CardContent className="relative flex-1 px-4">
                 {message ? (
                     <p className="text-sm text-dis-muted-text">{message}</p>
                 ) : (
-                    <ChartContainer config={config} className="absolute inset-x-4 inset-y-0 aspect-auto">
+                    <ChartContainer config={config} role="figure" aria-label={title} className="absolute inset-x-4 inset-y-0 aspect-auto">
                         {children}
                     </ChartContainer>
                 )}
