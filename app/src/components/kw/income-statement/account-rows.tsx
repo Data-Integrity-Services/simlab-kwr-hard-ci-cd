@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { TryAgain } from "@/components/kw/error-card";
 import { AmountCells } from "@/components/kw/income-statement/amount-cells";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useKwQuery } from "@/hooks/use-kw-query";
@@ -23,7 +24,7 @@ export function AccountRows({ tree, line, rule, hasPrior }: { tree: string; line
     const q = useKwQuery(r2AccountsQuery(filters, tree, line));
     const accounts = useMemo(() => readAccounts(q.table), [q.table]);
     if (q.isLoading) return <MessageRow>Loading accounts…</MessageRow>;
-    if (q.error) return <MessageRow error>Accounts could not be loaded. {q.error}</MessageRow>;
+    if (q.error) return <MessageRow error>Accounts could not be loaded. {q.error} <TryAgain /></MessageRow>;
     if (accounts.length === 0) return <MessageRow>No amounts on these accounts for the period.</MessageRow>;
     return (
         <>

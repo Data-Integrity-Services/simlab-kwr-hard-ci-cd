@@ -17,8 +17,12 @@ import { AuthProvider } from './hooks/use-auth';
 import { bootstrapAuth, type IAuthService } from './services/rayfin-auth.service';
 import { bootstrapLanguage } from './services/language.service';
 import { AuthGate } from './components/auth-gate.component';
+import { configureQueryCache } from './lib/query-cache';
 
 import "./global.css"
+
+// Keep only good answers: a failed query must be able to succeed later without reloading the app.
+configureQueryCache({ isCacheableError: () => false });
 
 const rayfinAuthService: IAuthService = bootstrapAuth();
 

@@ -240,9 +240,9 @@ Every number still comes from model measures (BI-03); the values did not change.
 - Method as IMP-32 (reload, sign in, clock starts when the app shell shows; other pages from the click, after the Dashboard loaded). Differences: one reload per run for all pages, and the clock stops when the whole page is loaded, not at the first result.
 - Model warm-up, counted apart: 16.1 s for the first query after the Gold refresh of 14:14 UTC, and 11.2 s in one more run a few minutes later. In between, Fabric cancelled an Arrears query ("database was evicted to balance the CPU load").
 
-**Found live, not fixed yet:**
-- `rank-bars.tsx`: a click opens the last hovered row (`activeIndex`), not the clicked row. Hover then click: 10 of 10 right (1280 and 1440 px). Click without a mouse move: 2 of 2 listed the previously hovered property. Also used on Property comparison.
-- A failed query is kept in the query cache (`query-cache.ts`, category "query"), so a short Fabric error stays on the page until the app is reloaded.
+**Found live:**
+- Fixed, not deployed: a click in a ranking (`rank-bars.tsx`, Vacancy outlook and Property comparison) opened the last hovered row. Each row now has its own click strip.
+- Fixed, not deployed: a failed query stayed on screen until the app was reloaded. Errors are no longer cached (`main.tsx`); `useKwQuery` retries once after 1 s, then the error card shows "Try again", which runs only the failed queries.
 - Data: after the load of 2026-12-22 Gold has no December "Expiring" rows for Harbor (portfolio A). `[_Renewal known to]` is still Dec 2026 (from the other portfolios), so Harbor's December leases count as not renewed. Vacancy risk went from 15.1% to 16.1% and renewal secured from 52.1% to 43.6%. The model equals SQL.
 
 **To do in the next model update (v8):** Data trust adds `[DQ errors] + [DQ warnings] + [DQ information]` in the app's query (`r8IssuesQuery`). Add one model measure for the total and use that instead (BI-03). In the same update: a last-year measure for NOI margin, for "vs last year" on the Dashboard card.

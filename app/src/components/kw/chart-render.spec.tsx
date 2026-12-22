@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MonthChart } from "@/components/kw/month-chart";
 import { RankBars } from "@/components/kw/rank-bars";
@@ -25,6 +25,28 @@ describe("shared charts draw every value", () => {
         const c = draw(<RankBars title="T" help="H" rows={rows} value={(r) => r.v} colour={() => "#123456"} tick={moneyTick} tip={(r) => ({ title: r.name, rows: [] })} />);
         for (const r of rows) expect(c.textContent).toContain(r.name.replace(" ", "")); // Recharts writes one tspan per word
         expect(c.querySelectorAll(".recharts-bar-rectangle path")).toHaveLength(3);
+    });
+    it("ranking: a click picks the clicked row, whatever was hovered before", () => {
+        const rows = [{ name: "Elm", v: 5 }, { name: "Oak", v: 20 }, { name: "Ash", v: 8 }];
+        const onPick = vi.fn();
+        const c = draw(<RankBars title="T" help="H" rows={rows} value={(r) => r.v} colour={() => "#123456"} tick={moneyTick} tip={(r) => ({ title: r.name, rows: [] })} onPick={onPick} />);
+        const strips = [...c.querySelectorAll("rect[data-row]")];
+        const bars = [...c.querySelectorAll(".recharts-bar-rectangle path")];
+        expect(strips.map((s) => s.getAttribute("data-row"))).toEqual(["Elm", "Oak", "Ash"]);
+        rows.forEach((_, i) => {
+            const top = Number(strips[i].getAttribute("y"));
+            const bar = Number(bars[i].getAttribute("y"));
+            expect(bar).toBeGreaterThan(top); // the strip lies over its own bar
+            expect(bar).toBeLessThan(top + Number(strips[i].getAttribute("height")));
+        });
+        fireEvent.click(strips[2]); // no hover at all
+        fireEvent.mouseMove(strips[0], { clientX: 300, clientY: 20 });
+        fireEvent.click(strips[1]); // hovered another row last
+        expect(onPick.mock.calls.map(([r]) => r.name)).toEqual(["Ash", "Oak"]);
+    });
+    it("ranking: no click strips when a row opens nothing", () => {
+        const c = draw(<RankBars title="T" help="H" rows={[{ name: "Elm", v: 5 }]} value={(r) => r.v} colour={() => "#123456"} tick={moneyTick} tip={(r) => ({ title: r.name, rows: [] })} />);
+        expect(c.querySelector("rect[data-row]")).toBeNull();
     });
     it("stacked bars: one part per series and row, the value written in it", () => {
         const rows = [{ name: "Elm", values: { New: 3, Renewals: 4 } }, { name: "Oak", values: { New: 5, Renewals: null } }];
