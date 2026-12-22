@@ -1,31 +1,22 @@
 import { useMemo } from "react";
-import { ChartCard } from "@/components/kw/chart";
-import { byNameTable, stackedByMonthSpec, stackedByNameSpec } from "@/lib/kw/charts";
-import { FORMAT, LEASE_KIND_SERIES, type LeasingKey } from "@/lib/kw/constants";
-import { formatMonth } from "@/lib/kw/format";
+import { StackedBars } from "@/components/kw/stacked-bars";
+import { LEASE_CHART } from "@/lib/kw/chart-data";
+import { countTick } from "@/lib/kw/chart-style";
+import type { LeasingKey } from "@/lib/kw/constants";
+import { formatCount, formatMonth } from "@/lib/kw/format";
 import type { MonthRow, Named } from "@/lib/kw/operations";
 
-const ALL_ROWS = { disableCategoricalScroll: true, disableLineChartCrosshairTooltip: true };
-const counts = (v: { New: number | null; Renewals: number | null }) => ({ "New leases": v.New, Renewals: v.Renewals });
+const LOOK = { series: LEASE_CHART, format: formatCount, tick: countTick };
 
 export function LeasesByMonthChart({ trend, loading }: { trend: MonthRow<"New" | "Renewals">[]; loading: boolean }) {
-    const chart = useMemo(() => {
-        const rows = trend.map((m) => ({ name: formatMonth(m.month).replace(" 20", " "), values: counts(m.values) }));
-        return { spec: stackedByMonthSpec(rows.map((r) => r.name), LEASE_KIND_SERIES, "Leases"), data: byNameTable(rows, LEASE_KIND_SERIES, FORMAT.count) };
-    }, [trend]);
-    return <ChartCard title="New leases and renewals, last 13 months" help="Each month on its own." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={320} />;
+    const rows = useMemo(() => trend.map((m) => ({ name: formatMonth(m.month).replace(" 20", " "), values: m.values })), [trend]);
+    return <StackedBars layout="columns" title="New leases and renewals, last 13 months" help="Each month on its own." rows={rows} loading={loading} minHeight={320} {...LOOK} />;
 }
 
 export function LeasesByPropertyChart({ rows, loading }: { rows: Named<LeasingKey>[]; loading: boolean }) {
-    const chart = useMemo(() => {
+    const sorted = useMemo(() => {
         const total = (r: Named<LeasingKey>) => (r.values.New ?? 0) + (r.values.Renewals ?? 0);
-        const sorted = [...rows].sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name));
-        return {
-            spec: stackedByNameSpec(sorted.map((r) => r.name), LEASE_KIND_SERIES, "Property", "Leases", ",.0f"),
-            data: byNameTable(sorted.map((r) => ({ name: r.name, values: counts(r.values) })), LEASE_KIND_SERIES, FORMAT.count),
-        };
+        return [...rows].sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name));
     }, [rows]);
-    return (
-        <ChartCard title="New leases and renewals by property" help="Most leases first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
-    );
+    return <StackedBars layout="rows" title="New leases and renewals by property" help="Most leases first." rows={sorted} loading={loading} {...LOOK} />;
 }

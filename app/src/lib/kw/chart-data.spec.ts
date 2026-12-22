@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { readNoiMonths } from "@/components/kw/trend/data";
-import { OCCUPANCY_CHART, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
+import { LEASE_CHART, OCCUPANCY_CHART, TRADE_OUT_CHART, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
 import { rankProperties, readProperties } from "./comparison";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
 import { r5HeatmapQuery } from "./dax";
@@ -133,6 +133,15 @@ describe("Occupancy charts", () => {
         expect(q).toContain('"Physical", [Physical occupancy %]');
         expect(q).toContain("EDATE ( DATE ( 2026, 10, 1 ), -13 )");
         expect(q).toContain('TREATAS ( { "A" }');
+    });
+});
+
+describe("Leasing charts", () => {
+    const keys = ["New", "Renewals", "TradeOutNew", "TradeOutRenewal", "TradeOutBlended"] as const;
+    const t = result(["DimMonth[MonthDate]", ...keys.map((k) => `[${k}]`), "[Period status]"], months.map((m, i) => [`${m}T00:00:00`, 200 + i, 210 - i, 0.031, i ? 0.045 + i / 1000 : null, 0.04, "Closed"]));
+    it("stacked bars and trade-out lines draw the r6 columns", () => {
+        const rows = readMonths(t, keys);
+        for (const s of [...LEASE_CHART, ...TRADE_OUT_CHART]) expect(rows.map((r) => r.values[s.key])).toEqual(column(t, `[${s.key}]`));
     });
 });
 

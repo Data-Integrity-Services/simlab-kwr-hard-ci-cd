@@ -2,10 +2,11 @@ import { render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MonthChart } from "@/components/kw/month-chart";
 import { RankBars } from "@/components/kw/rank-bars";
+import { StackedBars } from "@/components/kw/stacked-bars";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { NOI_SERIES } from "@/lib/kw/chart-data";
-import { moneyTick } from "@/lib/kw/chart-style";
-import { formatAmount } from "@/lib/kw/format";
+import { LEASE_CHART, NOI_SERIES } from "@/lib/kw/chart-data";
+import { countTick, moneyTick } from "@/lib/kw/chart-style";
+import { formatAmount, formatCount } from "@/lib/kw/format";
 
 /** Draws the shared charts for real (jsdom has no layout, so every element gets a size). Synthetic numbers only. */
 beforeAll(() => {
@@ -24,6 +25,14 @@ describe("shared charts draw every value", () => {
         const c = draw(<RankBars title="T" help="H" rows={rows} value={(r) => r.v} colour={() => "#123456"} tick={moneyTick} tip={(r) => ({ title: r.name, rows: [] })} />);
         for (const r of rows) expect(c.textContent).toContain(r.name.replace(" ", "")); // Recharts writes one tspan per word
         expect(c.querySelectorAll(".recharts-bar-rectangle path")).toHaveLength(3);
+    });
+    it("stacked bars: one part per series and row, the value written in it", () => {
+        const rows = [{ name: "Elm", values: { New: 3, Renewals: 4 } }, { name: "Oak", values: { New: 5, Renewals: null } }];
+        for (const layout of ["rows", "columns"] as const) {
+            const c = draw(<StackedBars layout={layout} title="T" help="H" rows={rows} series={LEASE_CHART} format={formatCount} tick={countTick} labels loading={false} />);
+            expect(c.querySelectorAll(".recharts-bar-rectangle path")).toHaveLength(3);
+            expect([...c.querySelectorAll(".recharts-label-list text")].map((e) => e.textContent).filter(Boolean).sort()).toEqual(["3", "4", "5"]);
+        }
     });
     it("months: area for actual, dashed line for budget, preliminary months shaded", () => {
         const rows = ["2026-09-01", "2026-10-01", "2026-11-01"].map((month, i) => ({ month, preliminary: i === 2, values: { actual: 100 + i, budget: 90 + i } }));

@@ -39,6 +39,17 @@ export const OCCUPANCY_CHART: ChartSeries<"Physical" | "Leased">[] = [
     { key: "Leased", label: OCCUPANCY_LABEL.Leased, colour: COLOURS.accent, kind: "line" },
 ];
 
+/** Leasing: new leases and renewals stacked, and trade-out % as lines with dots. */
+export const LEASE_CHART: ChartSeries<"New" | "Renewals">[] = [
+    { key: "New", label: "New leases", colour: COLOURS.actual, kind: "line" },
+    { key: "Renewals", label: "Renewals", colour: COLOURS.budget, kind: "line" },
+];
+export const TRADE_OUT_CHART: ChartSeries<"TradeOutNew" | "TradeOutRenewal" | "TradeOutBlended">[] = [
+    { key: "TradeOutNew", label: "New", colour: COLOURS.accent, kind: "dots" },
+    { key: "TradeOutRenewal", label: "Renewal", colour: COLOURS.budget, kind: "dots" },
+    { key: "TradeOutBlended", label: "Blended", colour: COLOURS.actual, kind: "dots" },
+];
+
 export interface Heatmap {
     months: string[];
     rows: { code: string; name: string; values: (number | null)[] }[];

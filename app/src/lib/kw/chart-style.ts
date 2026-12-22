@@ -62,6 +62,8 @@ export function tickLabels(ticks: number[], format: (v: number, decimals: number
 export const moneyTick = (v: number, decimals: number): string => formatMoneyShort(v, { decimals });
 export const percentTick = (v: number, decimals: number): string => `${(v * 100).toFixed(decimals)}%`;
 
+export const countTick = (v: number, decimals: number): string => v.toLocaleString("en-US", { maximumFractionDigits: decimals });
+
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** One hue from pale (0) to the brand navy (1), for amounts in order: heatmap cells and age buckets. */
 export function shade(t: number): string {
