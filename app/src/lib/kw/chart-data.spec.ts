@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readTenants } from "@/components/kw/arrears/data";
 import { readNoiMonths } from "@/components/kw/trend/data";
-import { LEASE_CHART, OCCUPANCY_CHART, TENANT_CHART, TRADE_OUT_CHART, ageParts, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
+import { LEASE_CHART, OCCUPANCY_CHART, TENANT_CHART, TRADE_OUT_CHART, ageParts, loadAgeBand, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
 import { rankProperties, readProperties } from "./comparison";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
 import { r5HeatmapQuery } from "./dax";
@@ -159,6 +159,12 @@ describe("Arrears charts", () => {
         const p = result(["DimProperty[PropertyCode]", "DimProperty[PropertyName]", "[Current]", "[Former]"], [["P1", "Oak", 10.5, null], ["P2", "Elm", 4, 6]]);
         const rows = readByName(p, "PropertyCode", "PropertyName", ["Current", "Former"] as const);
         for (const s of TENANT_CHART) expect(rows.map((r) => r.values[s.key])).toEqual(column(p, `[${s.key}]`));
+    });
+});
+
+describe("Data trust chart", () => {
+    it("colours the hours by the limit passed, on the exact limits", () => {
+        expect([0, 26, 26.1, 50, 50.1].map((h) => loadAgeBand(h).label)).toEqual(["26 h or less", "26 h or less", "over 26 h", "over 26 h", "over 50 h"]);
     });
 });
 

@@ -1,7 +1,7 @@
 import type { NoiMonth } from "@/components/kw/trend/data";
 import { shade } from "@/lib/kw/chart-style";
 import type { PropertyRow } from "@/lib/kw/comparison";
-import { AGE_BUCKETS, BUCKET_KEYS, COLOURS, OCCUPANCY_LABEL, TENANT_LABEL } from "@/lib/kw/constants";
+import { AGE_BUCKETS, BUCKET_KEYS, COLOURS, LOAD_AGE_AMBER, LOAD_AGE_RED, LOAD_AGE_SERIES, OCCUPANCY_LABEL, TENANT_LABEL } from "@/lib/kw/constants";
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
 import type { MonthRow } from "@/lib/kw/operations";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
@@ -66,6 +66,9 @@ export interface AgePart {
 /** Donut parts for one group of tenants: the model amount per age bucket, darker = older. */
 export const ageParts = (values: Record<(typeof BUCKET_KEYS)[number], number | null>): AgePart[] =>
     BUCKET_KEYS.map((k, i) => ({ bucket: `${AGE_BUCKETS[i]} days`, amount: values[k], colour: shade((i + 1) / BUCKET_KEYS.length) }));
+
+/** Data trust: the limit that the hours since the last load have passed. */
+export const loadAgeBand = (hours: number) => LOAD_AGE_SERIES[hours > LOAD_AGE_RED ? 2 : hours > LOAD_AGE_AMBER ? 1 : 0];
 
 export interface Heatmap {
     months: string[];
