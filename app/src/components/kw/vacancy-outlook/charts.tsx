@@ -19,7 +19,6 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
             title="Properties by vacancy risk %"
             subtitle="Highest first. Click a bar to list that property's leases below."
             loading={isLoading}
-            placeholder="h-[480px]"
             spec={spec}
             data={data}
             selectableFields={["code"]}
@@ -28,7 +27,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
                 if (code) onPick(code);
             }}
             capabilities={RISK_BARS}
-            height={Math.max(220, 18 * rows.length + 120)}
+            minHeight={Math.max(220, 18 * rows.length + 120)}
         />
     );
 }
@@ -37,7 +36,7 @@ export function UnitTypeRiskChart({ rows, isLoading, error }: VacancyOutlookData
     const spec = useMemo(() => riskBarSpec(rows.map((r) => r.name), "Unit type", false), [rows]);
     const data = useMemo(() => riskBarTable(rows), [rows]);
     if (error) return <ErrorCard what="Unit types" message={error} />;
-    return <ChartCard title="Vacancy risk % by unit type" subtitle="Highest first." loading={isLoading} spec={spec} data={data} capabilities={RISK_BARS} height={320} />;
+    return <ChartCard title="Vacancy risk % by unit type" subtitle="Highest first." loading={isLoading} spec={spec} data={data} capabilities={RISK_BARS} minHeight={320} />;
 }
 
 export function ExpiringLeasesChart({ rows, isLoading, error }: VacancyOutlookData["expiring"]) {
@@ -45,6 +44,6 @@ export function ExpiringLeasesChart({ rows, isLoading, error }: VacancyOutlookDa
     const data = useMemo(() => expiringTable(rows), [rows]);
     if (error) return <ErrorCard what="Expiring leases" message={error} />;
     return (
-        <ChartCard title="Expiring leases by month" subtitle="Renewed, not renewed, or not known yet in the loaded data." loading={isLoading} spec={spec} data={data} height={320} />
+        <ChartCard title="Expiring leases by month" subtitle="Renewed, not renewed, or not known yet in the loaded data." loading={isLoading} spec={spec} data={data} minHeight={320} />
     );
 }

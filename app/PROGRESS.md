@@ -207,3 +207,4 @@ Nothing has been committed or pushed: the clone is on `feature/app-setup` (from 
 
 1. Code structure: done. Pages only compose; parts are in `src/components/kw/<page>/`, constants in `src/lib/kw/constants.ts`. No visual change (all 9 pages compared at 1440 px).
 2. No subheaders: done. The how-to-read text is in an (i) tooltip next to each title (hover, keyboard focus or tap).
+3. Full sizing: done. Checked at 1280, 1440 and 1920 px with visible scrollbars: no cut-off columns, no empty strip at the bottom.

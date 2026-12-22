@@ -112,9 +112,9 @@ export function StatementTable({ lines, totals, noi, isLoading }: IncomeStatemen
     const section = (s: Section) => <SectionRows section={s} lines={lines[s]} total={totals[s]} open={open} />;
     return (
         <Card className="py-0">
-            <CardContent className="max-h-[calc(100svh-15rem)] overflow-auto px-0">
+            <CardContent className="overflow-x-auto px-0">
                 <Table>
-                    <TableHeader className="sticky top-0 z-[1] bg-white shadow-[0_1px_0_var(--color-dis-border)]">
+                    <TableHeader className="bg-white">
                         <TableRow>
                             <TableHead className="w-[40%]">Line</TableHead>
                             <TableHead className="text-right">Actual</TableHead>

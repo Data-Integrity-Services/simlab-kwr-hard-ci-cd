@@ -2,6 +2,7 @@ import { ErrorCard } from "@/components/kw/error-card";
 import { BackToComparison } from "@/components/kw/income-statement/back-button";
 import { useIncomeStatement } from "@/components/kw/income-statement/data";
 import { StatementTable } from "@/components/kw/income-statement/statement-table";
+import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { UnmappedBadge } from "@/components/kw/unmapped-badge";
 import { PAGE_TITLE } from "@/lib/kw/constants";
@@ -10,7 +11,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 export function IncomeStatement() {
     const data = useIncomeStatement();
     return (
-        <div className="flex flex-col gap-4 p-6">
+        <PageBody>
             <BackToComparison />
             <PageHeader
                 title={PAGE_TITLE.R2}
@@ -20,6 +21,6 @@ export function IncomeStatement() {
             </PageHeader>
             {data.error && <ErrorCard message={data.error} />}
             <StatementTable {...data} />
-        </div>
+        </PageBody>
     );
 }

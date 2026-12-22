@@ -39,12 +39,13 @@ export function SimpleTable<T>({
                 <CardTitle className="text-sm text-dis-navy">{title}</CardTitle>
                 {subtitle && <p className="text-xs text-dis-muted-text">{subtitle}</p>}
             </CardHeader>
-            <CardContent className="max-h-[520px] overflow-auto px-0">
+            {/* one scroll area (not the inner one of Table), so the header stays in view and a scrollbar is never out of sight */}
+            <CardContent className="max-h-[520px] overflow-auto px-0 [&_[data-slot=table-container]]:overflow-visible">
                 <Table>
-                    <TableHeader className="sticky top-0 z-[1] bg-white">
+                    <TableHeader className="sticky top-0 z-[1] bg-white shadow-[0_1px_0_var(--color-dis-border)]">
                         <TableRow>
                             {columns.map((c) => (
-                                <TableHead key={c.key} className={cn(c.numeric && "text-right")}>
+                                <TableHead key={c.key} className={cn("align-bottom whitespace-normal", c.numeric && "text-right")}>
                                     {c.label}
                                 </TableHead>
                             ))}

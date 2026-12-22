@@ -18,7 +18,7 @@ export function TrailingNoiChart({ rows, loading }: { rows: NoiMonth[]; loading:
             loading={loading}
             spec={T12_SPEC}
             data={data}
-            height={320}
+            minHeight={320}
         />
     );
 }
@@ -28,5 +28,5 @@ export function MonthlyNoiChart({ rows, loading }: { rows: NoiMonth[]; loading: 
         () => actualVsBudgetTable(rows.map((r) => ({ month: r.month, actual: r.noi, budget: r.noiBudget, preliminary: r.preliminary })), "NOI", "NOI budget"),
         [rows],
     );
-    return <ChartCard title="Month by month: NOI vs budget" subtitle="NOI for each single month." loading={loading} spec={MONTHLY_SPEC} data={data} height={320} />;
+    return <ChartCard title="Month by month: NOI vs budget" subtitle="NOI for each single month." loading={loading} spec={MONTHLY_SPEC} data={data} minHeight={320} />;
 }

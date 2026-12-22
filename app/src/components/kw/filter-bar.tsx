@@ -82,7 +82,7 @@ export function FilterBar() {
                 </Tabs>
             </Field>
             <div className="mb-1.5 ml-auto flex items-center gap-2 text-xs text-dis-muted-text">
-                {reportingMonth && <span>Reporting month: {formatMonth(reportingMonth)}</span>}
+                {reportingMonth && filters.month !== reportingMonth && <span>Reporting month: {formatMonth(reportingMonth)}</span>}
                 {preliminary && (
                     <Badge className="bg-env-dev text-white" title="This month is after the reporting month (BR-11)">
                         Preliminary

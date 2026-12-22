@@ -2,6 +2,7 @@ import { useDashboard } from "@/components/kw/dashboard/data";
 import { DashboardKpiCards } from "@/components/kw/dashboard/kpi-cards";
 import { DashboardTrendChart } from "@/components/kw/dashboard/trend-chart";
 import { ErrorCard } from "@/components/kw/error-card";
+import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { UnmappedBadge } from "@/components/kw/unmapped-badge";
 import { PAGE_TITLE } from "@/lib/kw/constants";
@@ -10,7 +11,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 export function PortfolioDashboard() {
     const { kpis, trend, periodLabel, isLoading, error } = useDashboard();
     return (
-        <div className="flex flex-col gap-4 p-6">
+        <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R1}
                 help="Each card shows the actual for the period and its change against budget; green is favourable, red is unfavourable."
@@ -20,6 +21,6 @@ export function PortfolioDashboard() {
             {error && <ErrorCard message={error} />}
             <DashboardKpiCards kpis={kpis} trend={trend} periodLabel={periodLabel} />
             <DashboardTrendChart trend={trend} loading={isLoading} />
-        </div>
+        </PageBody>
     );
 }

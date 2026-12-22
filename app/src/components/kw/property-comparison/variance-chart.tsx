@@ -23,7 +23,7 @@ export function PropertyVarianceChart({ rows, order }: { rows: PropertyRow[]; or
                 if (code) drillToProperty(code);
             }}
             capabilities={ALL_BARS}
-            height={Math.max(260, 18 * rows.length + 90)}
+            minHeight={Math.max(260, 18 * rows.length + 90)}
         />
     );
 }

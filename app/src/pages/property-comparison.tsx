@@ -1,5 +1,6 @@
 import { ErrorCard } from "@/components/kw/error-card";
 import { MessageCard } from "@/components/kw/message-card";
+import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { usePropertyComparison } from "@/components/kw/property-comparison/data";
 import { OrderTabs } from "@/components/kw/property-comparison/order-tabs";
@@ -12,7 +13,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 export function PropertyComparison() {
     const { rows, order, setOrder, isLoading, error } = usePropertyComparison();
     return (
-        <div className="flex flex-col gap-4 p-6">
+        <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R3}
                 help="NOI variance against budget by property, ranked by amount. Click a bar or a row to open that property's income statement."
@@ -25,11 +26,11 @@ export function PropertyComparison() {
             ) : rows.length === 0 ? (
                 <MessageCard>No properties with NOI for this selection.</MessageCard>
             ) : (
-                <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+                <div className="grid flex-1 grid-cols-1 gap-4 2xl:grid-cols-2">
                     <PropertyVarianceChart rows={rows} order={order} />
                     <PropertyTable rows={rows} />
                 </div>
             )}
-        </div>
+        </PageBody>
     );
 }

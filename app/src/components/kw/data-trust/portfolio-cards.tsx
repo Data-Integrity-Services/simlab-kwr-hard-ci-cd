@@ -80,7 +80,7 @@ export function PortfolioCards({ rows, isLoading, error }: Block<TrustRow>) {
     return (
         <>
             {error && <ErrorCard what="Portfolio status" message={error} />}
-            <section className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3" aria-label="Status per portfolio">
+            <section className="grid flex-1 auto-rows-fr grid-cols-[repeat(auto-fit,minmax(max(28rem,calc(50%-0.5rem)),1fr))] gap-4" aria-label="Status per portfolio">
                 {isLoading
                     ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-80 rounded-xl bg-white" />)
                     : rows.map((r) => <PortfolioCard key={r.code} row={r} month={filters.month} />)}

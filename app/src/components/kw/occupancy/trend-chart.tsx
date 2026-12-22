@@ -22,7 +22,7 @@ export function OccupancyTrendChart({ trend, loading }: { trend: MonthRow<"Physi
             loading={loading}
             spec={SPEC}
             data={data}
-            height={300}
+            minHeight={300}
         />
     );
 }

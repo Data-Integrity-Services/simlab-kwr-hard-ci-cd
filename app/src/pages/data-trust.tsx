@@ -2,6 +2,7 @@ import { useDataTrust } from "@/components/kw/data-trust/data";
 import { PortfolioCards } from "@/components/kw/data-trust/portfolio-cards";
 import { SnapshotBadge } from "@/components/kw/data-trust/snapshot-badge";
 import { IncidentsTable, IssuesTable } from "@/components/kw/data-trust/tables";
+import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { PAGE_TITLE, TRUST_RULE_HELP } from "@/lib/kw/constants";
 
@@ -9,7 +10,7 @@ import { PAGE_TITLE, TRUST_RULE_HELP } from "@/lib/kw/constants";
 export function DataTrust() {
     const { portfolios, issues, incidents, snapshotAt } = useDataTrust();
     return (
-        <div className="flex flex-col gap-4 p-6">
+        <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R8}
                 help={`Whether each portfolio's numbers can be trusted right now. ${TRUST_RULE_HELP} Times are shown in your time zone.`}
@@ -19,6 +20,6 @@ export function DataTrust() {
             <PortfolioCards {...portfolios} />
             <IssuesTable {...issues} />
             <IncidentsTable {...incidents} />
-        </div>
+        </PageBody>
     );
 }

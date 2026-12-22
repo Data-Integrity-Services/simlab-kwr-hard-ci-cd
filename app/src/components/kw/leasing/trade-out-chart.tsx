@@ -29,7 +29,7 @@ export function TradeOutChart({ trend, loading }: { trend: MonthRow<keyof typeof
             loading={loading}
             spec={SPEC}
             data={data}
-            height={300}
+            minHeight={300}
         />
     );
 }
