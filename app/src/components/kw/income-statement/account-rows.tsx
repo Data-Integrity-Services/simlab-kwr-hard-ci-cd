@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 function MessageRow({ children, error = false }: { children: React.ReactNode; error?: boolean }) {
     return (
         <TableRow>
-            <TableCell colSpan={5} className={cn("pl-14 text-xs", error ? "text-unfavourable" : "text-dis-muted-text")}>
+            <TableCell colSpan={8} className={cn("pl-14 text-xs", error ? "text-unfavourable" : "text-dis-muted-text")}>
                 {children}
             </TableCell>
         </TableRow>
@@ -18,7 +18,7 @@ function MessageRow({ children, error = false }: { children: React.ReactNode; er
 }
 
 /** The accounts under one tree line (or all unmapped accounts), loaded when the line is opened. */
-export function AccountRows({ tree, line, rule }: { tree: string; line: string | null; rule: FavourableRule | null }) {
+export function AccountRows({ tree, line, rule, hasPrior }: { tree: string; line: string | null; rule: FavourableRule | null; hasPrior: boolean }) {
     const { filters } = useFilters();
     const q = useKwQuery(r2AccountsQuery(filters, tree, line));
     const accounts = useMemo(() => readAccounts(q.table), [q.table]);
@@ -32,7 +32,7 @@ export function AccountRows({ tree, line, rule }: { tree: string; line: string |
                     <TableCell className="py-1 pl-14">
                         {a.code} · {a.description}
                     </TableCell>
-                    <AmountCells a={a} rule={rule} />
+                    <AmountCells a={a} rule={rule} hasPrior={hasPrior} />
                 </TableRow>
             ))}
         </>

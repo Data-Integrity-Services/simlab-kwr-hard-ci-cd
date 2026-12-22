@@ -273,3 +273,87 @@ export function bucketBarTable(rows: { tenants: string; buckets: (number | null)
         rows: rows.flatMap((r) => AGE_BUCKETS.map((b, i) => [b, r.tenants, r.buckets[i] ?? null])) as DataTable["rows"],
     };
 }
+
+// ---------------------------------------------------------------- one row per property, unit type or portfolio
+
+export interface NamedValues {
+    name: string;
+    values: Record<string, number | null>;
+}
+
+interface ByNameOptions {
+    /** Names, top to bottom. */
+    order: string[];
+    series: SeriesDef[];
+    nameTitle: string;
+    xTitle: string;
+    axisFormat: string;
+    valueFormat: string;
+}
+
+function byNameSpec(kind: "bars" | "dots", { order, series, nameTitle, xTitle, axisFormat, valueFormat }: ByNameOptions): VisualizationSpec {
+    return {
+        mark: kind === "bars" ? { type: "bar" } : { type: "point", filled: true, size: 70, opacity: 1 },
+        encoding: {
+            y: { field: "name", type: "nominal", title: null, sort: order, axis: { labelLimit: 220 } },
+            x: { field: "value", type: "quantitative", title: xTitle, axis: { format: axisFormat }, ...(kind === "bars" ? { stack: "zero" as const } : { scale: { zero: false } }) },
+            color: {
+                field: "series",
+                type: "nominal",
+                title: null,
+                scale: { domain: series.map((s) => s.label), range: series.map((s) => s.colour) },
+                legend: { labelLimit: 0, orient: "top" },
+            },
+            ...(kind === "bars" ? { order: { field: "rank", type: "quantitative" as const } } : {}),
+            tooltip: [
+                { field: "name", type: "nominal", title: nameTitle },
+                { field: "series", type: "nominal", title: "Series" },
+                { field: "value", type: "quantitative", title: xTitle, format: valueFormat },
+            ],
+        },
+    };
+}
+
+/** Horizontal bars per name, with the series stacked. */
+export const stackedByNameSpec = (order: string[], series: SeriesDef[], nameTitle: string, xTitle: string, axisFormat = "~s", valueFormat = ",.0f") =>
+    byNameSpec("bars", { order, series, nameTitle, xTitle, axisFormat, valueFormat });
+
+/** One dot per series and name: for shares that are close together, where bars from 0 would all look the same. */
+export const dotsByNameSpec = (order: string[], series: SeriesDef[], nameTitle: string, xTitle: string, axisFormat = ".0%", valueFormat = ".1%") =>
+    byNameSpec("dots", { order, series, nameTitle, xTitle, axisFormat, valueFormat });
+
+export function byNameTable(rows: NamedValues[], series: SeriesDef[], format: string): DataTable {
+    return {
+        columns: [
+            { name: "name", displayName: "Name" },
+            { name: "series", displayName: "Series" },
+            { name: "value", displayName: "Value", format },
+            { name: "rank", displayName: "Order" },
+        ],
+        rows: rows.flatMap((r) => series.map((s, i) => [r.name, s.label, r.values[s.label] ?? null, i])) as DataTable["rows"],
+    };
+}
+
+/** Stacked columns per month. */
+export function stackedByMonthSpec(months: string[], series: SeriesDef[], yTitle: string): VisualizationSpec {
+    return {
+        mark: { type: "bar" },
+        encoding: {
+            x: { field: "name", type: "nominal", title: null, sort: months, axis: { labelAngle: -45 } },
+            y: { field: "value", type: "quantitative", title: yTitle, stack: "zero" },
+            color: {
+                field: "series",
+                type: "nominal",
+                title: null,
+                scale: { domain: series.map((s) => s.label), range: series.map((s) => s.colour) },
+                legend: { labelLimit: 0, orient: "top" },
+            },
+            order: { field: "rank", type: "quantitative" },
+            tooltip: [
+                { field: "name", type: "nominal", title: "Month" },
+                { field: "series", type: "nominal", title: "Series" },
+                { field: "value", type: "quantitative", title: yTitle, format: ",.0f" },
+            ],
+        },
+    };
+}

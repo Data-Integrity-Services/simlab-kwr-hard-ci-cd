@@ -1,5 +1,6 @@
 import { ErrorCard } from "@/components/kw/error-card";
 import { useOccupancy } from "@/components/kw/occupancy/data";
+import { OccupancyByPropertyChart, OccupancyByUnitTypeChart } from "@/components/kw/occupancy/by-name-charts";
 import { OccupancyKpiCards } from "@/components/kw/occupancy/kpi-cards";
 import { OccupancyByPropertyTable, OccupancyByUnitTypeTable } from "@/components/kw/occupancy/tables";
 import { OccupancyTrendChart } from "@/components/kw/occupancy/trend-chart";
@@ -9,7 +10,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-5 Occupancy (BR-16/17): residential only, day-weighted over the period. */
 export function Occupancy() {
-    const { totals, properties, unitTypes, trend, trendLoading, error } = useOccupancy();
+    const { totals, properties, unitTypes, trend, propertiesLoading, unitTypesLoading, trendLoading, error } = useOccupancy();
     return (
         <PageBody>
             <PageHeader
@@ -18,11 +19,15 @@ export function Occupancy() {
             />
             {error && <ErrorCard message={error} />}
             <OccupancyKpiCards totals={totals} />
-            <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <OccupancyTrendChart trend={trend} loading={trendLoading} />
-                <OccupancyByUnitTypeTable rows={unitTypes} />
+            <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <OccupancyTrendChart trend={trend} loading={trendLoading} />
+                    <OccupancyByUnitTypeChart rows={unitTypes} loading={unitTypesLoading} />
+                </div>
+                <OccupancyByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
             <OccupancyByPropertyTable rows={properties} />
+            <OccupancyByUnitTypeTable rows={unitTypes} />
         </PageBody>
     );
 }

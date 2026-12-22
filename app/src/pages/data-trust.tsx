@@ -1,4 +1,5 @@
 import { useDataTrust } from "@/components/kw/data-trust/data";
+import { LoadAgeChart } from "@/components/kw/data-trust/load-age-chart";
 import { PortfolioCards } from "@/components/kw/data-trust/portfolio-cards";
 import { SnapshotBadge } from "@/components/kw/data-trust/snapshot-badge";
 import { IncidentsTable, IssuesTable } from "@/components/kw/data-trust/tables";
@@ -18,6 +19,7 @@ export function DataTrust() {
                 <SnapshotBadge at={snapshotAt} />
             </PageHeader>
             <PortfolioCards {...portfolios} />
+            <LoadAgeChart {...portfolios} />
             <IssuesTable {...issues} />
             <IncidentsTable {...incidents} />
         </PageBody>

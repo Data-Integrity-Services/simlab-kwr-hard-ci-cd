@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useKwQuery } from "@/hooks/use-kw-query";
 import { r2LinesQuery, r2NoiQuery, r2SectionsQuery } from "@/lib/kw/dax";
 import { useFilters } from "@/lib/kw/filters";
-import { readLines, readNoi, readSections } from "@/lib/kw/statement";
+import { priorPeriod, readLines, readNoi, readSections } from "@/lib/kw/statement";
 
 /** R-2 data: tree lines, section totals and the NOI row for the period. */
 export function useIncomeStatement() {
@@ -14,7 +14,12 @@ export function useIncomeStatement() {
     const lines = useMemo(() => readLines(linesQ.table), [linesQ.table]);
     const totals = useMemo(() => readSections(sectionsQ.table), [sectionsQ.table]);
     const noi = useMemo(() => readNoi(noiQ.table), [noiQ.table]);
+    const prior = filters.month ? priorPeriod(filters.month, filters.period) : null;
     return {
+        /** First and last month of the same period last year. */
+        prior,
+        /** False when the data starts after that period does; the comparison is then left out. */
+        hasPrior: !!(prior && noi?.firstMonth && noi.firstMonth <= prior.start),
         lines,
         totals,
         noi,

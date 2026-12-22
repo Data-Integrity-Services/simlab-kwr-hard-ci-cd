@@ -1,4 +1,5 @@
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import { labelRepeatedNames } from "@/lib/kw/names";
 
 /** Pure readers for R-5 to R-7 results (unit tested). */
 
@@ -26,9 +27,10 @@ export interface Named<K extends string> {
 export function readByName<K extends string>(t: TableLike | undefined, codeCol: string, nameCol: string, keys: readonly K[]): Named<K>[] {
     if (!t) return [];
     const c = columnIndex(t, codeCol), n = columnIndex(t, nameCol);
-    return t.rows
+    const rows = t.rows
         .filter((row) => !isPlaceholderCode(row[c]))
         .map((row) => ({ code: String(row[c]), name: String(row[n] ?? row[c]), values: readNumbers(t, row, keys) }));
+    return labelRepeatedNames(rows); // two properties can share a name; charts and tables must keep them apart
 }
 
 export interface MonthRow<K extends string> {

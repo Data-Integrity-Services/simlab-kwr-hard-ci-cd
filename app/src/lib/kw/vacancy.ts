@@ -1,6 +1,6 @@
 import type { VisualizationSpec } from "@microsoft/fabric-visuals";
 import type { DataTable } from "@microsoft/fabric-visuals-core";
-import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import { columnIndex, monthKey, numberOrNull, optional, type TableLike } from "@/lib/kw/dax";
 import { AMBER_ABOVE, BANDS, BAND_COLOUR, BAND_LABEL, RED_ABOVE, RENEWAL_COLOUR, RENEWAL_STATUS, type Band, type RenewalStatus } from "@/lib/kw/constants";
 import { formatMonth } from "@/lib/kw/format";
 import { labelRepeatedNames } from "@/lib/kw/names";
@@ -11,14 +11,6 @@ import { sortBy } from "@/lib/kw/operations";
 export const noticeBand = (onNotice: number | null | undefined): Band =>
     onNotice === null || onNotice === undefined ? "none" : onNotice > RED_ABOVE ? "red" : onNotice > AMBER_ABOVE ? "amber" : "none";
 
-/** Like numberOrNull(row[col]), but null when the engine leaves an all-blank column out of the result. */
-export function optional(t: TableLike, row: unknown[], name: string): unknown {
-    try {
-        return row[columnIndex(t, name)] ?? null;
-    } catch {
-        return null;
-    }
-}
 const num = (t: TableLike, row: unknown[], name: string) => numberOrNull(optional(t, row, name));
 const text = (t: TableLike, row: unknown[], name: string): string | null => {
     const v = optional(t, row, name);

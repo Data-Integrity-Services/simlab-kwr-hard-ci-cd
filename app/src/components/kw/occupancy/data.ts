@@ -28,6 +28,8 @@ export function useOccupancy() {
         properties,
         unitTypes,
         trend,
+        propertiesLoading: propQ.isLoading || !on,
+        unitTypesLoading: unitQ.isLoading || !on,
         trendLoading: trendQ.isLoading || !on,
         error: totalsQ.error ?? propQ.error ?? unitQ.error ?? trendQ.error,
     };

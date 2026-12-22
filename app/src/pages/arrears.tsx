@@ -1,4 +1,5 @@
 import { ArrearsAgeChart } from "@/components/kw/arrears/age-chart";
+import { ArrearsByPropertyChart } from "@/components/kw/arrears/property-chart";
 import { useArrears } from "@/components/kw/arrears/data";
 import { ArrearsKpiCards } from "@/components/kw/arrears/kpi-cards";
 import { ArrearsByAgeTable, ArrearsByPropertyTable } from "@/components/kw/arrears/tables";
@@ -9,7 +10,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-7 Arrears (BR-19): balances at the selected month end; the period tabs do not apply. */
 export function Arrears() {
-    const { totals, tenants, allTenants, properties, tenantsLoading, error } = useArrears();
+    const { totals, tenants, allTenants, properties, propertiesLoading, tenantsLoading, error } = useArrears();
     return (
         <PageBody>
             <PageHeader
@@ -17,8 +18,13 @@ export function Arrears() {
                 help="Unpaid balances at the selected month end (BR-19), never summed over months; the period tabs do not apply. Prepays (credit balances) are shown separately and are not netted against arrears."
             />
             {error && <ErrorCard message={error} />}
-            <ArrearsKpiCards totals={totals} />
-            <ArrearsAgeChart tenants={tenants} loading={tenantsLoading} />
+            <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <ArrearsKpiCards totals={totals} />
+                    <ArrearsAgeChart tenants={tenants} loading={tenantsLoading} />
+                </div>
+                <ArrearsByPropertyChart rows={properties} loading={propertiesLoading} />
+            </div>
             <ArrearsByAgeTable tenants={tenants} total={allTenants} />
             <ArrearsByPropertyTable rows={properties} />
         </PageBody>

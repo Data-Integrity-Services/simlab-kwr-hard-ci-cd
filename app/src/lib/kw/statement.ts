@@ -1,4 +1,4 @@
-import { SECTIONS, columnIndex, numberOrNull, type Section, type TableLike } from "@/lib/kw/dax";
+import { SECTIONS, columnIndex, monthKey, numberOrNull, optional, type Period, type Section, type TableLike } from "@/lib/kw/dax";
 
 /** Shaping of the R-2 income statement rows (kept pure so it can be unit tested). */
 
@@ -7,6 +7,10 @@ export interface Amounts {
     budget: number | null;
     variance: number | null;
     variancePct: number | null;
+    /** Same period last year. */
+    prior: number | null;
+    change: number | null;
+    changePct: number | null;
 }
 
 export interface StatementLine extends Amounts {
@@ -39,6 +43,9 @@ function readAmounts(t: TableLike, row: unknown[]): Amounts {
         budget: numberOrNull(row[columnIndex(t, "Budget")]),
         variance: numberOrNull(row[columnIndex(t, "Variance")]),
         variancePct: numberOrNull(row[columnIndex(t, "VariancePct")]),
+        prior: numberOrNull(optional(t, row, "Prior")),
+        change: numberOrNull(optional(t, row, "Change")),
+        changePct: numberOrNull(optional(t, row, "ChangePct")),
     };
 }
 
@@ -64,7 +71,7 @@ export function readLines(t: TableLike | undefined): Record<Section, StatementLi
     return out;
 }
 
-export const NO_AMOUNTS: Amounts = { actual: null, budget: null, variance: null, variancePct: null };
+export const NO_AMOUNTS: Amounts = { actual: null, budget: null, variance: null, variancePct: null, prior: null, change: null, changePct: null };
 
 /** Section totals keyed by section; missing sections are blank. */
 export function readSections(t: TableLike | undefined): Record<Section, Amounts> {
@@ -75,9 +82,81 @@ export function readSections(t: TableLike | undefined): Record<Section, Amounts>
     return out;
 }
 
-export function readNoi(t: TableLike | undefined): (Amounts & { unmapped: number | null }) | undefined {
-    if (!t || !t.rows[0]) return undefined;
-    return { ...readAmounts(t, t.rows[0]), unmapped: numberOrNull(t.rows[0][columnIndex(t, "Unmapped")]) };
+export interface NoiRow extends Amounts {
+    unmapped: number | null;
+    /** Properties with actuals in the selected month, and in the same month last year. */
+    properties: number | null;
+    priorProperties: number | null;
+    /** First month with actuals for the selection. */
+    firstMonth: string | null;
+}
+
+export function readNoi(t: TableLike | undefined): NoiRow | undefined {
+    const row = t?.rows[0];
+    if (!t || !row) return undefined;
+    return {
+        ...readAmounts(t, row),
+        unmapped: numberOrNull(row[columnIndex(t, "Unmapped")]),
+        properties: numberOrNull(optional(t, row, "Properties")),
+        priorProperties: numberOrNull(optional(t, row, "PriorProperties")),
+        firstMonth: monthKey(optional(t, row, "FirstMonth")),
+    };
+}
+
+/** First and last month of the same period last year. */
+export function priorPeriod(month: string, period: Period): { start: string; end: string } {
+    const [y, m] = month.split("-").map(Number);
+    const key = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex, 1)).toISOString().slice(0, 10);
+    const end = key(y - 1, m - 1);
+    return { start: period === "MTD" ? end : period === "YTD" ? key(y - 1, 0) : key(y - 1, m - 12), end };
+}
+
+// ---------------------------------------------------------------- charts
+
+export interface WaterfallStep {
+    label: string;
+    kind: "total" | "cost";
+    /** The model amount shown. */
+    amount: number;
+    /** Where the bar starts and ends on the axis, low to high. */
+    range: [number, number];
+}
+
+/** Total revenue, then down by each operating expense line, to NOI. Both totals come from the model, not from the steps. */
+export function waterfallSteps(lines: StatementLine[], revenue: Amounts, noi: Amounts): WaterfallStep[] {
+    if (revenue.actual === null || noi.actual === null) return [];
+    const total = (label: string, amount: number): WaterfallStep => ({ label, kind: "total", amount, range: [Math.min(0, amount), Math.max(0, amount)] });
+    const out = [total("Total revenue", revenue.actual)];
+    let level = revenue.actual;
+    for (const l of lines) {
+        if (!l.actual) continue;
+        const next = level - l.actual;
+        out.push({ label: l.description, kind: "cost", amount: l.actual, range: [Math.min(level, next), Math.max(level, next)] });
+        level = next;
+    }
+    return [...out, total("NOI", noi.actual)];
+}
+
+export interface DifferenceBar {
+    label: string;
+    value: number;
+    pct: number | null;
+    actual: number | null;
+    base: number | null;
+    /** 1 favourable, -1 unfavourable, 0 no difference. */
+    favourable: 1 | -1 | 0;
+}
+
+/** One bar per revenue and opex line, against budget or the same period last year. Below the line is left out (BR-10). */
+export function differenceBars(lines: Record<Section, StatementLine[]>, against: "budget" | "prior"): DifferenceBar[] {
+    return (["Total revenue", "Total operating expenses"] as const).flatMap((s) =>
+        lines[s].flatMap((l) => {
+            const value = against === "budget" ? l.variance : l.change;
+            if (value === null) return [];
+            const pct = against === "budget" ? l.variancePct : l.changePct;
+            return [{ label: l.description, value, pct, actual: l.actual, base: l[against], favourable: favourable(value, SECTION_RULE[s] ?? "higher") }];
+        }),
+    );
 }
 
 export interface AccountRow extends Amounts {

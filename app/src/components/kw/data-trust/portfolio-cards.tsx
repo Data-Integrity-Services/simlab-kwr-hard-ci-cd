@@ -4,7 +4,7 @@ import { ErrorCard } from "@/components/kw/error-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { STATUS_TONE } from "@/lib/kw/constants";
+import { LOAD_AGE_AMBER, STATUS_TONE } from "@/lib/kw/constants";
 import { useFilters } from "@/lib/kw/filters";
 import { formatAmount, formatMonth } from "@/lib/kw/format";
 import { formatAge, formatUtcDateTime, type TrustRow } from "@/lib/kw/trust";
@@ -40,7 +40,7 @@ function PortfolioCard({ row, month }: { row: TrustRow; month: string | null }) 
                     {row.status === "Green" ? "All checks passed." : row.reasons || "—"}
                 </p>
                 <dl>
-                    <Fact label="Last successful load" tone={row.loadAgeHours !== null && row.loadAgeHours > 26 ? "text-caution" : undefined}>
+                    <Fact label="Last successful load" tone={row.loadAgeHours !== null && row.loadAgeHours > LOAD_AGE_AMBER ? "text-caution" : undefined}>
                         {formatUtcDateTime(row.lastLoad)} <span className="font-normal text-dis-muted-text">({formatAge(row.loadAgeHours)})</span>
                     </Fact>
                     <Fact label="Latest load status" tone={row.lastLoadStatus?.toLowerCase().includes("failed") ? "text-unfavourable" : undefined}>

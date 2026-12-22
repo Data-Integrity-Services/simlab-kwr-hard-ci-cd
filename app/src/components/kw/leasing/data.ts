@@ -17,6 +17,6 @@ export function useLeasing() {
         () => readByName(propQ.table, "PropertyCode", "PropertyName", LEASING_KEYS).sort((a, b) => a.name.localeCompare(b.name)),
         [propQ.table],
     );
-    const trend = useMemo(() => readMonths(trendQ.table, ["TradeOutNew", "TradeOutRenewal", "TradeOutBlended"] as const), [trendQ.table]);
-    return { totals, properties, trend, trendLoading: trendQ.isLoading || !on, error: totalsQ.error ?? propQ.error ?? trendQ.error };
+    const trend = useMemo(() => readMonths(trendQ.table, ["New", "Renewals", "TradeOutNew", "TradeOutRenewal", "TradeOutBlended"] as const), [trendQ.table]);
+    return { totals, properties, propertiesLoading: propQ.isLoading || !on, trend, trendLoading: trendQ.isLoading || !on, error: totalsQ.error ?? propQ.error ?? trendQ.error };
 }

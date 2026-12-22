@@ -47,6 +47,7 @@ export function useArrears() {
         tenants,
         allTenants,
         properties,
+        propertiesLoading: propQ.isLoading || !on,
         tenantsLoading: tenantQ.isLoading || !on,
         error: totalsQ.error ?? tenantQ.error ?? propQ.error,
     };

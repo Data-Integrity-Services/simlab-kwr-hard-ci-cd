@@ -164,11 +164,30 @@ export const UNMAPPED_TREE = "UNMAPPED";
 export const SECTIONS = ["Total revenue", "Total operating expenses", "Total below the line"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-const pMeasures = (p: Period) =>
+/**
+ * The same model measure one year earlier. The period measures use the filtered month as their anchor, so
+ * moving the month filter back 12 months gives the same MTD, YTD or T12 window last year.
+ */
+export function lastYear(measure: string, month: string): string {
+    const [y, m] = month.split("-").map(Number);
+    return `CALCULATE ( ${measure}, TREATAS ( { ${daxDate(`${y - 1}-${String(m).padStart(2, "0")}-01`)} }, DimMonth[MonthDate] ) )`;
+}
+
+/** Same period last year and the change; the % uses the absolute base, like the model's variance %. */
+function priorCols(measure: string, f: KwFilters): string {
+    if (!f.month) throw new Error("the comparison with last year needs a month");
+    const prior = lastYear(measure, f.month);
+    return `"Prior", ${prior},
+    "Change", ${measure} - ${prior},
+    "ChangePct", DIVIDE ( ${measure} - ${prior}, ABS ( ${prior} ) )`;
+}
+
+const pMeasures = (f: KwFilters, p = f.period) =>
     `"Actual", ${periodMeasure("Actual", p)},
     "Budget", ${periodMeasure("Budget", p)},
     "Variance", ${periodMeasure("Variance", p)},
-    "VariancePct", ${periodMeasure("Variance %", p)}`;
+    "VariancePct", ${periodMeasure("Variance %", p)},
+    ${priorCols(periodMeasure("Actual", p), f)}`;
 
 /** One row per kw_is tree line, with its sort key and indent. Lines without data still show. */
 export function r2LinesQuery(f: KwFilters): string {
@@ -179,7 +198,7 @@ SUMMARIZECOLUMNS (
     DimAccount[TreeLineCode],
     DimAccount[TreeLineDescription],
     ${args.join(",\n    ")},
-    ${pMeasures(f.period)},
+    ${pMeasures(f)},
     "Sort", CALCULATE ( MIN ( DimAccount[TreeDetailId] ) ),
     "Indent", CALCULATE ( MIN ( DimAccount[TreeIndent] ) )
 )`;
@@ -191,11 +210,14 @@ export function r2SectionsQuery(f: KwFilters): string {
     return `EVALUATE
 SUMMARIZECOLUMNS (
     DimAccount[Section],${args.length ? `\n    ${args.join(",\n    ")},` : ""}
-    ${pMeasures(f.period)}
+    ${pMeasures(f)}
 )`;
 }
 
-/** NOI row and the unmapped amount for the period. */
+/** Properties with actuals in the month(s) in the filter. */
+const PROPERTY_COUNT = `CALCULATE ( DISTINCTCOUNT ( FactFinancial[PropertyKey] ), FactFinancial[AmountType] = "Actual" )`;
+
+/** NOI row, the unmapped amount, and what is needed to say whether last year is comparable. */
 export function r2NoiQuery(f: KwFilters): string {
     const p = f.period;
     const row = `ROW (
@@ -203,7 +225,11 @@ export function r2NoiQuery(f: KwFilters): string {
         "Budget", ${periodMeasure("NOI budget", p)},
         "Variance", ${periodMeasure("NOI variance", p)},
         "VariancePct", ${periodMeasure("NOI variance %", p)},
-        "Unmapped", ${periodMeasure("Unmapped amount", p)}
+        "Unmapped", ${periodMeasure("Unmapped amount", p)},
+        ${priorCols(periodMeasure("NOI", p), f)},
+        "Properties", ${PROPERTY_COUNT},
+        "PriorProperties", ${lastYear(PROPERTY_COUNT, f.month ?? "")},
+        "FirstMonth", CALCULATE ( MIN ( DimMonth[MonthDate] ), FILTER ( ALL ( DimMonth[MonthDate] ), NOT ISBLANK ( [Actual] ) ) )
     )`;
     return `EVALUATE\n${withFilters(row, filterArgs(f, { month: true }))}`;
 }
@@ -218,7 +244,7 @@ SUMMARIZECOLUMNS (
     DimAccount[AccountCode],
     DimAccount[AccountDescription],
     ${args.join(",\n    ")},
-    ${pMeasures(f.period)}
+    ${pMeasures(f)}
 )
 ORDER BY DimAccount[AccountCode]`;
 }
@@ -323,7 +349,7 @@ export const r6TrendQuery = (f: KwFilters, months = 13): string =>
     byQuery(
         ["DimMonth[MonthDate]"],
         monthlyWindow(f, months),
-        [`"TradeOutNew", [Trade-out % (new)]`, `"TradeOutRenewal", [Trade-out % (renewal)]`, `"TradeOutBlended", [Trade-out % (blended)]`, `"Period status", [Period status]`],
+        [`"New", [New leases]`, `"Renewals", [Renewals]`, `"TradeOutNew", [Trade-out % (new)]`, `"TradeOutRenewal", [Trade-out % (renewal)]`, `"TradeOutBlended", [Trade-out % (blended)]`, `"Period status", [Period status]`],
         "DimMonth[MonthDate]",
     );
 
@@ -549,4 +575,13 @@ export function monthKey(v: unknown): string | null {
     if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-01`;
     if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return `${v.slice(0, 7)}-01`;
     return null;
+}
+
+/** Like numberOrNull(row[col]), but null when the engine leaves an all-blank column out of the result. */
+export function optional(t: TableLike, row: unknown[], name: string): unknown {
+    try {
+        return row[columnIndex(t, name)] ?? null;
+    } catch {
+        return null;
+    }
 }

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { BUCKET_BAR_SPEC, SPARK_SPEC, bucketBarTable, multiLineSpec, multiLineTable, propertyCountChanges, sparkTable } from "./charts";
+import { BUCKET_BAR_SPEC, byNameTable, SPARK_SPEC, bucketBarTable, multiLineSpec, multiLineTable, propertyCountChanges, sparkTable } from "./charts";
 import { isPlaceholderCode, readByName, readMonths, readRow, sortBy } from "./operations";
 
 // Synthetic numbers only (no model data).
@@ -79,5 +79,16 @@ describe("R-5 to R-7 charts render", () => {
         const r = await renderVisualToSvg(BUCKET_BAR_SPEC, { data, width: 600, height: 320 });
         expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
         expect(r.renderedDataMarkCount).toBe(8);
+    });
+});
+
+describe("charts by name (UI feedback step 4)", () => {
+    const series = [{ label: "A", colour: "#22406e" }, { label: "B", colour: "#9fb3d1" }];
+    it("keeps two properties with the same name apart", () => {
+        const t = { columns: [{ name: "PropertyCode" }, { name: "PropertyName" }, { name: "V" }], rows: [["p1", "Westlake", 1], ["p2", "Westlake", 2], ["p3", "Elm", 3]] };
+        expect(readByName(t, "PropertyCode", "PropertyName", ["V"] as const).map((r) => r.name)).toEqual(["Westlake (p1)", "Westlake (p2)", "Elm"]);
+    });
+    it("writes one row per name and series, blank when a series is missing", () => {
+        expect(byNameTable([{ name: "Elm", values: { A: 5 } }], series, "#,0").rows).toEqual([["Elm", "A", 5, 0], ["Elm", "B", null, 1]]);
     });
 });

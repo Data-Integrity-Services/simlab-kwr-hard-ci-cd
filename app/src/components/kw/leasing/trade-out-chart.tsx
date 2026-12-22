@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { ChartCard } from "@/components/kw/chart";
 import { multiLineSpec, multiLineTable } from "@/lib/kw/charts";
-import { TRADE_OUT_LABEL, TRADE_OUT_SERIES } from "@/lib/kw/constants";
+import { TRADE_OUT_SERIES, type TRADE_OUT_LABEL } from "@/lib/kw/constants";
 import type { MonthRow } from "@/lib/kw/operations";
 
 const SPEC = multiLineSpec(TRADE_OUT_SERIES, "Trade-out %", ".1%");
@@ -13,9 +13,9 @@ export function TradeOutChart({ trend, loading }: { trend: MonthRow<keyof typeof
                 trend.map((m) => ({
                     ...m,
                     values: {
-                        [TRADE_OUT_LABEL.TradeOutNew]: m.values.TradeOutNew,
-                        [TRADE_OUT_LABEL.TradeOutRenewal]: m.values.TradeOutRenewal,
-                        [TRADE_OUT_LABEL.TradeOutBlended]: m.values.TradeOutBlended,
+                        New: m.values.TradeOutNew,
+                        Renewal: m.values.TradeOutRenewal,
+                        Blended: m.values.TradeOutBlended,
                     },
                 })),
                 TRADE_OUT_SERIES.map((s) => s.label),
@@ -25,7 +25,7 @@ export function TradeOutChart({ trend, loading }: { trend: MonthRow<keyof typeof
     return (
         <ChartCard
             title="Trade-out %, last 13 months"
-            subtitle="Each month on its own: new, renewal and blended. Dashed lines are preliminary months."
+            subtitle="Each month on its own. Dashed lines are preliminary."
             loading={loading}
             spec={SPEC}
             data={data}

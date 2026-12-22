@@ -82,10 +82,11 @@ export const OCCUPANCY_SERIES: SeriesDef[] = [
 export const LEASING_KEYS = ["New", "Renewals", "TradeOutNew", "TradeOutRenewal", "TradeOutBlended", "InBand", "BandExceptions"] as const;
 export type LeasingKey = (typeof LEASING_KEYS)[number];
 export const TRADE_OUT_LABEL = { TradeOutNew: "Trade-out % (new)", TradeOutRenewal: "Trade-out % (renewal)", TradeOutBlended: "Trade-out % (blended)" } as const;
+/** Short names: the chart title already says trade-out %. */
 export const TRADE_OUT_SERIES: SeriesDef[] = [
-    { label: TRADE_OUT_LABEL.TradeOutNew, colour: COLOURS.accent },
-    { label: TRADE_OUT_LABEL.TradeOutRenewal, colour: COLOURS.budget },
-    { label: TRADE_OUT_LABEL.TradeOutBlended, colour: COLOURS.actual },
+    { label: "New", colour: COLOURS.accent },
+    { label: "Renewal", colour: COLOURS.budget },
+    { label: "Blended", colour: COLOURS.actual },
 ];
 
 // ---------------------------------------------------------------- R-7 Arrears
@@ -134,3 +135,23 @@ export const BAND_COLOUR: Record<Band, string> = { red: COLOURS.unfavourable, am
 export const RENEWAL_STATUS = ["Renewed", "Not renewed", "Not known yet"] as const;
 export type RenewalStatus = (typeof RENEWAL_STATUS)[number];
 export const RENEWAL_COLOUR: Record<RenewalStatus, string> = { Renewed: COLOURS.actual, "Not renewed": COLOURS.notRenewed, "Not known yet": COLOURS.notKnown };
+
+// ---------------------------------------------------------------- charts first (UI feedback step 4)
+
+export const LEASE_KIND_SERIES: SeriesDef[] = [
+    { label: "New leases", colour: COLOURS.actual },
+    { label: "Renewals", colour: COLOURS.budget },
+];
+export const TENANT_SERIES: SeriesDef[] = [
+    { label: TENANT_LABEL.current, colour: COLOURS.actual },
+    { label: TENANT_LABEL.former, colour: COLOURS.budget },
+];
+
+/** R-8 limits on hours since the last successful load (same as TRUST_RULE_HELP). */
+export const LOAD_AGE_AMBER = 26;
+export const LOAD_AGE_RED = 50;
+export const LOAD_AGE_SERIES: SeriesDef[] = [
+    { label: "26 h or less", colour: COLOURS.favourable },
+    { label: "over 26 h", colour: COLOURS.amber },
+    { label: "over 50 h", colour: COLOURS.unfavourable },
+];

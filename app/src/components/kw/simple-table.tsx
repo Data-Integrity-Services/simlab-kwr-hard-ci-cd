@@ -40,7 +40,7 @@ export function SimpleTable<T>({
                 {subtitle && <p className="text-xs text-dis-muted-text">{subtitle}</p>}
             </CardHeader>
             {/* one scroll area (not the inner one of Table), so the header stays in view and a scrollbar is never out of sight */}
-            <CardContent className="max-h-[520px] overflow-auto px-0 [&_[data-slot=table-container]]:overflow-visible">
+            <CardContent className="max-h-[520px] overflow-auto px-0 [&_[data-slot=table-container]]:overflow-visible [&_:is(td,th):first-child]:pl-4 [&_:is(td,th):last-child]:pr-4">
                 <Table>
                     <TableHeader className="sticky top-0 z-[1] bg-white shadow-[0_1px_0_var(--color-dis-border)]">
                         <TableRow>

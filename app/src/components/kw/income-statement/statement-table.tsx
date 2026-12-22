@@ -47,13 +47,13 @@ function useOpenLines(): OpenLines {
     return { has: (key) => open.has(key), toggle };
 }
 
-function SectionRows({ section, lines, total, open }: { section: Section; lines: StatementLine[]; total: Amounts; open: OpenLines }) {
+function SectionRows({ section, lines, total, open, hasPrior }: { section: Section; lines: StatementLine[]; total: Amounts; open: OpenLines; hasPrior: boolean }) {
     const belowTheLine = section === "Total below the line";
     const rule = SECTION_RULE[section];
     return (
         <>
             <TableRow className="bg-dis-page hover:bg-dis-page">
-                <TableCell colSpan={5} className="pt-4 text-xs font-semibold tracking-wide text-dis-navy uppercase">
+                <TableCell colSpan={8} className="pt-4 text-xs font-semibold tracking-wide text-dis-navy uppercase">
                     {SECTION_LABEL[section].header}
                     {belowTheLine && <NotPartOfNoi />}
                 </TableCell>
@@ -68,9 +68,9 @@ function SectionRows({ section, lines, total, open }: { section: Section; lines:
                                     {line.description}
                                 </ExpandButton>
                             </TableCell>
-                            <AmountCells a={line} rule={rule} />
+                            <AmountCells a={line} rule={rule} hasPrior={hasPrior} />
                         </TableRow>
-                        {open.has(key) && <AccountRows tree={IS_TREE} line={line.code} rule={rule} />}
+                        {open.has(key) && <AccountRows tree={IS_TREE} line={line.code} rule={rule} hasPrior={hasPrior} />}
                     </Fragment>
                 );
             })}
@@ -79,13 +79,13 @@ function SectionRows({ section, lines, total, open }: { section: Section; lines:
                     {SECTION_LABEL[section].total}
                     {belowTheLine && <NotPartOfNoi />}
                 </TableCell>
-                <AmountCells a={total} rule={rule} />
+                <AmountCells a={total} rule={rule} hasPrior={hasPrior} />
             </TableRow>
         </>
     );
 }
 
-function UnmappedRows({ amount, open }: { amount: number | null; open: OpenLines }) {
+function UnmappedRows({ amount, open, hasPrior }: { amount: number | null; open: OpenLines; hasPrior: boolean }) {
     const nonZero = hasUnmapped(amount);
     return (
         <>
@@ -96,31 +96,34 @@ function UnmappedRows({ amount, open }: { amount: number | null; open: OpenLines
                     </ExpandButton>
                 </TableCell>
                 <TableCell className={cn("text-right tabular-nums", nonZero && "text-unfavourable")}>{formatAmount(amount)}</TableCell>
-                <TableCell colSpan={3} className="text-xs font-normal text-dis-muted-text">
+                <TableCell colSpan={6} className="text-xs font-normal text-dis-muted-text">
                     Actuals on accounts outside the KW tree. Not included in any line above.
                 </TableCell>
             </TableRow>
-            {open.has(UNMAPPED_TREE) && <AccountRows tree={UNMAPPED_TREE} line={null} rule={null} />}
+            {open.has(UNMAPPED_TREE) && <AccountRows tree={UNMAPPED_TREE} line={null} rule={null} hasPrior={hasPrior} />}
         </>
     );
 }
 
 /** The kw_is statement: revenue, opex, NOI, below the line and unmapped accounts. A line opens its accounts. */
-export function StatementTable({ lines, totals, noi, isLoading }: IncomeStatementData) {
+export function StatementTable({ lines, totals, noi, hasPrior, isLoading }: IncomeStatementData) {
     const open = useOpenLines();
     if (isLoading) return <Skeleton className="h-[480px] rounded-xl bg-white" />;
-    const section = (s: Section) => <SectionRows section={s} lines={lines[s]} total={totals[s]} open={open} />;
+    const section = (s: Section) => <SectionRows section={s} lines={lines[s]} total={totals[s]} open={open} hasPrior={hasPrior} />;
     return (
         <Card className="py-0">
             <CardContent className="overflow-x-auto px-0">
-                <Table>
+                <Table className="text-xs 2xl:text-sm">
                     <TableHeader className="bg-white">
                         <TableRow>
-                            <TableHead className="w-[40%]">Line</TableHead>
+                            <TableHead className="w-[26%]">Line</TableHead>
                             <TableHead className="text-right">Actual</TableHead>
                             <TableHead className="text-right">Budget</TableHead>
                             <TableHead className="text-right">Variance</TableHead>
                             <TableHead className="text-right">Variance %</TableHead>
+                            <TableHead className="border-l border-dis-border text-right">Last year</TableHead>
+                            <TableHead className="text-right">Change</TableHead>
+                            <TableHead className="text-right">Change %</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -128,10 +131,10 @@ export function StatementTable({ lines, totals, noi, isLoading }: IncomeStatemen
                         {section("Total operating expenses")}
                         <TableRow className="border-y-2 border-dis-navy bg-secondary font-bold text-dis-navy hover:bg-secondary">
                             <TableCell className="py-2.5">NOI</TableCell>
-                            <AmountCells a={noi ?? NO_AMOUNTS} rule="higher" />
+                            <AmountCells a={noi ?? NO_AMOUNTS} rule="higher" hasPrior={hasPrior} />
                         </TableRow>
                         {section("Total below the line")}
-                        <UnmappedRows amount={noi?.unmapped ?? null} open={open} />
+                        <UnmappedRows amount={noi?.unmapped ?? null} open={open} hasPrior={hasPrior} />
                     </TableBody>
                 </Table>
             </CardContent>

@@ -8,7 +8,7 @@ export function ArrearsKpiCards({ totals: t }: { totals: ArrearsTotals }) {
     const { filters } = useFilters();
     const at = filters.month ? `at ${formatMonth(filters.month)} month end` : "";
     return (
-        <KpiRow loading={!t} count={6}>
+        <KpiRow loading={!t} count={6} narrow>
             <Kpi title="Total arrears" subtitle={at} value={formatMoneyShort(t?.TotalArrears)} />
             <Kpi title={TENANT_LABEL.current} subtitle={at} value={formatMoneyShort(t?.Current)} />
             <Kpi title={TENANT_LABEL.former} subtitle={at} value={formatMoneyShort(t?.Former)} />
