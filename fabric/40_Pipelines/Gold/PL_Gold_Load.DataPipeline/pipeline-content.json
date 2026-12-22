@@ -2,21 +2,10 @@
   "properties": {
     "activities": [
       {
-        "name": "Build_Gold",
-        "description": "Stages every enabled Gold table into LH_Gold.stg (incremental windows, full, or backfill); any build error stops the run",
         "type": "TridentNotebook",
-        "dependsOn": [],
-        "policy": {
-          "timeout": "0.02:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
         "typeProperties": {
           "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "sessionTag": "gold",
           "parameters": {
             "run_id": {
               "value": {
@@ -65,21 +54,22 @@
               "value": "",
               "type": "String"
             }
-          }
-        }
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Build_Gold",
+        "description": "Stages every enabled Gold table into LH_Gold.stg (incremental windows, full, or backfill); any build error stops the run",
+        "dependsOn": []
       },
       {
-        "name": "Check_Gold_DQ",
-        "description": "Toggleable staging DQ branch: pass run_dq=false or Deactivate this activity in Fabric UI (Succeeded) to skip DQ without stopping publish",
         "type": "IfCondition",
-        "dependsOn": [
-          {
-            "activity": "Build_Gold",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
         "typeProperties": {
           "expression": {
             "value": "@bool(pipeline().parameters.run_dq)",
@@ -87,21 +77,10 @@
           },
           "ifTrueActivities": [
             {
-              "name": "Run_Gold_DQ",
-              "description": "Runs active GOLD DQ rules on LH_Gold.stg before publish; any error rule blocks Publish_Gold",
               "type": "TridentNotebook",
-              "dependsOn": [],
-              "policy": {
-                "timeout": "0.01:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureOutput": false,
-                "secureInput": false
-              },
               "typeProperties": {
                 "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
                 "workspaceId": "00000000-0000-0000-0000-000000000000",
-                "sessionTag": "gold",
                 "parameters": {
                   "run_id": {
                     "value": {
@@ -144,36 +123,39 @@
                     },
                     "type": "String"
                   }
-                }
-              }
+                },
+                "sessionTag": "gold"
+              },
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Run_Gold_DQ",
+              "description": "Runs active GOLD DQ rules on LH_Gold.stg before publish; any error rule blocks Publish_Gold",
+              "dependsOn": []
             }
           ],
           "ifFalseActivities": []
-        }
-      },
-      {
-        "name": "Publish_Gold",
-        "description": "Publishes checked staging tables from LH_Gold.stg to LH_Gold.dbo using the exact windows staged by Build_Gold",
-        "type": "TridentNotebook",
+        },
+        "name": "Check_Gold_DQ",
+        "description": "Toggleable staging DQ branch: pass run_dq=false or Deactivate this activity in Fabric UI (Succeeded) to skip DQ without stopping publish",
         "dependsOn": [
           {
-            "activity": "Check_Gold_DQ",
+            "activity": "Build_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.02:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
+        ]
+      },
+      {
+        "type": "TridentNotebook",
         "typeProperties": {
           "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "sessionTag": "gold",
           "parameters": {
             "run_id": {
               "value": {
@@ -216,28 +198,29 @@
               },
               "type": "String"
             }
-          }
-        }
-      },
-      {
-        "name": "Finish_Gold",
-        "description": "Writes the refresh time and scope to log.gold_refresh, only after Publish_Gold succeeded",
-        "type": "SqlServerStoredProcedure",
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Publish_Gold",
+        "description": "Publishes checked staging tables from LH_Gold.stg to LH_Gold.dbo using the exact windows staged by Build_Gold",
         "dependsOn": [
           {
-            "activity": "Publish_Gold",
+            "activity": "Check_Gold_DQ",
             "dependencyConditions": [
               "Succeeded"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
         "typeProperties": {
           "storedProcedureName": "[config].[usp_gold_finish]",
           "storedProcedureParameters": {
@@ -266,35 +249,35 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
-      },
-      {
-        "name": "Open_Incidents",
-        "description": "Opens/closes incidents based on this run's Gold DQ results (no-op if DQ was skipped or wrote 0 rows)",
-        "type": "SqlServerStoredProcedure",
-        "dependsOn": [
-          {
-            "activity": "Check_Gold_DQ",
-            "dependencyConditions": [
-              "Completed"
-            ]
-          }
-        ],
+        },
         "policy": {
-          "timeout": "0.01:00:00",
+          "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
+        "name": "Finish_Gold",
+        "description": "Writes the refresh time and scope to log.gold_refresh, only after Publish_Gold succeeded",
+        "dependsOn": [
+          {
+            "activity": "Publish_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
         "typeProperties": {
           "storedProcedureName": "[config].[usp_incident_from_dq]",
           "storedProcedureParameters": {
@@ -307,20 +290,59 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Open_Incidents",
+        "description": "Opens/closes incidents based on this run's Gold DQ results (no-op if DQ was skipped or wrote 0 rows)",
+        "dependsOn": [
+          {
+            "activity": "Check_Gold_DQ",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
       },
       {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[log].[usp_trust_snapshot]"
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
         "name": "Snapshot_Trust",
         "description": "Refreshes the R-8 data-trust snapshot (log.portfolio_trust) after Gold load and DQ incident update",
-        "type": "SqlServerStoredProcedure",
         "dependsOn": [
           {
             "activity": "Open_Incidents",
@@ -336,50 +358,10 @@
               "Skipped"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.01:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
-        "typeProperties": {
-          "storedProcedureName": "[log].[usp_trust_snapshot]"
-        },
-        "linkedService": {
-          "name": "WH_Config",
-          "properties": {
-            "annotations": [],
-            "type": "DataWarehouse",
-            "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
-              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
-          }
-        }
+        ]
       },
       {
-        "name": "SP_Gold_Failed",
-        "description": "Logs Gold run failure in WH_Config when Build_Gold, Check_Gold_DQ, Publish_Gold, or Finish_Gold failed",
         "type": "SqlServerStoredProcedure",
-        "dependsOn": [
-          {
-            "activity": "Finish_Gold",
-            "dependencyConditions": [
-              "Skipped",
-              "Failed"
-            ]
-          }
-        ],
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
         "typeProperties": {
           "storedProcedureName": "[config].[usp_gold_log_failed]",
           "storedProcedureParameters": {
@@ -396,15 +378,33 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SP_Gold_Failed",
+        "description": "Logs Gold run failure in WH_Config when Build_Gold, Check_Gold_DQ, Publish_Gold, or Finish_Gold failed",
+        "dependsOn": [
+          {
+            "activity": "Finish_Gold",
+            "dependencyConditions": [
+              "Skipped",
+              "Failed"
+            ]
+          }
+        ]
       }
     ],
     "parameters": {

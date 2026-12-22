@@ -2,21 +2,8 @@
   "properties": {
     "activities": [
       {
-        "name": "Run_Bronze",
         "type": "InvokePipeline",
-        "dependsOn": [],
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
         "typeProperties": {
-          "waitOnCompletion": true,
-          "operationType": "InvokeFabricPipeline",
-          "pipelineId": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
             "run_id": {
               "value": "@pipeline().RunId",
@@ -34,35 +21,28 @@
               "value": "@coalesce(pipeline().parameters.to_month, '')",
               "type": "Expression"
             }
-          }
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "cf102d3a-e4ca-9969-40ff-d4a273831ea1",
+          "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
           "connection": "3a008d22-319b-4809-9501-f359909b8656"
-        }
-      },
-      {
-        "name": "Run_Silver",
-        "type": "InvokePipeline",
-        "dependsOn": [
-          {
-            "activity": "Run_Bronze",
-            "dependencyConditions": [
-              "Completed"
-            ]
-          }
-        ],
+        },
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
+        "name": "Run_Bronze",
+        "dependsOn": []
+      },
+      {
+        "type": "InvokePipeline",
         "typeProperties": {
-          "waitOnCompletion": true,
-          "operationType": "InvokeFabricPipeline",
-          "pipelineId": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
             "run_id": {
               "value": "@pipeline().RunId",
@@ -76,35 +56,35 @@
               "value": "@coalesce(pipeline().parameters.to_month, '')",
               "type": "Expression"
             }
-          }
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "336149d1-bbd2-b5b7-4017-d0495c5ab8f0",
+          "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
           "connection": "3a008d22-319b-4809-9501-f359909b8656"
-        }
-      },
-      {
-        "name": "Run_Gold",
-        "type": "InvokePipeline",
-        "dependsOn": [
-          {
-            "activity": "Run_Silver",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
+        },
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
+        "name": "Run_Silver",
+        "dependsOn": [
+          {
+            "activity": "Run_Bronze",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "InvokePipeline",
         "typeProperties": {
-          "waitOnCompletion": true,
-          "operationType": "InvokeFabricPipeline",
-          "pipelineId": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
           "parameters": {
             "run_id": {
               "value": "@pipeline().RunId",
@@ -124,31 +104,34 @@
               "value": "@pipeline().parameters.run_dq",
               "type": "Expression"
             }
-          }
+          },
+          "waitOnCompletion": true,
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "pipelineId": "350e2659-0546-a1b6-4ebb-d93f8b4dbbff",
+          "operationType": "InvokeFabricPipeline"
         },
         "externalReferences": {
           "connection": "3a008d22-319b-4809-9501-f359909b8656"
-        }
-      },
-      {
-        "name": "SP_Nightly_Finish",
-        "type": "SqlServerStoredProcedure",
-        "dependsOn": [
-          {
-            "activity": "Run_Gold",
-            "dependencyConditions": [
-              "Completed",
-              "Skipped"
-            ]
-          }
-        ],
+        },
         "policy": {
           "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
+        "name": "Run_Gold",
+        "dependsOn": [
+          {
+            "activity": "Run_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
         "typeProperties": {
           "storedProcedureName": "[log].[usp_nightly_finish]",
           "storedProcedureParameters": {
@@ -164,68 +147,23 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
-      },
-      {
-        "name": "Send_Failure_Alert",
-        "description": "E-mails the alert when the nightly load failed",
-        "type": "Office365Email",
-        "dependsOn": [
-          {
-            "activity": "SP_Nightly_Finish",
-            "dependencyConditions": [
-              "Failed"
-            ]
-          }
-        ],
+        },
         "policy": {
-          "timeout": "0.01:00:00",
+          "timeout": "0.12:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
-        "typeProperties": {
-          "to": "sam.ismatov@diservicesinc.com",
-          "subject": {
-            "value": "@concat('KWR nightly load FAILED (run ', pipeline().RunId, ')')",
-            "type": "Expression"
-          },
-          "body": "@concat('The nightly load failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log (this run id) and R-8 Data trust.')",
-          "upn": "noreply@diservicesinc.com"
-        },
-        "externalReferences": {
-          "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
-        }
-      },
-      {
-        "name": "Mark_Failed",
-        "description": "Keeps the run Failed in the monitor after the alert was sent",
-        "type": "Fail",
-        "dependsOn": [
-          {
-            "activity": "Send_Failure_Alert",
-            "dependencyConditions": [
-              "Completed"
-            ]
-          }
-        ],
-        "typeProperties": {
-          "message": "The nightly load failed: see WH_Config log.etl_log and R-8 Data trust",
-          "errorCode": "NIGHTLY_FAILED"
-        }
-      },
-      {
-        "name": "Get_Open_Incidents",
-        "type": "Lookup",
+        "name": "SP_Nightly_Finish",
         "dependsOn": [
           {
             "activity": "Run_Gold",
@@ -234,15 +172,59 @@
               "Skipped"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.00:10:00",
-          "retry": 1,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "@concat('The nightly load failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log (this run id) and R-8 Data trust.')",
+          "to": "sam.ismatov@diservicesinc.com",
+          "subject": {
+            "value": "@concat('KWR nightly load FAILED (run ', pipeline().RunId, ')')",
+            "type": "Expression"
+          },
+          "upn": "noreply@diservicesinc.com"
         },
-        "description": "Every open incident in config.incident: DQ, TREE and hand-made ones",
+        "externalReferences": {
+          "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Send_Failure_Alert",
+        "description": "E-mails the alert when the nightly load failed",
+        "dependsOn": [
+          {
+            "activity": "SP_Nightly_Finish",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": "The nightly load failed: see WH_Config log.etl_log and R-8 Data trust",
+          "errorCode": "NIGHTLY_FAILED"
+        },
+        "name": "Mark_Failed",
+        "description": "Keeps the run Failed in the monitor after the alert was sent",
+        "dependsOn": [
+          {
+            "activity": "Send_Failure_Alert",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Lookup",
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
@@ -251,37 +233,45 @@
             "queryTimeout": "00:05:00"
           },
           "datasetSettings": {
-            "annotations": [],
             "type": "DataWarehouseTable",
             "schema": [],
             "linkedService": {
               "name": "WH_Config",
               "properties": {
-                "annotations": [],
                 "type": "DataWarehouse",
                 "typeProperties": {
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
-                }
+                },
+                "annotations": []
               }
-            }
+            },
+            "annotations": []
           },
           "firstRowOnly": true
-        }
-      },
-      {
-        "name": "If_Open_Incidents",
-        "type": "IfCondition",
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Get_Open_Incidents",
+        "description": "Every open incident in config.incident: DQ, TREE and hand-made ones",
         "dependsOn": [
           {
-            "activity": "Get_Open_Incidents",
+            "activity": "Run_Gold",
             "dependencyConditions": [
-              "Succeeded"
+              "Completed",
+              "Skipped"
             ]
           }
-        ],
-        "description": "One e-mail per run while an incident is open",
+        ]
+      },
+      {
+        "type": "IfCondition",
         "typeProperties": {
           "expression": {
             "value": "@greater(activity('Get_Open_Incidents').output.firstRow.open_count, 0)",
@@ -289,34 +279,43 @@
           },
           "ifTrueActivities": [
             {
-              "name": "Send_Incident_Alert",
               "type": "Office365Email",
-              "dependsOn": [],
-              "policy": {
-                "timeout": "0.00:10:00",
-                "retry": 1,
-                "retryIntervalInSeconds": 30,
-                "secureOutput": false,
-                "secureInput": false
-              },
               "typeProperties": {
+                "body": "@concat('Open incidents after this run:<br>', activity('Get_Open_Incidents').output.firstRow.incidents, '<br><br>Run id: ', pipeline().RunId, '<br>Details: WH_Config config.incident and R-8 Data trust.')",
                 "to": "sam.ismatov@diservicesinc.com",
                 "subject": {
                   "value": "@concat('KWR open incidents: ', string(activity('Get_Open_Incidents').output.firstRow.open_count), ' (run ', pipeline().RunId, ')')",
                   "type": "Expression"
                 },
-                "body": "@concat('Open incidents after this run:<br>', activity('Get_Open_Incidents').output.firstRow.incidents, '<br><br>Run id: ', pipeline().RunId, '<br>Details: WH_Config config.incident and R-8 Data trust.')",
                 "upn": "noreply@diservicesinc.com"
               },
               "externalReferences": {
                 "connection": "d39b799c-2045-49a4-80c3-05166fd6fca7"
-              }
+              },
+              "policy": {
+                "timeout": "0.00:10:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Send_Incident_Alert",
+              "dependsOn": []
             }
           ]
-        }
+        },
+        "name": "If_Open_Incidents",
+        "description": "One e-mail per run while an incident is open",
+        "dependsOn": [
+          {
+            "activity": "Get_Open_Incidents",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
       }
     ],
-    "concurrency": 1,
     "parameters": {
       "portfolio": {
         "type": "string",
@@ -334,6 +333,7 @@
         "type": "bool",
         "defaultValue": true
       }
-    }
+    },
+    "concurrency": 1
   }
 }
