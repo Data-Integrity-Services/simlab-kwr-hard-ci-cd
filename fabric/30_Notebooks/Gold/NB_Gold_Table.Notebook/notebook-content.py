@@ -28,13 +28,15 @@
 # # NB_Gold_Table
 # Builds the Gold tables in staging (`LH_Gold.stg`), checks them, then copies them to `LH_Gold.dbo`. If the build or the check fails, `LH_Gold.dbo` is not touched.
 # 
+# `PL_Gold_Load` runs this notebook three times, one time per `step`:
+# 
 # | Step | What it does | Pipeline activity |
 # |---|---|---|
-# | 1 Settings | reads the control table and works out which months to load | all |
-# | 2 Build | runs the SQL of every table, writes `stg.stg_<table>` | Build_Gold |
-# | 3 Check | runs the active Gold rules on staging | Check_Gold_DQ |
-# | 4 Publish | copies staging to `dbo` | Publish_Gold |
-# | 5 Finish | returns the windows of this run | all |
+# | build | runs the SQL of every table, writes `stg.stg_<table>` | Build_Gold |
+# | check | runs the active Gold rules on staging | Check_Gold |
+# | publish | copies staging to `dbo` and saves the refresh time | Publish_Gold |
+# 
+# The notebook also opens and closes the incidents, refreshes the data-trust tables and logs a failure, with the stored procedures of `WH_Config`.
 # 
 # Logs: `WH_Config.log.gold_run` (one row per table and step) and `WH_Config.log.dq_result` (one row per rule and portfolio).
 
@@ -46,7 +48,7 @@ portfolios = ""             # backfill (overrides load_mode): letters or databas
 from_month = ""             # backfill: yyyy-MM-dd, empty = from the first month
 to_month = ""               # backfill: yyyy-MM-dd, empty = up to the last month
 step = "all"                # all | build | check | publish
-run_dq = "true"             # step=all only: false skips the check
+run_dq = "true"             # false skips the check
 windows = ""                # check and publish: the windows JSON that the build returned
 
 # METADATA ********************
@@ -66,12 +68,13 @@ windows = ""                # check and publish: the windows JSON that the build
 import com.microsoft.spark.fabric  # lets Spark read and write the WH_Config tables
 import json
 import time
+import sempy.fabric as fabric
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 start_time = time.time()
 step = step.strip().lower()
-check_wanted = step == "check" or (step == "all" and str(run_dq).strip().lower() not in ("false", "0", "no", "off", ""))
+check_wanted = step in ("all", "check") and str(run_dq).strip().lower() not in ("false", "0", "no", "off", "")
 if not run_id:
     raise ValueError("run_id is required")
 if step not in ("all", "build", "check", "publish"):
@@ -199,6 +202,26 @@ def utc_now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def call_procedure(name, *values):
+    """Runs a stored procedure of WH_Config (the one in this workspace)."""
+    workspace = notebookutils.runtime.context["currentWorkspaceId"]
+    warehouses = fabric.FabricRestClient().get(f"v1/workspaces/{workspace}/warehouses").json()["value"]
+    server = next(w["properties"]["connectionString"] for w in warehouses if w["displayName"] == "WH_Config")
+    java = spark._sc._gateway.jvm.java
+    login = java.util.Properties()
+    login.setProperty("accessToken", notebookutils.credentials.getToken("https://database.windows.net/"))
+    connection = java.sql.DriverManager.getConnection(f"jdbc:sqlserver://{server}:1433;database=WH_Config;encrypt=true", login)
+    try:
+        call = connection.prepareCall(f"{{call {name}({', '.join('?' * len(values))})}}")
+        for position, value in enumerate(values, 1):
+            call.setString(position, value)
+        more = call.execute()
+        while more or call.getUpdateCount() != -1:  # read every result, so an error in a later statement is not missed
+            more = call.getMoreResults()
+    finally:
+        connection.close()
+
+
 def write_log(log_rows, problem):
     """Adds the log rows to log.gold_run, then stops the notebook if a table failed."""
     spark.createDataFrame(log_rows, "run_id string, target_table string, object_type string, status string, stg_rows bigint, "
@@ -243,7 +266,8 @@ def build(t):
     return {"status": "Staged", "stg_rows": rows}
 
 
-if step in ("all", "build"):
+def build_all():
+    """Property scope first, then all tables."""
     log_rows = run_tables(build, views)
     if all(row["status"] == "Staged" for row in log_rows):
         log_rows += run_tables(build, tables)
@@ -260,6 +284,8 @@ if step in ("all", "build"):
 
 # ## Step 3: Check staging
 # Runs the active Gold rules of `config.dq_rule` on the staging tables and writes the results to `log.dq_result`. A failed **error** rule stops the run here, before anything is published. A failed **warning** rule is only logged.
+# 
+# The incidents follow from these results (Step 5).
 # 
 # To switch it off: `run_dq = false` for one run, or `is_active = 0` for one rule.
 
@@ -288,8 +314,8 @@ def check_rule(rule):
     return results or [result("Passed", checked=0, message="no rows to check")]
 
 
-dq_results = []
-if check_wanted:
+def check_all():
+    """Runs the rules, writes the results, and stops the run when an error rule failed."""
     # the names that the rules use: gold_<table> = staging, silver_<table> = the same months in Silver
     for t in views:
         spark.read.table(t["staging"]).createOrReplaceTempView(t["target_table"])
@@ -303,12 +329,12 @@ if check_wanted:
     if gold_scope:  # GD-07 wants every portfolio in Gold; a partial load only stages some of them
         rules = [rule for rule in rules if rule["rule_id"] != "GD-07"]
     with ThreadPoolExecutor(4) as pool:
-        dq_results = [row for rows in pool.map(check_rule, rules) for row in rows]
-    if dq_results:
-        spark.createDataFrame(dq_results, "run_id string, rule_id string, check_name string, layer string, entity string, severity string, portfolio string, "
+        results = [row for rows in pool.map(check_rule, rules) for row in rows]
+    if results:
+        spark.createDataFrame(results, "run_id string, rule_id string, check_name string, layer string, entity string, severity string, portfolio string, "
                               "status string, failed_rows bigint, checked_rows bigint, message string, log_ts timestamp").write.mode("append").synapsesql("WH_Config.log.dq_result")
 
-    stopping = [row for row in dq_results if row["severity"] == "error" and row["status"] in ("Failed", "Error")]
+    stopping = [row for row in results if row["severity"] == "error" and row["status"] in ("Failed", "Error")]
     if stopping:
         names = sorted({f"{row['rule_id']} {row['check_name']} ({row['portfolio'] or 'all'})" for row in stopping})
         raise Exception(f"NB_Gold_Table: DQ stopped the publish, {len(stopping)} error result(s): " + "; ".join(names)[:1500])
@@ -355,7 +381,8 @@ def publish(t):
     return {"status": "Succeeded", "stg_rows": staged.count(), "gold_rows": spark.read.table(t["gold"]).count()}
 
 
-if step in ("all", "publish"):
+def publish_all():
+    """Refuses everything when one fact has other columns, else copies every table."""
     not_ready = [t for t in tables if is_partial(t) and other_columns(t)]
     write_log(run_tables(refuse, not_ready) if not_ready else run_tables(publish, tables), "failed to publish")
 
@@ -368,13 +395,39 @@ if step in ("all", "publish"):
 
 # MARKDOWN ********************
 
-# ## Step 5: Finish
-# Returns the windows. `PL_Gold_Load` passes them to the check, to the publish and to `usp_gold_finish`.
+# ## Step 5: Run
+# Runs the chosen step. After the publish it saves the refresh time (`usp_gold_finish`).
+# 
+# After a publish or a failure it opens or closes the incidents of this run (`usp_incident_from_dq`) and refreshes the data-trust tables (`usp_trust_snapshot`). A failure is also logged in `log.gold_run`, and the notebook fails, so the next activity does not start.
+# 
+# It returns the load mode and the windows. `PL_Gold_Load` passes them to the check and to the publish.
 
 # CELL ********************
 
+trust_procedures = [("config.usp_incident_from_dq", run_id), ("log.usp_trust_snapshot",)]
+
+try:
+    if step in ("all", "build"):
+        build_all()
+    if check_wanted:
+        check_all()
+    if step in ("all", "publish"):
+        publish_all()
+        call_procedure("config.usp_gold_finish", run_id, portfolios, from_month, to_month, windows)
+except Exception as error:
+    for procedure in trust_procedures + [("config.usp_gold_log_failed", run_id, str(error)[:1000])]:
+        try:
+            call_procedure(*procedure)
+        except Exception as e:  # usp_gold_log_failed always ends with an error; show the first one below
+            print(f"{procedure[0]}: {str(e)[:300]}")
+    raise
+
+if step in ("all", "publish"):
+    for procedure in trust_procedures:
+        call_procedure(*procedure)
+
 result = {"step": step, "tables": len(tables), "load_mode": load_mode, "seconds": round(time.time() - start_time),
-          "windows": windows, "dq_rows": len(dq_results)}
+          "windows": windows, "checked": check_wanted}
 print(json.dumps(result))
 notebookutils.notebook.exit(json.dumps(result))
 
