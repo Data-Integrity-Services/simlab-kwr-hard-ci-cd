@@ -221,6 +221,28 @@ Every number still comes from model measures (BI-03); the values did not change.
 1. Polish: done. Text under titles moved to an (i) on each card; compact KPI cards in one row; "vs last year" on the Dashboard cards (not on NOI margin: the model has no last-year measure for it); the statement table fits from 1280 px; Vacancy outlook and Arrears texts.
 2. Charts: done. All charts are shadcn charts (Recharts) with one style in `src/lib/kw/chart-style.ts`; the Vega visuals are gone. New: bubble chart (Property comparison), gauges and the property by month heatmap (Occupancy), donut with tenants toggle (Arrears), shaded preliminary months.
    - One new query: `r5HeatmapQuery`, `[Physical occupancy %]` by property and month.
-3. Load time: measured before the deploy with a production build and live DEV queries through a test relay (5 runs). Back to a page: 0.1 to 0.2 s. First visit: 0.9 to 2.7 s, but Dashboard and Occupancy went up to 3.5 s in some runs. An empty query already takes about 0.65 s there, so measure again on the live app.
+3. Load time: measured before the deploy with a production build and live DEV queries through a test relay (5 runs). Back to a page: 0.1 to 0.2 s. First visit: 0.9 to 2.7 s, but Dashboard and Occupancy went up to 3.5 s in some runs. An empty query already takes about 0.65 s there, so it was measured again live (below).
 
-**To do in the next model update (v8):** Data trust adds `[DQ errors] + [DQ warnings] + [DQ information]` in the app's query (`r8IssuesQuery`). Add one model measure for the total and use that instead (BI-03).
+**Deployed to DEV 2026-12-22** (build `c31b744`, `rayfin.yml` restored). Live load time at 1440 x 900, All portfolios, Oct 2026, YTD, until the page is complete:
+
+| Page | Cold 1 | Cold 2 | Cold 3 | Max cold | Max warm |
+|---|---|---|---|---|---|
+| Portfolio dashboard | 2.89 s | 2.79 s | 2.74 s | 2.89 s | 0.09 s |
+| Income statement | 1.97 s | 1.66 s | 1.83 s | 1.97 s | 0.16 s |
+| Property comparison | 1.82 s | 1.43 s | 1.43 s | 1.82 s | 0.17 s |
+| Trend | 1.44 s | 1.76 s | 1.61 s | 1.76 s | 0.10 s |
+| Occupancy | 1.45 s | 1.61 s | 1.60 s | 1.61 s | 0.17 s |
+| Leasing and trade-out | 2.26 s | 1.50 s | 1.48 s | 2.26 s | 0.21 s |
+| Arrears | 1.43 s | 1.89 s | 2.12 s | 2.12 s | 0.12 s |
+| Data trust | 1.41 s | 2.18 s | 1.32 s | 2.18 s | 0.06 s |
+| Vacancy outlook | 2.50 s | 1.89 s | 1.71 s | 2.50 s | 0.14 s |
+
+- Method as IMP-32 (reload, sign in, clock starts when the app shell shows; other pages from the click, after the Dashboard loaded). Differences: one reload per run for all pages, and the clock stops when the whole page is loaded, not at the first result.
+- Model warm-up, counted apart: 16.1 s for the first query after the Gold refresh of 14:14 UTC, and 11.2 s in one more run a few minutes later. In between, Fabric cancelled an Arrears query ("database was evicted to balance the CPU load").
+
+**Found live, not fixed yet:**
+- `rank-bars.tsx`: a click opens the last hovered row (`activeIndex`), not the clicked row. Hover then click: 10 of 10 right (1280 and 1440 px). Click without a mouse move: 2 of 2 listed the previously hovered property. Also used on Property comparison.
+- A failed query is kept in the query cache (`query-cache.ts`, category "query"), so a short Fabric error stays on the page until the app is reloaded.
+- Data: after the load of 2026-12-22 Gold has no December "Expiring" rows for Harbor (portfolio A). `[_Renewal known to]` is still Dec 2026 (from the other portfolios), so Harbor's December leases count as not renewed. Vacancy risk went from 15.1% to 16.1% and renewal secured from 52.1% to 43.6%. The model equals SQL.
+
+**To do in the next model update (v8):** Data trust adds `[DQ errors] + [DQ warnings] + [DQ information]` in the app's query (`r8IssuesQuery`). Add one model measure for the total and use that instead (BI-03). In the same update: a last-year measure for NOI margin, for "vs last year" on the Dashboard card.
