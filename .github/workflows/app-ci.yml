@@ -1,16 +1,15 @@
 # .github/workflows/app-ci.yml
-# IMP-12 / RE-04: every pull request that changes the app runs install, lint,
-# type check, unit tests and build. A failing job blocks the merge once
-# "App checks" is a required status check on main (main-protection).
+# IMP-12 / RE-04: every pull request runs install, lint, type check, unit tests
+# and build of the app. A failing job blocks the merge: "App checks" is a required
+# status check on main (main-protection).
 # Runs on PRs to dev (feature work) and on the promotion PRs dev -> test, test -> main.
+# No paths filter: a required check must report on every PR, or a PR that does not
+# touch app/ would wait for it forever.
 name: App checks
 
 on:
   pull_request:
     branches: [dev, test, main]
-    paths:
-      - "app/**"
-      - ".github/workflows/app-ci.yml"
   workflow_dispatch:
 
 permissions:
