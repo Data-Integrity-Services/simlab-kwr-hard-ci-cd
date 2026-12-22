@@ -16,8 +16,8 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
     if (!isLoading && rows.length === 0) return <MessageCard>No residential units for this selection.</MessageCard>;
     return (
         <ChartCard
-            title="Properties by vacancy risk %"
-            help="Highest first. Click a bar to list that property's leases below."
+            title="Sorted by vacancy risk, coloured by on notice %"
+            help="Properties, highest vacancy risk first. On notice %: red above 7%, amber above 5.5%. Click a bar to list that property's leases below."
             loading={isLoading}
             spec={spec}
             data={data}

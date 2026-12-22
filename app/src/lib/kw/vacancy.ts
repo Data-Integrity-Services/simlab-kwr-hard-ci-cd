@@ -2,7 +2,7 @@ import type { VisualizationSpec } from "@microsoft/fabric-visuals";
 import type { DataTable } from "@microsoft/fabric-visuals-core";
 import { columnIndex, monthKey, numberOrNull, optional, type TableLike } from "@/lib/kw/dax";
 import { AMBER_ABOVE, BANDS, BAND_COLOUR, BAND_LABEL, RED_ABOVE, RENEWAL_COLOUR, RENEWAL_STATUS, type Band, type RenewalStatus } from "@/lib/kw/constants";
-import { formatMonth } from "@/lib/kw/format";
+import { formatCount, formatMonth, formatPercent } from "@/lib/kw/format";
 import { labelRepeatedNames } from "@/lib/kw/names";
 import { sortBy } from "@/lib/kw/operations";
 
@@ -68,6 +68,18 @@ export function readTotals(t: TableLike | undefined): Totals | undefined {
         renewalNote: text(t, row, "RenewalNote"),
         monthToMonth: num(t, row, "MonthToMonth"),
     };
+}
+
+/** On notice %, what the colours mean, the month-to-month count and how complete the renewals are (tooltip text). */
+export function noticeText(t: Pick<Totals, "onNotice" | "monthToMonth" | "renewalNote">): string {
+    const incomplete = t.renewalNote === "not known yet" || t.renewalNote?.startsWith("known to");
+    return [
+        `On notice: ${formatPercent(t.onNotice)} of units. The colours on this page use this figure only: red above 7%, amber above 5.5%.`,
+        `Month-to-month leases: ${formatCount(t.monthToMonth)}, not in units at risk.`,
+        incomplete
+            ? `Renewals are ${t.renewalNote}; later leases count as at risk, so Vacancy risk % is likely too high.`
+            : "For past months, renewals include what was recorded later.",
+    ].join(" ");
 }
 
 // ---------------------------------------------------------------- expiring leases by month

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
 import { voByMonthQuery, voByPropertyQuery, voLeasesQuery, voTotalsQuery, voUnitsQuery, type KwFilters } from "./dax";
-import { expiringSpec, expiringTable, monthsAfter, noticeBand, readExpiring, readLeases, readRisk, readTotals, riskBarSpec, riskBarTable } from "./vacancy";
+import { expiringSpec, expiringTable, monthsAfter, noticeBand, noticeText, readExpiring, readLeases, readRisk, readTotals, riskBarSpec, riskBarTable } from "./vacancy";
 
 // Synthetic numbers only (no model data).
 const cols = (names: string[]) => names.map((name) => ({ name }));
@@ -28,6 +28,13 @@ describe("Vacancy outlook queries (IMP-33)", () => {
 describe("Vacancy outlook limits and readers", () => {
     it("is red above 7%, amber above 5.5%, on the exact limits", () => {
         expect([0.0701, 0.07, 0.0551, 0.055, 0, null].map(noticeBand)).toEqual(["red", "amber", "amber", "none", "none", "none"]);
+    });
+    it("explains on notice, month-to-month and how complete renewals are in the tooltip", () => {
+        const text = noticeText({ onNotice: 0.048, monthToMonth: 327, renewalNote: "known to Dec 2026" });
+        expect(text).toContain("On notice: 4.8% of units");
+        expect(text).toContain("Month-to-month leases: 327");
+        expect(text).toContain("Renewals are known to Dec 2026");
+        expect(noticeText({ onNotice: 0.05, monthToMonth: 1, renewalNote: null })).toContain("what was recorded later");
     });
     it("looks 3 calendar months ahead, across the year end", () => {
         expect(monthsAfter("2026-10-01")).toEqual(["2026-11-01", "2026-12-01", "2027-01-01"]);

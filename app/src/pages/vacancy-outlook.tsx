@@ -2,7 +2,7 @@ import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { ExpiringLeasesChart, PropertyRiskChart, UnitTypeRiskChart } from "@/components/kw/vacancy-outlook/charts";
 import { usePropertyLeases, useVacancyOutlook } from "@/components/kw/vacancy-outlook/data";
-import { NoticeLine, VacancyKpiCards } from "@/components/kw/vacancy-outlook/kpi-cards";
+import { VacancyKpiCards } from "@/components/kw/vacancy-outlook/kpi-cards";
 import { PropertyLeasesTable } from "@/components/kw/vacancy-outlook/leases-table";
 import { PAGE_TITLE } from "@/lib/kw/constants";
 
@@ -17,7 +17,6 @@ export function VacancyOutlook() {
                 help={`Residential units that may go vacant in the next 3 calendar months${range ? ` (${range})` : ""}. At risk = on notice and not re-let, or lease ending with no renewal recorded.`}
             />
             <VacancyKpiCards {...totals} range={range} />
-            <NoticeLine {...totals} />
             <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
                 <PropertyRiskChart {...properties} onPick={pick} />
                 <div className="flex min-w-0 flex-col gap-4">
