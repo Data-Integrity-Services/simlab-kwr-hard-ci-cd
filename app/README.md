@@ -82,8 +82,9 @@ npm run build:ci
 
 `build:ci` is `tsc -b && vite build` without the `prebuild` hook (`rayfin env`), so it runs
 in CI with no sign-in. `npm run validate:visual` runs the query factories against the
-live model, so it is not part of CI. The chart specs are rendered headlessly in
-`src/lib/kw/r1-visuals.spec.ts` with synthetic numbers instead.
+live model, so it is not part of CI. The charts are tested with synthetic
+numbers instead: `src/lib/kw/chart-data.spec.ts` checks that each chart draws the values of its query
+result, and `src/components/kw/chart-render.spec.tsx` draws the shared charts.
 
 ## Where things are
 
@@ -95,12 +96,14 @@ live model, so it is not part of CI. The chart specs are rendered headlessly in
 | `src/lib/kw/env.ts` | Environment banner: DEV amber, TEST purple, UNKNOWN red, PROD none. Label from `RAYFIN_PUBLIC_APP_ENV`; the workspace id is only a check (unknown or mismatched = UNKNOWN) |
 | `src/lib/kw/r1-visuals.ts` | R-1 data shaping |
 | `src/lib/kw/brand.ts` | Brand: name, logo slot and colours. The only file to change for a rebrand |
-| `src/lib/kw/constants.ts` | Keys, labels, colours, number formats and limits used by pages, components and charts |
-| `src/components/kw/` | Shared parts: app shell, filter bar, page header, chart card, KPI row, table |
+| `src/lib/kw/constants.ts` | Keys, labels, colours and limits used by pages, components and charts |
+| `src/lib/kw/chart-style.ts` | The one shared chart style: gradients, rounded corners, grid, animation, axis ticks |
+| `src/lib/kw/chart-data.ts` | What each chart draws: series and re-shaped query results, no calculations (BI-03) |
+| `src/components/kw/` | Shared parts: app shell, filter bar, page header, KPI cards, table, and the shared charts (shadcn charts, Recharts): `month-chart`, `rank-bars`, `stacked-bars`, `gauge`, `sparkline`, `chart-tip` |
 | `src/components/kw/<page>/` | One folder per page: `data.ts` (queries and shaping) and its cards, charts and tables |
 | `src/components/ui/` | shadcn components only |
 | `src/pages/` | One file per page. It only composes components from `src/components/kw/` |
-| `src/lib/kw/charts.ts`, `statement.ts`, `comparison.ts` | Shared chart specs and pure data shaping (unit tested) |
+| `src/lib/kw/statement.ts`, `comparison.ts`, `vacancy.ts`, `operations.ts` | Pure data shaping (unit tested) |
 | `.agents/`, `AGENTS.md` | Guidance from the Fabric Apps template, for coding agents |
 
 The R-1 page uses the period measures added to SM_KW_Portfolio in v3, for example
