@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { readNoiMonths } from "@/components/kw/trend/data";
 import { monthlyNoi, preliminaryRange, propertyBubbles, trailingNoi } from "./chart-data";
 import { rankProperties, readProperties } from "./comparison";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
@@ -37,9 +38,17 @@ describe("Dashboard charts", () => {
 });
 
 describe("Trend charts", () => {
-    it("trailing 12 months keeps the T12 values", () => {
-        const row = { month: months[0], preliminary: false, noiT12: 1200.5, noiBudgetT12: null };
-        expect(trailingNoi([row])).toEqual([{ month: months[0], preliminary: false, values: { actual: 1200.5, budget: null } }]);
+    const t = result(
+        ["DimMonth[MonthDate]", "[NOI]", "[NOI budget]", "[NOI T12]", "[NOI budget T12]", "[Properties]", "[Period status]"],
+        months.map((m, i) => [`${m}T00:00:00`, 100.25 + i, 99 + i, i < 2 ? null : 1200.5 + i, 1190 + i, 40, i === 12 ? "Preliminary" : "Closed"]),
+    );
+    it("both charts equal the r4 query", () => {
+        const rows = readNoiMonths(t);
+        expect(trailingNoi(rows).map((r) => r.values.actual)).toEqual(column(t, "[NOI T12]"));
+        expect(trailingNoi(rows).map((r) => r.values.budget)).toEqual(column(t, "[NOI budget T12]"));
+        expect(monthlyNoi(rows).map((r) => r.values.actual)).toEqual(column(t, "[NOI]"));
+        expect(monthlyNoi(rows).map((r) => r.values.budget)).toEqual(column(t, "[NOI budget]"));
+        expect(preliminaryRange(monthlyNoi(rows))).toEqual({ from: months[11], to: months[12] });
     });
 });
 

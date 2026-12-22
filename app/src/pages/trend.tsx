@@ -13,7 +13,7 @@ export function Trend() {
         <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R4}
-                help={`NOI against budget for the ${TREND_MONTHS} months up to the selected month. The period tabs do not apply here. Dashed lines are preliminary months.`}
+                help={`NOI against budget for the ${TREND_MONTHS} months up to the selected month. The period tabs do not apply here. Shaded months are preliminary (after the reporting month).`}
             />
             {error && <ErrorCard message={error} />}
             <TrailingNoiChart rows={rows} loading={isLoading} />

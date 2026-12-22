@@ -14,7 +14,7 @@ export interface NoiMonth {
     preliminary: boolean;
 }
 
-function readNoiMonths(t: TableLike | undefined): NoiMonth[] {
+export function readNoiMonths(t: TableLike | undefined): NoiMonth[] {
     if (!t) return [];
     const m = columnIndex(t, "MonthDate"), n = columnIndex(t, "NOI"), nb = columnIndex(t, "NOI budget");
     const t12 = columnIndex(t, "NOI T12"), b12 = columnIndex(t, "NOI budget T12"), s = columnIndex(t, "Period status");

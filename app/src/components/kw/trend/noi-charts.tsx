@@ -1,32 +1,26 @@
 import { useMemo } from "react";
-import { ChartCard } from "@/components/kw/chart";
+import { MonthChart } from "@/components/kw/month-chart";
 import type { NoiMonth } from "@/components/kw/trend/data";
-import { actualVsBudgetSpec, actualVsBudgetTable } from "@/lib/kw/charts";
+import { NOI_SERIES, monthlyNoi, trailingNoi } from "@/lib/kw/chart-data";
+import { moneyTick } from "@/lib/kw/chart-style";
+import { formatAmount } from "@/lib/kw/format";
 
-const T12_SPEC = actualVsBudgetSpec("NOI T12", "NOI budget T12", "NOI, trailing 12 months");
-const MONTHLY_SPEC = actualVsBudgetSpec("NOI", "NOI budget", "NOI");
+const LOOK = { series: NOI_SERIES, minHeight: 320, format: formatAmount, tick: moneyTick, className: "flex-1" };
 
 export function TrailingNoiChart({ rows, loading }: { rows: NoiMonth[]; loading: boolean }) {
-    const data = useMemo(
-        () => actualVsBudgetTable(rows.map((r) => ({ month: r.month, actual: r.noiT12, budget: r.noiBudgetT12, preliminary: r.preliminary })), "NOI T12", "NOI budget T12"),
-        [rows],
-    );
+    const data = useMemo(() => trailingNoi(rows), [rows]);
     return (
-        <ChartCard
+        <MonthChart
             title="Trailing 12 months: NOI vs budget"
             help="Each point is the sum of the 12 months ending in that month, which smooths out seasonality."
+            rows={data}
             loading={loading}
-            spec={T12_SPEC}
-            data={data}
-            minHeight={320}
+            {...LOOK}
         />
     );
 }
 
 export function MonthlyNoiChart({ rows, loading }: { rows: NoiMonth[]; loading: boolean }) {
-    const data = useMemo(
-        () => actualVsBudgetTable(rows.map((r) => ({ month: r.month, actual: r.noi, budget: r.noiBudget, preliminary: r.preliminary })), "NOI", "NOI budget"),
-        [rows],
-    );
-    return <ChartCard title="Month by month: NOI vs budget" help="NOI for each single month." loading={loading} spec={MONTHLY_SPEC} data={data} minHeight={320} />;
+    const data = useMemo(() => monthlyNoi(rows), [rows]);
+    return <MonthChart title="Month by month: NOI vs budget" help="NOI for each single month." rows={data} loading={loading} {...LOOK} />;
 }
