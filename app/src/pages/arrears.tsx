@@ -13,7 +13,6 @@ export function Arrears() {
         <div className="flex flex-col gap-4 p-6">
             <PageHeader
                 title={PAGE_TITLE.R7}
-                period={false}
                 help="Unpaid balances at the selected month end (BR-19), never summed over months; the period tabs do not apply. Prepays (credit balances) are shown separately and are not netted against arrears."
             />
             {error && <ErrorCard message={error} />}

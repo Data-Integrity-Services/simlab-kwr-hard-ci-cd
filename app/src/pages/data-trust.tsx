@@ -12,7 +12,6 @@ export function DataTrust() {
         <div className="flex flex-col gap-4 p-6">
             <PageHeader
                 title={PAGE_TITLE.R8}
-                period={false}
                 help={`Whether each portfolio's numbers can be trusted right now. ${TRUST_RULE_HELP} Times are shown in your time zone.`}
             >
                 <SnapshotBadge at={snapshotAt} />

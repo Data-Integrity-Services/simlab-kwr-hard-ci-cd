@@ -6,18 +6,15 @@ import { OrderTabs } from "@/components/kw/property-comparison/order-tabs";
 import { PropertyTable } from "@/components/kw/property-comparison/property-table";
 import { PropertyVarianceChart } from "@/components/kw/property-comparison/variance-chart";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useScopeLabel } from "@/hooks/use-scope-label";
 import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-3 Property comparison: NOI variance by property, worst first; click to open R-2 for that property. */
 export function PropertyComparison() {
-    const scope = useScopeLabel({ ignoreProperty: true });
     const { rows, order, setOrder, isLoading, error } = usePropertyComparison();
     return (
         <div className="flex flex-col gap-4 p-6">
             <PageHeader
                 title={PAGE_TITLE.R3}
-                scopeOverride={`${scope}, all properties`}
                 help="NOI variance against budget by property, ranked by amount. Click a bar or a row to open that property's income statement."
             >
                 <OrderTabs order={order} onChange={setOrder} />

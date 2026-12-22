@@ -12,7 +12,6 @@ export function Trend() {
         <div className="flex flex-col gap-4 p-6">
             <PageHeader
                 title={PAGE_TITLE.R4}
-                period={false}
                 help={`NOI against budget for the ${TREND_MONTHS} months up to the selected month. The period tabs do not apply here. Dashed lines are preliminary months.`}
             />
             {error && <ErrorCard message={error} />}

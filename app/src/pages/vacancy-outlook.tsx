@@ -13,7 +13,6 @@ export function VacancyOutlook() {
         <div className="flex flex-col gap-4 p-6">
             <PageHeader
                 title={PAGE_TITLE.VO}
-                period={false}
                 help={`Residential units that may go vacant in the next 3 calendar months${range ? ` (${range})` : ""}. At risk = on notice and not re-let, or lease ending with no renewal recorded.`}
             />
             <VacancyKpiCards {...totals} range={range} />

@@ -206,3 +206,4 @@ Nothing has been committed or pushed: the clone is on `feature/app-setup` (from 
 ## UI feedback (branch `feature/app-ui-feedback`, started 2026-12-22)
 
 1. Code structure: done. Pages only compose; parts are in `src/components/kw/<page>/`, constants in `src/lib/kw/constants.ts`. No visual change (all 9 pages compared at 1440 px).
+2. No subheaders: done. The how-to-read text is in an (i) tooltip next to each title (hover, keyboard focus or tap).
