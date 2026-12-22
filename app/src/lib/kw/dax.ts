@@ -331,6 +331,10 @@ export const r5ByUnitTypeQuery = (f: KwFilters): string =>
 export const r5TrendQuery = (f: KwFilters, months = 13): string =>
     byQuery(["DimMonth[MonthDate]"], monthlyWindow(f, months), [`"Physical", [Physical occupancy %]`, `"Leased", [Leased %]`, `"Period status", [Period status]`], "DimMonth[MonthDate]");
 
+/** Heatmap: the same monthly measure as the trend, per property. */
+export const r5HeatmapQuery = (f: KwFilters, months = 13): string =>
+    byQuery(["DimProperty[PropertyCode]", "DimMonth[MonthDate]"], monthlyWindow(f, months), [`"Physical", [Physical occupancy %]`]);
+
 // ---------------------------------------------------------------- R-6 Leasing and trade-out (BR-18)
 
 const r6Cols = (f: KwFilters) =>

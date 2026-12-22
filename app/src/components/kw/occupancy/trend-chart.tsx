@@ -1,28 +1,21 @@
-import { useMemo } from "react";
-import { ChartCard } from "@/components/kw/chart";
-import { multiLineSpec, multiLineTable } from "@/lib/kw/charts";
-import { OCCUPANCY_LABEL, OCCUPANCY_SERIES } from "@/lib/kw/constants";
+import { MonthChart } from "@/components/kw/month-chart";
+import { OCCUPANCY_CHART } from "@/lib/kw/chart-data";
+import { percentTick } from "@/lib/kw/chart-style";
+import { formatPercent } from "@/lib/kw/format";
 import type { MonthRow } from "@/lib/kw/operations";
 
-const SPEC = multiLineSpec(OCCUPANCY_SERIES, "Share of residential unit-days");
-
 export function OccupancyTrendChart({ trend, loading }: { trend: MonthRow<"Physical" | "Leased">[]; loading: boolean }) {
-    const data = useMemo(
-        () =>
-            multiLineTable(
-                trend.map((t) => ({ ...t, values: { [OCCUPANCY_LABEL.Physical]: t.values.Physical, [OCCUPANCY_LABEL.Leased]: t.values.Leased } })),
-                OCCUPANCY_SERIES.map((s) => s.label),
-            ),
-        [trend],
-    );
     return (
-        <ChartCard
+        <MonthChart
             title="Occupancy, last 13 months"
-            help="Each month on its own. Dashed lines are preliminary months."
+            help="Share of residential unit-days, each month on its own."
+            rows={trend}
+            series={OCCUPANCY_CHART}
             loading={loading}
-            spec={SPEC}
-            data={data}
             minHeight={300}
+            format={formatPercent}
+            tick={percentTick}
+            className="flex-1"
         />
     );
 }

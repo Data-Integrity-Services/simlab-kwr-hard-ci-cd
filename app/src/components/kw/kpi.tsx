@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Gauge } from "@/components/kw/gauge";
 import { InfoTip } from "@/components/kw/info-tip";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +13,7 @@ export function Kpi({
     note,
     help,
     visual,
+    gauge,
     children,
 }: {
     title: string;
@@ -23,6 +25,8 @@ export function Kpi({
     help?: string;
     /** A small chart to the right of the value. */
     visual?: ReactNode;
+    /** Shows the value inside a 0-100% gauge. */
+    gauge?: { value: number | null | undefined };
     /** Change lines under the value. */
     children?: ReactNode;
 }) {
@@ -33,10 +37,14 @@ export function Kpi({
                 {help && <InfoTip label={`About: ${title}`} text={help} small />}
             </h2>
             {period && <p className="-mt-1 text-xs text-dis-muted-text">{period}</p>}
-            <div className="flex min-h-0 items-center gap-2">
-                <p className={cn("shrink-0 font-numeric leading-9 font-bold text-foreground", value.length > 9 ? "text-lg" : "text-[26px]")}>{value}</p>
-                {visual && <div className="h-11 min-w-0 flex-1">{visual}</div>}
-            </div>
+            {gauge ? (
+                <Gauge value={gauge.value} label={title} />
+            ) : (
+                <div className="flex min-h-0 items-center gap-2">
+                    <p className={cn("shrink-0 font-numeric leading-9 font-bold text-foreground", value.length > 9 ? "text-lg" : "text-[26px]")}>{value}</p>
+                    {visual && <div className="h-11 min-w-0 flex-1">{visual}</div>}
+                </div>
+            )}
             <div className="mt-auto grid gap-0.5 text-[11px] leading-4 text-dis-muted-text">
                 {children}
                 {note && <p>{note}</p>}

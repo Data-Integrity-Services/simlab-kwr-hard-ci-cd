@@ -1,6 +1,7 @@
 import { ErrorCard } from "@/components/kw/error-card";
 import { useOccupancy } from "@/components/kw/occupancy/data";
 import { OccupancyByPropertyChart, OccupancyByUnitTypeChart } from "@/components/kw/occupancy/by-name-charts";
+import { OccupancyHeatmap } from "@/components/kw/occupancy/heatmap";
 import { OccupancyKpiCards } from "@/components/kw/occupancy/kpi-cards";
 import { OccupancyByPropertyTable, OccupancyByUnitTypeTable } from "@/components/kw/occupancy/tables";
 import { OccupancyTrendChart } from "@/components/kw/occupancy/trend-chart";
@@ -10,7 +11,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-5 Occupancy (BR-16/17): residential only, day-weighted over the period. */
 export function Occupancy() {
-    const { totals, properties, unitTypes, trend, propertiesLoading, unitTypesLoading, trendLoading, error } = useOccupancy();
+    const { totals, properties, unitTypes, trend, heatmap, heatmapLoading, propertiesLoading, unitTypesLoading, trendLoading, error } = useOccupancy();
     return (
         <PageBody>
             <PageHeader
@@ -26,6 +27,7 @@ export function Occupancy() {
                 </div>
                 <OccupancyByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
+            <OccupancyHeatmap heatmap={heatmap} loading={heatmapLoading} />
             <OccupancyByPropertyTable rows={properties} />
             <OccupancyByUnitTypeTable rows={unitTypes} />
         </PageBody>

@@ -1,6 +1,7 @@
 import type { NoiMonth } from "@/components/kw/trend/data";
 import type { PropertyRow } from "@/lib/kw/comparison";
-import { COLOURS } from "@/lib/kw/constants";
+import { COLOURS, OCCUPANCY_LABEL } from "@/lib/kw/constants";
+import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
 import type { MonthRow } from "@/lib/kw/operations";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
 
@@ -31,6 +32,33 @@ export const monthlyNoi = (rows: Pick<TrendRow | NoiMonth, "month" | "preliminar
 /** Trailing 12 months NOI against budget (Trend). */
 export const trailingNoi = (rows: Pick<NoiMonth, "month" | "preliminary" | "noiT12" | "noiBudgetT12">[]): MonthRow<NoiKey>[] =>
     rows.map((r) => ({ month: r.month, preliminary: r.preliminary, values: { actual: r.noiT12, budget: r.noiBudgetT12 } }));
+
+/** Occupancy: physical as an area, leased as a line; the dots by name use the same two series. */
+export const OCCUPANCY_CHART: ChartSeries<"Physical" | "Leased">[] = [
+    { key: "Physical", label: OCCUPANCY_LABEL.Physical, colour: COLOURS.actual, kind: "area" },
+    { key: "Leased", label: OCCUPANCY_LABEL.Leased, colour: COLOURS.accent, kind: "line" },
+];
+
+export interface Heatmap {
+    months: string[];
+    rows: { code: string; name: string; values: (number | null)[] }[];
+    low: number;
+    high: number;
+}
+
+/** Physical occupancy % by property and month, with the properties in the given order. */
+export function readHeatmap(t: TableLike | undefined, order: { code: string; name: string }[]): Heatmap {
+    const empty = { months: [], rows: [], low: 0, high: 1 };
+    if (!t) return empty;
+    const c = columnIndex(t, "PropertyCode"), m = columnIndex(t, "MonthDate"), v = columnIndex(t, "Physical");
+    const cells = new Map(t.rows.map((r) => [`${String(r[c])}|${monthKey(r[m])}`, numberOrNull(r[v])]));
+    const months = [...new Set(t.rows.map((r) => monthKey(r[m])).filter((k): k is string => k !== null))].sort();
+    const rows = order
+        .map(({ code, name }) => ({ code, name, values: months.map((k) => cells.get(`${code}|${k}`) ?? null) }))
+        .filter((r) => r.values.some((x) => x !== null));
+    const known = rows.flatMap((r) => r.values).filter((x): x is number => x !== null);
+    return known.length === 0 ? empty : { months, rows, low: Math.min(...known), high: Math.max(...known) };
+}
 
 /** Comparison bubbles: the r3 rows with a variance % and a margin. NOI is the size; a negative NOI gets the smallest bubble. */
 export function propertyBubbles(rows: PropertyRow[]): { bubbles: (PropertyRow & { size: number })[]; left: number } {

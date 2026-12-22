@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { readNoiMonths } from "@/components/kw/trend/data";
-import { monthlyNoi, preliminaryRange, propertyBubbles, trailingNoi } from "./chart-data";
+import { OCCUPANCY_CHART, monthlyNoi, preliminaryRange, propertyBubbles, readHeatmap, trailingNoi } from "./chart-data";
 import { rankProperties, readProperties } from "./comparison";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
+import { r5HeatmapQuery } from "./dax";
+import { readByName, readMonths } from "./operations";
 import { readTrend } from "./r1-visuals";
 import { NO_AMOUNTS, differenceBars, readLines, waterfallLinks, waterfallSteps } from "./statement";
 
@@ -102,6 +104,35 @@ describe("Property comparison charts", () => {
     });
     it("ranking bars equal the r3 query, in rank order", () => {
         expect(rankProperties(readProperties(t), "worst").map((r) => r.noiVariance)).toEqual([-25, -1.5, 10, null]);
+    });
+});
+
+describe("Occupancy charts", () => {
+    const trend = result(["DimMonth[MonthDate]", "[Physical]", "[Leased]", "[Period status]"], months.map((m, i) => [`${m}T00:00:00`, 0.9 + i / 1000, i ? 0.88 + i / 1000 : null, "Closed"]));
+    const byProperty = result(["DimProperty[PropertyCode]", "DimProperty[PropertyName]", "[Physical]", "[Leased]", "[Units]"], [["P1", "Oak", 0.95, 0.93, 100], ["P2", "Elm", 0.9, 0.91, 50]]);
+    const heat = result(["DimProperty[PropertyCode]", "DimMonth[MonthDate]", "[Physical]"], [["P1", "2026-10-01T00:00:00", 0.95], ["P2", "2026-09-01T00:00:00", 0.89], ["P1", "2026-09-01T00:00:00", 0.94]]);
+    it("trend, dots and gauges draw the r5 columns", () => {
+        const rows = readMonths(trend, ["Physical", "Leased"] as const);
+        for (const s of OCCUPANCY_CHART) {
+            expect(rows.map((r) => r.values[s.key])).toEqual(column(trend, `[${s.key}]`));
+            expect(readByName(byProperty, "PropertyCode", "PropertyName", ["Physical", "Leased", "Units"] as const).map((r) => r.values[s.key])).toEqual(column(byProperty, `[${s.key}]`));
+        }
+    });
+    it("heatmap puts every value in its property and month, blank stays blank", () => {
+        const h = readHeatmap(heat, [{ code: "P2", name: "Elm" }, { code: "P1", name: "Oak" }, { code: "P9", name: "No units" }]);
+        expect(h).toEqual({
+            months: ["2026-09-01", "2026-10-01"],
+            rows: [{ code: "P2", name: "Elm", values: [0.89, null] }, { code: "P1", name: "Oak", values: [0.94, 0.95] }],
+            low: 0.89,
+            high: 0.95,
+        });
+        expect(readHeatmap(undefined, []).rows).toEqual([]);
+    });
+    it("heatmap asks for the trend's measure, for 13 months and the chosen filters", () => {
+        const q = r5HeatmapQuery({ portfolio: "A", property: null, month: "2026-10-01", period: "YTD" });
+        expect(q).toContain('"Physical", [Physical occupancy %]');
+        expect(q).toContain("EDATE ( DATE ( 2026, 10, 1 ), -13 )");
+        expect(q).toContain('TREATAS ( { "A" }');
     });
 });
 
