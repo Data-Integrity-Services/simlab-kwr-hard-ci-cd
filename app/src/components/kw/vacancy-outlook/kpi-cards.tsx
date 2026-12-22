@@ -12,12 +12,12 @@ export function VacancyKpiCards({ value: t, error, range }: VacancyOutlookData["
     if (error) return <ErrorCard what="Key figures" message={error} />;
     return (
         <KpiRow loading={!t} count={4}>
-            <Kpi title="Vacancy risk %" subtitle={range} value={t?.vacancyRisk ?? null} format={FORMAT.percent} subtext={`${count(t?.atRisk)} of ${count(t?.units)} residential units`} />
-            <Kpi title="Units at risk" subtitle={range} value={t?.atRisk ?? null} format={FORMAT.count} subtext={`${count(t?.notice)} on notice, ${count(t?.expiringOnly)} lease ending only`} />
-            <Kpi title="Rent at risk" subtitle="per month" value={formatMoneyShort(t?.rent)} subtext="Rent plus concession" />
+            <Kpi title="Vacancy risk %" period={range} value={t?.vacancyRisk ?? null} format={FORMAT.percent} subtext={`${count(t?.atRisk)} of ${count(t?.units)} residential units`} />
+            <Kpi title="Units at risk" period={range} value={t?.atRisk ?? null} format={FORMAT.count} subtext={`${count(t?.notice)} on notice, ${count(t?.expiringOnly)} lease ending only`} />
+            <Kpi title="Rent at risk" period="per month" value={formatMoneyShort(t?.rent)} subtext="Rent plus concession" />
             <Kpi
                 title="Renewal secured %"
-                subtitle={range}
+                period={range}
                 value={t?.renewalSecured ?? t?.renewalNote ?? null}
                 format={FORMAT.percent}
                 subtext={t?.renewalSecured !== null && t?.renewalNote ? `Renewals ${t.renewalNote}` : `${count(t?.expiring)} leases ending`}

@@ -13,13 +13,13 @@ const COLOUR = { 1: COLOURS.favourable, [-1]: COLOURS.unfavourable, 0: COLOURS.n
 const signed = (v: number | null | undefined) => formatMoneyShort(v, { signed: true });
 const signedPct = (v: number | null | undefined) => (v !== null && v !== undefined && v > 0 ? `+${formatPercent(v)}` : formatPercent(v));
 
-function DifferenceChart({ title, subtitle, baseLabel, bars, loading, message }: { title: string; subtitle: string; baseLabel: string; bars: DifferenceBar[]; loading: boolean; message?: string }) {
+function DifferenceChart({ title, help, baseLabel, bars, loading, message }: { title: string; help: string; baseLabel: string; bars: DifferenceBar[]; loading: boolean; message?: string }) {
     const data = useMemo(() => bars.map((b) => ({ ...b, text: signed(b.value) })), [bars]);
     // Room for the amounts beside the longest bars.
     const [low, high] = [Math.min(0, ...bars.map((b) => b.value)), Math.max(0, ...bars.map((b) => b.value))];
     const room = (high - low) * 0.22;
     return (
-        <ChartPanel title={title} subtitle={subtitle} loading={loading} message={message ?? (bars.length === 0 ? "No amounts for this selection." : undefined)} minHeight={460} config={CONFIG}>
+        <ChartPanel title={title} help={help} loading={loading} message={message ?? (bars.length === 0 ? "No amounts for this selection." : undefined)} minHeight={460} config={CONFIG}>
             <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 4, bottom: 0 }} barCategoryGap="22%" accessibilityLayer>
                 <YAxis dataKey="label" type="category" width={150} tickLine={false} axisLine={false} interval={0} />
                 <XAxis type="number" domain={[low < 0 ? low - room : 0, high > 0 ? high + room : 0]} hide />
@@ -63,7 +63,7 @@ export function BudgetVarianceChart({ lines, noi, isLoading }: IncomeStatementDa
     return (
         <DifferenceChart
             title="Variance to budget by line"
-            subtitle={`NOI ${signed(noi?.variance)} (${signedPct(noi?.variancePct)}). Green is favourable, red is unfavourable.`}
+            help={`NOI ${signed(noi?.variance)} (${signedPct(noi?.variancePct)}). Green is favourable, red is unfavourable.`}
             baseLabel="Budget"
             bars={bars}
             loading={isLoading}
@@ -79,7 +79,7 @@ export function LastYearChart({ lines, noi, prior, hasPrior, isLoading }: Income
     return (
         <DifferenceChart
             title="Change from the same period last year"
-            subtitle={hasPrior ? `Against ${label}. NOI ${signed(noi?.change)} (${signedPct(noi?.changePct)}).` : `Against ${label}.`}
+            help={hasPrior ? `Against ${label}. NOI ${signed(noi?.change)} (${signedPct(noi?.changePct)}).` : `Against ${label}.`}
             baseLabel="Last year"
             bars={bars}
             loading={isLoading}

@@ -19,7 +19,7 @@ export function NoiWaterfall({ lines, totals, noi, isLoading }: IncomeStatementD
     return (
         <ChartPanel
             title="From revenue to NOI"
-            subtitle="Total revenue less each operating expense line."
+            help="Total revenue less each operating expense line."
             loading={isLoading}
             message={steps.length === 0 ? "No revenue or NOI for this selection." : undefined}
             minHeight={460}

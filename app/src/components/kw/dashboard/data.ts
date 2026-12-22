@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useKwQuery } from "@/hooks/use-kw-query";
 import { R1_KPI_MEASURES, columnIndex, numberOrNull, r1Query, type R1KpiKey, type TableLike } from "@/lib/kw/dax";
 import { useFilters } from "@/lib/kw/filters";
-import { formatMonth } from "@/lib/kw/format";
 import { readTrend } from "@/lib/kw/r1-visuals";
 
 export type DashboardKpis = Record<R1KpiKey, number | null> & { periodStatus: string | null };
@@ -25,8 +24,5 @@ export function useDashboard() {
     const q = useKwQuery(r1Query({ ...filters, month: pickedMonth }));
     const kpis = useMemo(() => readKpis(q.table), [q.table]);
     const trend = useMemo(() => readTrend(q.table), [q.table]);
-    // The last trend month is the anchor month, so the label is right even before the reporting-month lookup returns.
-    const shownMonth = filters.month ?? (trend.length ? trend[trend.length - 1].month : null);
-    const periodLabel = `${filters.period}${shownMonth ? ` to ${formatMonth(shownMonth)}` : ""}`;
-    return { kpis, trend, periodLabel, isLoading: q.isLoading, error: q.error };
+    return { kpis, trend, isLoading: q.isLoading, error: q.error };
 }

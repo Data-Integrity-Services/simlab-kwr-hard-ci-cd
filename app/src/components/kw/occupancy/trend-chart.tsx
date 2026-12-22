@@ -18,7 +18,7 @@ export function OccupancyTrendChart({ trend, loading }: { trend: MonthRow<"Physi
     return (
         <ChartCard
             title="Occupancy, last 13 months"
-            subtitle="Each month on its own. Dashed lines are preliminary months."
+            help="Each month on its own. Dashed lines are preliminary months."
             loading={loading}
             spec={SPEC}
             data={data}

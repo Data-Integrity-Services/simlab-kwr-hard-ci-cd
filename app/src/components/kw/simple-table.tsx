@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeading } from "@/components/kw/card-heading";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
@@ -14,14 +15,14 @@ export interface Column<T> {
 /** A titled card with a plain table; numbers right-aligned with tabular figures. */
 export function SimpleTable<T>({
     title,
-    subtitle,
+    help,
     columns,
     rows,
     rowKey,
     footer,
 }: {
     title: string;
-    subtitle?: string;
+    help?: string;
     columns: Column<T>[];
     rows: T[];
     rowKey: (row: T) => string;
@@ -36,8 +37,7 @@ export function SimpleTable<T>({
     return (
         <Card className="gap-2 py-4">
             <CardHeader className="px-4">
-                <CardTitle className="text-sm text-dis-navy">{title}</CardTitle>
-                {subtitle && <p className="text-xs text-dis-muted-text">{subtitle}</p>}
+                <CardHeading title={title} help={help} />
             </CardHeader>
             {/* one scroll area (not the inner one of Table), so the header stays in view and a scrollbar is never out of sight */}
             <CardContent className="max-h-[520px] overflow-auto px-0 [&_[data-slot=table-container]]:overflow-visible [&_:is(td,th):first-child]:pl-4 [&_:is(td,th):last-child]:pr-4">

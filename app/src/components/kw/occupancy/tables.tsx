@@ -13,9 +13,9 @@ const COLUMNS: Column<Row>[] = [
 ];
 
 export function OccupancyByPropertyTable({ rows }: { rows: Row[] }) {
-    return <SimpleTable title="By property" subtitle="Lowest physical occupancy first." columns={COLUMNS} rows={rows} rowKey={(r) => r.code} />;
+    return <SimpleTable title="By property" help="Lowest physical occupancy first." columns={COLUMNS} rows={rows} rowKey={(r) => r.code} />;
 }
 
 export function OccupancyByUnitTypeTable({ rows }: { rows: Row[] }) {
-    return <SimpleTable title="By unit type" subtitle="Residential unit types." columns={COLUMNS} rows={rows} rowKey={(r) => r.code} />;
+    return <SimpleTable title="By unit type" help="Residential unit types." columns={COLUMNS} rows={rows} rowKey={(r) => r.code} />;
 }

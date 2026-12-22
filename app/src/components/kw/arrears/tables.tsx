@@ -26,7 +26,7 @@ export function ArrearsByAgeTable({ tenants, total }: { tenants: TenantRow[]; to
     return (
         <SimpleTable
             title="Age buckets"
-            subtitle="Current and former tenants separately."
+            help="Current and former tenants separately."
             columns={TENANT_COLUMNS}
             rows={tenants}
             rowKey={(r) => r.name}
@@ -36,5 +36,5 @@ export function ArrearsByAgeTable({ tenants, total }: { tenants: TenantRow[]; to
 }
 
 export function ArrearsByPropertyTable({ rows }: { rows: PropertyRow[] }) {
-    return <SimpleTable title="By property" subtitle="Highest total arrears first." columns={PROPERTY_COLUMNS} rows={rows} rowKey={(r) => r.code} />;
+    return <SimpleTable title="By property" help="Highest total arrears first." columns={PROPERTY_COLUMNS} rows={rows} rowKey={(r) => r.code} />;
 }

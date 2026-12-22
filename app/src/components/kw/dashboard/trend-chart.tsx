@@ -7,7 +7,7 @@ export function DashboardTrendChart({ trend, loading }: { trend: TrendRow[]; loa
         <section className="flex flex-1 flex-col" aria-label="13-month trend">
             <ChartCard
                 title="NOI vs budget, last 13 months"
-                subtitle="Monthly NOI. Dashed lines are preliminary months (after the reporting month)."
+                help="Monthly NOI. Dashed lines are preliminary months (after the reporting month)."
                 loading={loading}
                 spec={TREND_SPEC}
                 data={trendTable(trend)}

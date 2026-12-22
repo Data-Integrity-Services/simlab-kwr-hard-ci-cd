@@ -13,7 +13,7 @@ export function LeasesByMonthChart({ trend, loading }: { trend: MonthRow<"New" |
         const rows = trend.map((m) => ({ name: formatMonth(m.month).replace(" 20", " "), values: counts(m.values) }));
         return { spec: stackedByMonthSpec(rows.map((r) => r.name), LEASE_KIND_SERIES, "Leases"), data: byNameTable(rows, LEASE_KIND_SERIES, FORMAT.count) };
     }, [trend]);
-    return <ChartCard title="New leases and renewals, last 13 months" subtitle="Each month on its own." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={320} />;
+    return <ChartCard title="New leases and renewals, last 13 months" help="Each month on its own." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={320} />;
 }
 
 export function LeasesByPropertyChart({ rows, loading }: { rows: Named<LeasingKey>[]; loading: boolean }) {
@@ -26,6 +26,6 @@ export function LeasesByPropertyChart({ rows, loading }: { rows: Named<LeasingKe
         };
     }, [rows]);
     return (
-        <ChartCard title="New leases and renewals by property" subtitle="Most leases first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
+        <ChartCard title="New leases and renewals by property" help="Most leases first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
     );
 }

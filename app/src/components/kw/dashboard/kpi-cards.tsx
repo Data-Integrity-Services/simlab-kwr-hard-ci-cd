@@ -18,7 +18,7 @@ const MONEY_CARDS = [
 ] as const;
 
 /** Revenue, opex, NOI (short money, change vs budget, sparkline) and NOI margin. */
-export function DashboardKpiCards({ kpis: k, trend, periodLabel }: { kpis: DashboardKpis | undefined; trend: TrendRow[]; periodLabel: string }) {
+export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | undefined; trend: TrendRow[] }) {
     const theme = useCssTheme();
     return (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Key figures">
@@ -29,7 +29,7 @@ export function DashboardKpiCards({ kpis: k, trend, periodLabel }: { kpis: Dashb
                     {MONEY_CARDS.map(({ key, title }) => (
                         <KpiCard
                             key={key}
-                            header={{ title, subtitle: periodLabel }}
+                            header={{ title }}
                             theme={theme}
                             callout={{
                                 metric: { value: formatMoneyShort(k[key]) },
@@ -45,7 +45,7 @@ export function DashboardKpiCards({ kpis: k, trend, periodLabel }: { kpis: Dashb
                         />
                     ))}
                     <KpiCard
-                        header={{ title: "NOI margin", subtitle: periodLabel }}
+                        header={{ title: "NOI margin" }}
                         theme={theme}
                         callout={{
                             metric: { value: k.noiMargin, format: FORMAT.percent },

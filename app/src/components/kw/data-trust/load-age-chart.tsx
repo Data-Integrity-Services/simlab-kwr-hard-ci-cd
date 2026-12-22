@@ -19,6 +19,6 @@ export function LoadAgeChart({ rows, isLoading, error }: Block<TrustRow>) {
     }, [rows]);
     if (error || (!isLoading && chart.data.rows.length === 0)) return null;
     return (
-        <ChartCard title="Hours since the last successful load" subtitle="Amber over 26 hours, red over 50 hours." loading={isLoading} {...chart} capabilities={ALL_ROWS} minHeight={130 + 32 * Math.max(1, rows.length)} />
+        <ChartCard title="Hours since the last successful load" help="Amber over 26 hours, red over 50 hours." loading={isLoading} {...chart} capabilities={ALL_ROWS} minHeight={130 + 32 * Math.max(1, rows.length)} />
     );
 }

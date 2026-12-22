@@ -14,7 +14,7 @@ export function TrailingNoiChart({ rows, loading }: { rows: NoiMonth[]; loading:
     return (
         <ChartCard
             title="Trailing 12 months: NOI vs budget"
-            subtitle="Each point is the sum of the 12 months ending in that month, which smooths out seasonality."
+            help="Each point is the sum of the 12 months ending in that month, which smooths out seasonality."
             loading={loading}
             spec={T12_SPEC}
             data={data}
@@ -28,5 +28,5 @@ export function MonthlyNoiChart({ rows, loading }: { rows: NoiMonth[]; loading: 
         () => actualVsBudgetTable(rows.map((r) => ({ month: r.month, actual: r.noi, budget: r.noiBudget, preliminary: r.preliminary })), "NOI", "NOI budget"),
         [rows],
     );
-    return <ChartCard title="Month by month: NOI vs budget" subtitle="NOI for each single month." loading={loading} spec={MONTHLY_SPEC} data={data} minHeight={320} />;
+    return <ChartCard title="Month by month: NOI vs budget" help="NOI for each single month." loading={loading} spec={MONTHLY_SPEC} data={data} minHeight={320} />;
 }

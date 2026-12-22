@@ -19,6 +19,6 @@ export function ArrearsByPropertyChart({ rows, loading }: { rows: Named<ArrearsP
         [rows],
     );
     return (
-        <ChartCard title="Arrears by property" subtitle="Highest total arrears first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
+        <ChartCard title="Arrears by property" help="Highest total arrears first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
     );
 }

@@ -25,7 +25,7 @@ export function TradeOutChart({ trend, loading }: { trend: MonthRow<keyof typeof
     return (
         <ChartCard
             title="Trade-out %, last 13 months"
-            subtitle="Each month on its own. Dashed lines are preliminary."
+            help="Each month on its own. Dashed lines are preliminary."
             loading={loading}
             spec={SPEC}
             data={data}

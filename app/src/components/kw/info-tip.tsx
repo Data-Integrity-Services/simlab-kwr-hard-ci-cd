@@ -3,7 +3,7 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** A small (i) with a "how to read" text on hover, keyboard focus or tap. */
-export function InfoTip({ label, text }: { label: string; text: string }) {
+export function InfoTip({ label, text, small = false }: { label: string; text: string; small?: boolean }) {
     const [open, setOpen] = useState(false);
     return (
         <Tooltip open={open} onOpenChange={setOpen}>
@@ -18,7 +18,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
                     setOpen(true);
                 }}
             >
-                <Info className="size-4" aria-hidden />
+                <Info className={small ? "size-3.5" : "size-4"} aria-hidden />
             </TooltipTrigger>
             <TooltipContent side="bottom" align="start" sideOffset={6} className="max-w-md bg-dis-navy px-3 py-2 text-left leading-relaxed text-pretty text-white [&_svg]:bg-dis-navy [&_svg]:fill-dis-navy">
                 {text}

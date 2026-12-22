@@ -1,10 +1,10 @@
 import { KpiCard, useCssTheme } from "@microsoft/fabric-visuals";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** A metric-only KPI card. `value` may be preformatted text ($71.2M) or a number with a model format. */
-export function Kpi({ title, subtitle, value, format, subtext }: { title: string; subtitle: string; value: number | string | null; format?: string; subtext?: string }) {
+/** A metric-only KPI card. `period` only when it is not the period in the filter bar. `value` may be preformatted text ($71.2M) or a number with a model format. */
+export function Kpi({ title, period, value, format, subtext }: { title: string; period?: string; value: number | string | null; format?: string; subtext?: string }) {
     const theme = useCssTheme();
-    return <KpiCard header={{ title, subtitle }} theme={theme} callout={{ metric: { value, format }, metricSubtext: subtext }} />;
+    return <KpiCard header={{ title, subtitle: period }} theme={theme} callout={{ metric: { value, format }, metricSubtext: subtext }} />;
 }
 
 /** `narrow`: the row sits in one half of the page, so 2 cards per row. */

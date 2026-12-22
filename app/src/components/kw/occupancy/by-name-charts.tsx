@@ -23,11 +23,11 @@ function useDots(rows: Named<OccupancyKey>[], nameTitle: string) {
 export function OccupancyByPropertyChart({ rows, loading }: { rows: Named<OccupancyKey>[]; loading: boolean }) {
     const chart = useDots(rows, "Property");
     return (
-        <ChartCard title="Occupancy by property" subtitle="Lowest physical occupancy first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
+        <ChartCard title="Occupancy by property" help="Lowest physical occupancy first." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={Math.max(300, 18 * rows.length + 130)} />
     );
 }
 
 export function OccupancyByUnitTypeChart({ rows, loading }: { rows: Named<OccupancyKey>[]; loading: boolean }) {
     const chart = useDots(rows, "Unit type");
-    return <ChartCard title="Occupancy by unit type" subtitle="Residential unit types." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={320} />;
+    return <ChartCard title="Occupancy by unit type" help="Residential unit types." loading={loading} {...chart} capabilities={ALL_ROWS} minHeight={320} />;
 }

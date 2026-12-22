@@ -23,5 +23,5 @@ const COLUMNS: Column<Row>[] = [
 ];
 
 export function LeasingByPropertyTable({ rows }: { rows: Row[] }) {
-    return <SimpleTable title="By property" subtitle="Band exceptions are highlighted." columns={COLUMNS} rows={rows} rowKey={(r) => r.code} />;
+    return <SimpleTable title="By property" help="Band exceptions are highlighted." columns={COLUMNS} rows={rows} rowKey={(r) => r.code} />;
 }

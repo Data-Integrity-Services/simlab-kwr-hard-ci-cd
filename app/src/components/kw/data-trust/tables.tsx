@@ -55,7 +55,7 @@ export function IssuesTable({ rows, isLoading, error }: Block<IssueRow>) {
     return (
         <SimpleTable
             title="Data-quality rules not passed"
-            subtitle="Latest Silver and Gold checks. Rules marked info are shown but do not change the status (GD-06, BR-18)."
+            help="Latest Silver and Gold checks. Rules marked info are shown but do not change the status (GD-06, BR-18)."
             columns={ISSUE_COLUMNS}
             rows={rows}
             rowKey={(r) => `${r.portfolio}-${r.layer}-${r.rule}`}
@@ -67,5 +67,5 @@ export function IncidentsTable({ rows, isLoading, error }: Block<IncidentRow>) {
     if (error) return <ErrorCard what="Incidents" message={error} />;
     if (isLoading) return <Skeleton className="h-24 rounded-xl bg-white" />;
     if (rows.length === 0) return <EmptyBlock title="Open incidents" text="No open incidents." />;
-    return <SimpleTable title="Open incidents" subtitle="Any open incident makes its portfolio Red." columns={INCIDENT_COLUMNS} rows={rows} rowKey={(r) => r.id} />;
+    return <SimpleTable title="Open incidents" help="Any open incident makes its portfolio Red." columns={INCIDENT_COLUMNS} rows={rows} rowKey={(r) => r.id} />;
 }

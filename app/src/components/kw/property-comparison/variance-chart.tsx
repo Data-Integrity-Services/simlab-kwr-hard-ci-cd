@@ -14,7 +14,7 @@ export function PropertyVarianceChart({ rows, order }: { rows: PropertyRow[]; or
     return (
         <ChartCard
             title="NOI variance by property"
-            subtitle={`${order === "worst" ? "Worst" : "Best"} first`}
+            help={`${order === "worst" ? "Worst" : "Best"} first. Green is above budget, red is below. Click a bar to open that property's income statement.`}
             spec={spec}
             data={data}
             selectableFields={["code"]}

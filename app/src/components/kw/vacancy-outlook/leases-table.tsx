@@ -25,7 +25,7 @@ export function PropertyLeasesTable({ propertyName, rows, isLoading, error, rang
     return (
         <SimpleTable
             title={`Leases: ${propertyName}`}
-            subtitle={`Leases ending ${range}, plus units on notice. ${rows.length.toLocaleString("en-US")} rows, units at risk first.`}
+            help={`Leases ending ${range}, plus units on notice. ${rows.length.toLocaleString("en-US")} rows, units at risk first.`}
             columns={COLUMNS}
             rows={rows}
             rowKey={(r) => r.key}

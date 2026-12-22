@@ -9,7 +9,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-1 Portfolio dashboard (app_plan.md section 6). */
 export function PortfolioDashboard() {
-    const { kpis, trend, periodLabel, isLoading, error } = useDashboard();
+    const { kpis, trend, isLoading, error } = useDashboard();
     return (
         <PageBody>
             <PageHeader
@@ -19,7 +19,7 @@ export function PortfolioDashboard() {
                 <UnmappedBadge amount={kpis?.unmapped} title="Actuals on unmapped accounts" />
             </PageHeader>
             {error && <ErrorCard message={error} />}
-            <DashboardKpiCards kpis={kpis} trend={trend} periodLabel={periodLabel} />
+            <DashboardKpiCards kpis={kpis} trend={trend} />
             <DashboardTrendChart trend={trend} loading={isLoading} />
         </PageBody>
     );
