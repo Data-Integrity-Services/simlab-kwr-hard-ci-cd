@@ -15,6 +15,8 @@ export const AXIS = { tickLine: false, axisLine: false, tickMargin: 6, fontSize:
 
 /** Rounded ends for bars and whole stacks. */
 export const BAR_RADIUS = 4;
+/** For bars that start at zero: only the far end is round, also for negative bars. */
+export const END_RADIUS: [number, number, number, number] = [0, BAR_RADIUS, BAR_RADIUS, 0];
 export const BAR_GAP = "24%";
 
 export const LINE = { strokeWidth: 2, strokeLinecap: "round" } as const;

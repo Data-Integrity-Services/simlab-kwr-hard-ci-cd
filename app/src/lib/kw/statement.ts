@@ -140,6 +140,15 @@ export function waterfallSteps(lines: StatementLine[], revenue: Amounts, noi: Am
     return [...out, total("NOI", noi, noi.actual)];
 }
 
+/** The connector lines: the level where one bar ends and the next one starts. */
+export function waterfallLinks(steps: WaterfallStep[]): { from: string; to: string; level: number }[] {
+    let level = 0;
+    return steps.slice(0, -1).map((s, i) => {
+        level = s.kind === "total" ? s.amount : level - s.amount;
+        return { from: s.label, to: steps[i + 1].label, level };
+    });
+}
+
 export interface DifferenceBar {
     label: string;
     value: number;

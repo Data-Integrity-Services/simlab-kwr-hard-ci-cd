@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { monthlyNoi, preliminaryRange, trailingNoi } from "./chart-data";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
 import { readTrend } from "./r1-visuals";
+import { NO_AMOUNTS, differenceBars, readLines, waterfallLinks, waterfallSteps } from "./statement";
 
 /** Every chart draws the values of its query result, unchanged. Synthetic numbers only (no model data). */
 const months = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2025, 9 + i, 1)).toISOString().slice(0, 10));
@@ -38,6 +39,35 @@ describe("Trend charts", () => {
     it("trailing 12 months keeps the T12 values", () => {
         const row = { month: months[0], preliminary: false, noiT12: 1200.5, noiBudgetT12: null };
         expect(trailingNoi([row])).toEqual([{ month: months[0], preliminary: false, values: { actual: 1200.5, budget: null } }]);
+    });
+});
+
+describe("Income statement charts", () => {
+    const lines = result(
+        ["DimAccount[Section]", "DimAccount[TreeLineCode]", "DimAccount[TreeLineDescription]", "[Actual]", "[Budget]", "[Variance]", "[VariancePct]", "[Sort]", "[Indent]"],
+        [
+            ["Total revenue", "R1", "Rent", 100.5, 90, 10.5, 0.1167, 1, 4],
+            ["Total operating expenses", "O1", "Payroll", 30.25, 25, 5.25, 0.21, 2, 4],
+            ["Total operating expenses", "O2", "Repairs", 10, 12, -2, -0.1667, 3, 4],
+            ["Total below the line", "B1", "Debt service", 9, 8, 1, 0.125, 4, 4],
+        ],
+    );
+    const amounts = (actual: number) => ({ ...NO_AMOUNTS, actual });
+    it("waterfall amounts equal the statement query, and each connector joins two bars", () => {
+        const steps = waterfallSteps(readLines(lines)["Total operating expenses"], amounts(100.5), amounts(60.25));
+        expect(steps.map((s) => s.amount)).toEqual([100.5, 30.25, 10, 60.25]);
+        const links = waterfallLinks(steps);
+        expect(links.map((l) => l.level)).toEqual([100.5, 70.25, 60.25]);
+        links.forEach((l, i) => {
+            expect(steps[i].range).toContain(l.level);
+            expect(steps[i + 1].range).toContain(l.level);
+        });
+    });
+    it("variance bars equal the model variance; below the line is left out (BR-10)", () => {
+        const bars = differenceBars(readLines(lines), "budget");
+        expect(bars.map((b) => b.label)).toEqual(["Rent", "Payroll", "Repairs"]);
+        expect(bars.map((b) => b.value)).toEqual(column(lines, "[Variance]").slice(0, 3));
+        expect(bars.map((b) => b.favourable)).toEqual([1, -1, 1]);
     });
 });
 
