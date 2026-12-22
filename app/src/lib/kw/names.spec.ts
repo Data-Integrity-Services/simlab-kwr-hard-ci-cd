@@ -1,7 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { varianceBarSpec, varianceBarTable } from "./charts";
 import { rankProperties, readProperties } from "./comparison";
 import { portfoliosQuery, propertiesQuery } from "./dax";
 import { labelRepeatedNames, readPortfolioOptions, readPropertyOptions } from "./names";
@@ -46,14 +44,8 @@ describe("repeated property names", () => {
         expect(rows[0].name).toBe("Oak");
     });
 
-    it("Property comparison: table rows and chart keep the two properties apart", async () => {
-        const rows = rankProperties(readProperties(comparison), "worst");
-        expect(rows.map((r) => r.name)).toEqual(["Oak (p1)", "Elm", "Oak (p3)"]);
-        const spec = varianceBarSpec(rows.map((r) => r.name));
-        const data = varianceBarTable(rows.map((r) => ({ code: r.code, name: r.name, variance: r.noiVariance })));
-        const { svg, diagnostics } = await renderVisualToSvg(spec, { data, width: 600, height: 300 });
-        expect(diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        for (const label of ["Oak (p1)", "Elm", "Oak (p3)"]) expect(svg).toContain(label);
+    it("Property comparison: the two properties stay apart (chart-render.spec.tsx checks the chart)", () => {
+        expect(rankProperties(readProperties(comparison), "worst").map((r) => r.name)).toEqual(["Oak (p1)", "Elm", "Oak (p3)"]);
     });
 
     it("vacancy ranking uses the same labels", () => {

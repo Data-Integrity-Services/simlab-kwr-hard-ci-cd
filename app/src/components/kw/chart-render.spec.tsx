@@ -1,0 +1,38 @@
+import { render } from "@testing-library/react";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { MonthChart } from "@/components/kw/month-chart";
+import { RankBars } from "@/components/kw/rank-bars";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { NOI_SERIES } from "@/lib/kw/chart-data";
+import { moneyTick } from "@/lib/kw/chart-style";
+import { formatAmount } from "@/lib/kw/format";
+
+/** Draws the shared charts for real (jsdom has no layout, so every element gets a size). Synthetic numbers only. */
+beforeAll(() => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 400, width: 800, height: 400, toJSON: () => "" });
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} })); // reduced motion
+});
+afterAll(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+const draw = (chart: React.ReactElement) => render(<TooltipProvider>{chart}</TooltipProvider>).container;
+
+describe("shared charts draw every value", () => {
+    it("ranking: one bar and one name per row, also for repeated names", () => {
+        const rows = [{ name: "Oak (p1)", v: -10 }, { name: "Elm", v: 5 }, { name: "Oak (p3)", v: 20 }];
+        const c = draw(<RankBars title="T" help="H" rows={rows} value={(r) => r.v} colour={() => "#123456"} tick={moneyTick} tip={(r) => ({ title: r.name, rows: [] })} />);
+        for (const r of rows) expect(c.textContent).toContain(r.name.replace(" ", "")); // Recharts writes one tspan per word
+        expect(c.querySelectorAll(".recharts-bar-rectangle path")).toHaveLength(3);
+    });
+    it("months: area for actual, dashed line for budget, preliminary months shaded", () => {
+        const rows = ["2026-09-01", "2026-10-01", "2026-11-01"].map((month, i) => ({ month, preliminary: i === 2, values: { actual: 100 + i, budget: 90 + i } }));
+        const chart = (data: typeof rows) => <MonthChart title="T" help="H" rows={data} series={NOI_SERIES} loading={false} minHeight={200} format={formatAmount} tick={moneyTick} />;
+        const c = draw(chart(rows));
+        expect(c.querySelectorAll(".recharts-area-area")).toHaveLength(1);
+        expect(c.querySelector(".recharts-line-curve")?.getAttribute("stroke-dasharray")).toBeTruthy();
+        expect(c.querySelectorAll(".recharts-reference-area")).toHaveLength(1);
+        expect(c.textContent).toContain("Preliminary months");
+        expect(draw(chart(rows.slice(0, 2))).querySelectorAll(".recharts-reference-area")).toHaveLength(0);
+    });
+});

@@ -1,4 +1,5 @@
 import type { NoiMonth } from "@/components/kw/trend/data";
+import type { PropertyRow } from "@/lib/kw/comparison";
 import { COLOURS } from "@/lib/kw/constants";
 import type { MonthRow } from "@/lib/kw/operations";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
@@ -30,6 +31,15 @@ export const monthlyNoi = (rows: Pick<TrendRow | NoiMonth, "month" | "preliminar
 /** Trailing 12 months NOI against budget (Trend). */
 export const trailingNoi = (rows: Pick<NoiMonth, "month" | "preliminary" | "noiT12" | "noiBudgetT12">[]): MonthRow<NoiKey>[] =>
     rows.map((r) => ({ month: r.month, preliminary: r.preliminary, values: { actual: r.noiT12, budget: r.noiBudgetT12 } }));
+
+/** Comparison bubbles: the r3 rows with a variance % and a margin. NOI is the size; a negative NOI gets the smallest bubble. */
+export function propertyBubbles(rows: PropertyRow[]): { bubbles: (PropertyRow & { size: number })[]; left: number } {
+    const bubbles = rows
+        .filter((r) => r.noiVariancePct !== null && r.noiMargin !== null)
+        .map((r) => ({ ...r, size: Math.max(0, r.noi ?? 0) }))
+        .sort((a, b) => b.size - a.size); // small bubbles on top
+    return { bubbles, left: rows.length - bubbles.length };
+}
 
 /** Where the preliminary months (after the reporting month) are shaded: from the last closed month to the end. */
 export function preliminaryRange(rows: { month: string; preliminary: boolean }[]): { from: string; to: string } | null {

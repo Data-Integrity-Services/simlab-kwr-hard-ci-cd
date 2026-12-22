@@ -10,8 +10,6 @@ import { AGE_BUCKETS, COLOURS, FORMAT, TENANT_LABEL, type SeriesDef } from "@/li
 const AMT = FORMAT.amount;
 const ACTUAL_COLOUR = COLOURS.actual;
 const BUDGET_COLOUR = COLOURS.budget;
-const FAV = COLOURS.favourable;
-const UNFAV = COLOURS.unfavourable;
 
 export interface ActualBudgetPoint {
     month: string;
@@ -97,42 +95,6 @@ export function propertyCountChanges(points: { month: string; properties: number
         prev = p.properties;
     }
     return out;
-}
-
-export interface VarianceBar {
-    code: string;
-    name: string;
-    variance: number | null;
-}
-
-/** Horizontal bars of NOI variance by property, in the given order; green above budget, red below. */
-export function varianceBarSpec(order: string[]): VisualizationSpec {
-    return {
-        mark: { type: "bar", cornerRadiusEnd: 2, cursor: "pointer" },
-        encoding: {
-            y: { field: "name", type: "nominal", title: null, sort: order },
-            x: { field: "variance", type: "quantitative", title: "NOI variance vs budget" },
-            color: {
-                condition: { test: "datum.variance < 0", value: UNFAV },
-                value: FAV,
-            },
-            tooltip: [
-                { field: "name", type: "nominal", title: "Property" },
-                { field: "variance", type: "quantitative", title: "NOI variance", format: ",.2f" },
-            ],
-        },
-    };
-}
-
-export function varianceBarTable(bars: VarianceBar[]): DataTable {
-    return {
-        columns: [
-            { name: "code", displayName: "Property code" },
-            { name: "name", displayName: "Property" },
-            { name: "variance", displayName: "NOI variance", format: AMT },
-        ],
-        rows: bars.map((b) => [b.code, b.name, b.variance]),
-    };
 }
 
 // ---------------------------------------------------------------- R-5 / R-6: several monthly lines

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
 import type { InteractionEvent } from "@microsoft/fabric-visuals-core";
-import { actualVsBudgetSpec, actualVsBudgetTable, varianceBarSpec, varianceBarTable } from "./charts";
+import { actualVsBudgetSpec, actualVsBudgetTable } from "./charts";
 import { clickedCode, rankProperties, readProperties } from "./comparison";
 import { favourable, readLines, readNoi, readSections } from "./statement";
 
@@ -65,18 +65,7 @@ describe("R-3 ranking and drill", () => {
         expect(clickedCode(events)).toBe("P3");
         expect(clickedCode([{ action: "clear" }])).toBeNull();
     });
-    it("renders the variance bars without errors", async () => {
-        const rows = rankProperties(readProperties(t), "worst");
-        const result = await renderVisualToSvg(varianceBarSpec(rows.map((r) => r.name)), {
-            data: varianceBarTable(rows.map((r) => ({ code: r.code, name: r.name, variance: r.noiVariance }))),
-            width: 600,
-            height: 260,
-        });
-        expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(result.renderedDataMarkCount).toBeGreaterThan(0);
-    });
 });
-
 describe("actual vs budget chart (R-1, R-4)", () => {
     const points = Array.from({ length: 24 }, (_, i) => {
         const d = new Date(Date.UTC(2024, 10 + i, 1));

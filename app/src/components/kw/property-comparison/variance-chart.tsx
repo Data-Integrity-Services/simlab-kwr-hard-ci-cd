@@ -1,29 +1,24 @@
-import { useMemo } from "react";
-import { ChartCard } from "@/components/kw/chart";
-import { varianceBarSpec, varianceBarTable } from "@/lib/kw/charts";
-import { clickedCode, type PropertyRow, type RankOrder } from "@/lib/kw/comparison";
+import { RankBars } from "@/components/kw/rank-bars";
+import { VARIANCE_LEGEND, varianceColour, varianceTip } from "@/components/kw/property-comparison/variance-style";
+import { moneyTick } from "@/lib/kw/chart-style";
+import type { PropertyRow, RankOrder } from "@/lib/kw/comparison";
 import { useFilters } from "@/lib/kw/filters";
 
-/** One compact bar per property, all visible: no category scrolling inside the chart. */
-const ALL_BARS = { disableCategoricalScroll: true };
+const variance = (r: PropertyRow) => r.noiVariance;
 
 export function PropertyVarianceChart({ rows, order }: { rows: PropertyRow[]; order: RankOrder }) {
     const { drillToProperty } = useFilters();
-    const spec = useMemo(() => varianceBarSpec(rows.map((r) => r.name)), [rows]);
-    const data = useMemo(() => varianceBarTable(rows.map((r) => ({ code: r.code, name: r.name, variance: r.noiVariance }))), [rows]);
     return (
-        <ChartCard
+        <RankBars
             title="NOI variance by property"
-            help={`${order === "worst" ? "Worst" : "Best"} first. Green is above budget, red is below. Click a bar to open that property's income statement.`}
-            spec={spec}
-            data={data}
-            selectableFields={["code"]}
-            onInteraction={(events) => {
-                const code = clickedCode(events);
-                if (code) drillToProperty(code);
-            }}
-            capabilities={ALL_BARS}
-            minHeight={Math.max(260, 18 * rows.length + 90)}
+            help={`${order === "worst" ? "Worst" : "Best"} first. Click a bar to open that property's income statement.`}
+            rows={rows}
+            value={variance}
+            colour={varianceColour}
+            tick={moneyTick}
+            tip={varianceTip}
+            legend={VARIANCE_LEGEND}
+            onPick={(r) => drillToProperty(r.code)}
         />
     );
 }

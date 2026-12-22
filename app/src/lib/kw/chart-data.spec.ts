@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { monthlyNoi, preliminaryRange, trailingNoi } from "./chart-data";
+import { monthlyNoi, preliminaryRange, propertyBubbles, trailingNoi } from "./chart-data";
+import { rankProperties, readProperties } from "./comparison";
 import { fittedAxis, moneyTick, percentTick, tickLabels } from "./chart-style";
 import { readTrend } from "./r1-visuals";
 import { NO_AMOUNTS, differenceBars, readLines, waterfallLinks, waterfallSteps } from "./statement";
@@ -68,6 +69,30 @@ describe("Income statement charts", () => {
         expect(bars.map((b) => b.label)).toEqual(["Rent", "Payroll", "Repairs"]);
         expect(bars.map((b) => b.value)).toEqual(column(lines, "[Variance]").slice(0, 3));
         expect(bars.map((b) => b.favourable)).toEqual([1, -1, 1]);
+    });
+});
+
+describe("Property comparison charts", () => {
+    const t = result(
+        ["DimProperty[PropertyCode]", "DimProperty[PropertyName]", "[NOI]", "[NOI budget]", "[NOI variance]", "[NOI variance %]", "[NOI margin]"],
+        [
+            ["P1", "Alder", 10.5, 12, -1.5, -0.125, 0.5],
+            ["P2", "Birch", 20, 10, 10, 1, 0.6],
+            ["P3", "Cedar", -5, 20, -25, -1.25, -0.2],
+            ["P4", "Dogwood", 7, null, null, null, 0.4],
+        ],
+    );
+    it("bubbles equal the r3 query; without a budget there is no bubble", () => {
+        const { bubbles, left } = propertyBubbles(readProperties(t));
+        expect(left).toBe(1);
+        for (const [i, code] of ["P1", "P2", "P3"].entries()) {
+            const b = bubbles.find((x) => x.code === code)!;
+            expect([b.noi, b.noiVariancePct, b.noiMargin]).toEqual([t.rows[i][2], t.rows[i][5], t.rows[i][6]]);
+        }
+        expect(bubbles.map((b) => b.size)).toEqual([20, 10.5, 0]);
+    });
+    it("ranking bars equal the r3 query, in rank order", () => {
+        expect(rankProperties(readProperties(t), "worst").map((r) => r.noiVariance)).toEqual([-25, -1.5, 10, null]);
     });
 });
 
