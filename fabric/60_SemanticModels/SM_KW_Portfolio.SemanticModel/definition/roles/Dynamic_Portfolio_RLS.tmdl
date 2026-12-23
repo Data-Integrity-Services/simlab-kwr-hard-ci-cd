@@ -1,6 +1,8 @@
 role Dynamic_Portfolio_RLS
 	modelPermission: read
 
+	tablePermission UserPortfolioAccess = LOWER([user_principal_name]) = LOWER(USERPRINCIPALNAME())
+
 	tablePermission DimPortfolio =
 			VAR _upn = LOWER(USERPRINCIPALNAME())
 			RETURN
