@@ -129,6 +129,30 @@ def dax_smoke_test(workspace_id: str, sm_id: str, pbi_token: str) -> tuple[bool,
     return ok, f"portfolios={p_cnt}, fact_rows={f_cnt}, reporting_month={r.get('[ReportingMonth]')}, {dt:.2f}s"
 
 
+def model_health_check(workspace_id: str, sm_id: str, pbi_token: str) -> tuple[bool, str]:
+    """Model exists, has RLS (why DAX was refused) and its latest refresh/framing did not fail."""
+    base = f"https://api.powerbi.com/v1.0/myorg/groups/{workspace_id}/datasets/{sm_id}"
+
+    def get(url):
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {pbi_token}"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        ds = get(base)
+        refreshes = get(base + "/refreshes?$top=1").get("value", [])
+    except urllib.error.HTTPError as e:
+        return False, f"model check HTTP {e.code}: {e.read().decode('utf-8', errors='replace')[:300]}"
+    if not ds.get("isEffectiveIdentityRolesRequired"):
+        return False, "DAX refused (401) on a model without RLS: check the service principal's access"
+    if not refreshes:
+        return False, "RLS model: no refresh history"
+    last = refreshes[0]
+    ok = last.get("status") in ("Completed", "Unknown")  # Unknown = still running
+    return ok, (f"RLS model, DAX not allowed for a service principal; model {ds.get('name')} found, "
+                f"last {last.get('refreshType')} {last.get('status')} at {last.get('endTime') or last.get('startTime')}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--env", default="test", choices=ENVS.keys())
@@ -275,6 +299,10 @@ def main() -> int:
     if not args.skip_dax:
         pbi_token = get_token("https://analysis.windows.net/powerbi/api")
         ok, detail = dax_smoke_test(ws_id, sm_id, pbi_token)
+        if not ok and detail.startswith("HTTP 401"):
+            # A service principal can't run DAX on a model with row-level security (Microsoft limitation):
+            # check the model instead. shortcut: no DAX in CI on RLS models; run the DAX check as a signed-in user.
+            ok, detail = model_health_check(ws_id, sm_id, pbi_token)
         check("semantic_model_smoke_test", ok, detail)
 
     if args.simulate_fail:
