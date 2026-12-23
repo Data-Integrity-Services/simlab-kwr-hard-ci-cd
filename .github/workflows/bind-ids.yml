@@ -84,7 +84,9 @@ jobs:
           fetch-depth: 0
           # main is protected: the bot pushes there with the deploy key
           # bind-ids-bot, which is on the bypass list of main-protection.
-          ssh-key: ${{ env.TARGET == 'main' && env.MODE == 'bind' && secrets.BIND_IDS_DEPLOY_KEY || '' }}
+          # PR test -> main uses the key too: a push with the default token starts no
+          # workflows, so the required checks would never run on the merge commit.
+          ssh-key: ${{ env.TARGET == 'main' && secrets.BIND_IDS_DEPLOY_KEY || '' }}
 
       - name: Git identity
         if: steps.pr.outputs.promote != 'false'
@@ -107,7 +109,7 @@ jobs:
             git diff --quiet HEAD origin/main -- "$f" ||
               echo "::warning::$f was changed on main but not on test. This PR reverts it: copy it to test first."
           done
-          git merge -s ours --no-ff origin/main -m "Merge main into test, keep test content [skip ci]"
+          git merge -s ours --no-ff origin/main -m "Merge main into test, keep test content"
           git push origin HEAD:test
           echo "Merged main into test (content unchanged): the PR has no conflicts. Review and merge it." >> "$GITHUB_STEP_SUMMARY"
 
