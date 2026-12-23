@@ -1,0 +1,111 @@
+# .github/workflows/app-deploy.yml
+# IMP-37 / RE-05: deploy the KW Portfolio app from source to the environment of the branch.
+#   push to dev  -> environment app-dev  (no approval)          -> SIMLAB-KWR-HARD-T01-DEV
+#   push to test -> environment app-test (approval: Fay)        -> SIMLAB-KWR-HARD-T01-TEST
+#   push to main -> environment app-prod (approval: Ali, main only) -> SIMLAB-KWR-HARD-T01-PROD
+# Each environment only accepts its own branch (deployment branch rules), so app-prod runs
+# only from main. The app bundle has its environment compiled in, so every environment is
+# built from source here (rayfin up); Git never carries the bundle between branches (keep_target).
+# Sign-in: service principal sp-kwr-t01-deploy with the environment secret RAYFIN_SP_SECRET
+# (rayfin login has no OIDC). Rollback: Run workflow on the branch with a tag or commit as "ref".
+name: App deploy
+
+on:
+  push:
+    branches: [dev, test, main]
+    paths:
+      - "app/**"
+      - ".github/workflows/app-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or commit to deploy (rollback). Empty = head of the selected branch."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy app (${{ github.ref_name }})
+    if: contains(fromJSON('["dev","test","main"]'), github.ref_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ github.ref_name == 'main' && 'app-prod' || (github.ref_name == 'test' && 'app-test' || 'app-dev') }}
+    defaults:
+      run:
+        working-directory: app
+    env:
+      APP_ENV: ${{ github.ref_name == 'main' && 'prod' || (github.ref_name == 'test' && 'test' || 'dev') }}
+      WS: ${{ github.ref_name == 'main' && vars.PROD_WORKSPACE_ID || (github.ref_name == 'test' && vars.TEST_WORKSPACE_ID || vars.DEV_WORKSPACE_ID) }}
+      CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      # Set the repository variable RAYFIN_ALLOW_TAKEOVER=true only for the first CI deploy to an
+      # app item that was last deployed by a person; remove it afterwards.
+      TAKEOVER: ${{ vars.RAYFIN_ALLOW_TAKEOVER == 'true' && '--allow-takeover' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check, lint, unit tests
+        run: npm run typecheck && npm run lint && npm test
+
+      - name: Point rayfin/.env at ${{ env.APP_ENV }}
+        run: |
+          node scripts/use-env.mjs "$APP_ENV"
+          grep -q "^KW_WORKSPACE_ID=${WS}$" rayfin/.env \
+            || { echo "::error::rayfin/environments/${APP_ENV}.vars and the repository variable disagree on the workspace"; exit 1; }
+
+      - name: Workspace has a capacity (so --yes never assigns one or starts a trial)
+        env:
+          SECRET: ${{ secrets.RAYFIN_SP_SECRET }}
+        run: |
+          az login --service-principal -u "$CLIENT_ID" -p "$SECRET" --tenant "$TENANT_ID" --allow-no-subscriptions --output none
+          TOKEN=$(az account get-access-token --resource https://api.fabric.microsoft.com --query accessToken -o tsv)
+          CODE=$(curl -s -o ws.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "https://api.fabric.microsoft.com/v1/workspaces/$WS")
+          az logout || true
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Fabric API GET workspace $WS returned HTTP $CODE: $(jq -c '{errorCode, message}' ws.json 2>/dev/null || head -c 300 ws.json)"
+            exit 1
+          fi
+          CAP=$(jq -r '.capacityId // empty' ws.json)
+          [ -n "$CAP" ] || { echo "::error::workspace $WS has no capacity assigned"; exit 1; }
+          echo "Workspace $WS on capacity $CAP"
+
+      - name: Sign in (sp-kwr-t01-deploy)
+        env:
+          SECRET: ${{ secrets.RAYFIN_SP_SECRET }}
+        run: npx rayfin login --service-principal -u "$CLIENT_ID" -p "$SECRET" -t "$TENANT_ID" --encryption-fallback-enabled
+
+      - name: Deploy (one retry for the flaky licence check)
+        run: |
+          npx rayfin up --workspace-id "$WS" --yes --encryption-fallback-enabled $TAKEOVER \
+            || { sleep 30; npx rayfin up --workspace-id "$WS" --yes --encryption-fallback-enabled $TAKEOVER; }
+
+      - name: Guard - the deploy went to this environment
+        run: |
+          grep -q "^RAYFIN_PUBLIC_WORKSPACE_ID=${WS}$" rayfin/.env \
+            || { echo "::error::rayfin/.env does not point at workspace $WS after the deploy"; exit 1; }
+          LABEL=$(grep '^RAYFIN_PUBLIC_APP_ENV=' rayfin/.env | cut -d= -f2)
+          [ "$LABEL" = "$(echo "$APP_ENV" | tr a-z A-Z)" ] \
+            || { echo "::error::banner label $LABEL does not match $APP_ENV"; exit 1; }
+          {
+            echo "### App deployed to ${APP_ENV^^}"
+            echo "Workspace \`$WS\`, commit \`$(git rev-parse --short HEAD)\`."
+          } >> "$GITHUB_STEP_SUMMARY"

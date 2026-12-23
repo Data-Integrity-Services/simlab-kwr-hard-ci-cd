@@ -1,13 +1,14 @@
 -- WH_Config: R-8 Data trust snapshot. Rewrites log.portfolio_dq_issue and log.portfolio_trust in one transaction.
--- Run after Silver and Gold loads (or hourly). The trust status itself is worked out in the model (T2).
+-- Run after Silver and Gold loads (or weekly DQ). The trust status itself is worked out in the model (T2).
 --
 -- DQ status for R-8 = worst trust_effect of the portfolio's rows (its own and the all-portfolio rules) in the
--- latest run of each layer: Failed > Warning > Passed. Same grading as log.v_dq_status, except that
--- information-only rules are shown with trust_effect 'Info' and do not change the status:
---   GD-06 gold_trade_out_outside_band: BR-18 counts out-of-band leases but leaves them out of the rates.
--- log.v_dq_status / v_portfolio_trust (used by the TEST quality gate and the alert) are not changed.
+-- latest run of each layer: Failed > Warning > Passed.
+-- Active known issues in config.dq_known_issue (exact portfolio beats ALL) govern non-error rules within cap:
+--   'Suppress' -> omitted from log.portfolio_dq_issue (no Warning, no Amber).
+--   'Info'     -> shown with trust_effect 'Info' (no Amber).
+-- Error rules are never suppressed.
 
-CREATE   PROCEDURE log.usp_trust_snapshot
+CREATE   PROCEDURE [log].[usp_trust_snapshot]
 AS
 BEGIN
     DECLARE @now DATETIME2(6) = SYSUTCDATETIME();
@@ -21,23 +22,46 @@ BEGIN
                ROW_NUMBER() OVER (PARTITION BY layer ORDER BY MAX(log_ts) DESC) AS rn
         FROM log.dq_result
         GROUP BY layer, run_id
+    ),
+    matched AS (
+        SELECT p.portfolio_id, r.layer, r.rule_id, r.check_name, r.entity, r.severity, r.status,
+               r.failed_rows, r.checked_rows, r.message, r.log_ts,
+               ki.action AS ki_action, ki.max_expected_failed_rows AS ki_cap,
+               ROW_NUMBER() OVER (
+                   PARTITION BY p.portfolio_id, r.layer, r.rule_id, r.log_ts
+                   ORDER BY CASE WHEN ki.portfolio_id = p.portfolio_id THEN 0 ELSE 1 END
+               ) AS ki_rn
+        FROM log.dq_result AS r
+        JOIN latest AS l ON l.layer = r.layer AND l.run_id = r.run_id AND l.rn = 1
+        JOIN config.portfolio AS p
+          ON p.enabled = 1
+         AND (r.portfolio = p.portfolio_id OR r.portfolio IS NULL OR r.portfolio = 'ALL')
+        LEFT JOIN config.dq_known_issue AS ki
+          ON ki.is_active = 1
+         AND ki.rule_id = r.rule_id
+         AND ki.portfolio_id IN (p.portfolio_id, 'ALL')
+        WHERE r.status <> 'Passed'
     )
     INSERT INTO log.portfolio_dq_issue
         (portfolio_id, layer, rule_id, check_name, entity, severity, status, trust_effect,
          failed_rows, checked_rows, message, checked_at, snapshot_utc)
-    SELECT p.portfolio_id, r.layer, r.rule_id, r.check_name, r.entity, r.severity, r.status,
+    SELECT portfolio_id, layer, rule_id, check_name, entity, severity, status,
            CASE
-               WHEN r.rule_id IN ('GD-06') THEN 'Info'
-               WHEN r.severity = 'error' AND r.status IN ('Failed', 'Error') THEN 'Failed'
+               WHEN severity = 'error' AND status IN ('Failed', 'Error') THEN 'Failed'
+               WHEN severity <> 'error'
+                AND ki_action = 'Info'
+                AND (ki_cap IS NULL OR COALESCE(failed_rows, 0) <= ki_cap)
+               THEN 'Info'
                ELSE 'Warning'
            END,
-           r.failed_rows, r.checked_rows, r.message, r.log_ts, @now
-    FROM log.dq_result AS r
-    JOIN latest AS l ON l.layer = r.layer AND l.run_id = r.run_id AND l.rn = 1
-    JOIN config.portfolio AS p
-      ON p.enabled = 1
-     AND (r.portfolio = p.portfolio_id OR r.portfolio IS NULL OR r.portfolio = 'ALL')
-    WHERE r.status <> 'Passed';
+           failed_rows, checked_rows, message, log_ts, @now
+    FROM matched
+    WHERE ki_rn = 1
+      AND NOT (
+          severity <> 'error'
+          AND ki_action = 'Suppress'
+          AND (ki_cap IS NULL OR COALESCE(failed_rows, 0) <= ki_cap)
+      );
 
     DELETE FROM log.portfolio_trust;
 

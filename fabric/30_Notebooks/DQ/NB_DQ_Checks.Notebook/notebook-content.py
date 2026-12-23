@@ -8,15 +8,15 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "67ff197e-c1eb-4237-a6a3-39cf0f86af32",
+# META       "default_lakehouse": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9",
 # META       "default_lakehouse_name": "LH_Gold",
-# META       "default_lakehouse_workspace_id": "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "67ff197e-c1eb-4237-a6a3-39cf0f86af32"
+# META           "id": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9"
 # META         },
 # META         {
-# META           "id": "067259ef-9550-4dbe-8cdb-623b2de2c17c"
+# META           "id": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4"
 # META         }
 # META       ]
 # META     }
@@ -33,7 +33,8 @@
 # 2. Runs every rule of the chosen layer. A rule query returns one row per portfolio: `portfolio`, `failed_rows`, `checked_rows` (and an optional `detail`).
 # 3. Gives every row a status: **Passed**, **Warning** (a warning rule found failed rows), **Failed** (an error rule found failed rows) or **Error** (the rule's SQL could not run).
 # 4. Writes one row per rule and portfolio to `WH_Config.log.dq_result`.
-# 5. If an **error** rule failed, the notebook fails at the end, so `PL_DQ_Weekly` sends the alert. Warnings never fail a run.
+# 5. Opens or closes the incidents (`usp_incident_from_dq`) and refreshes the data-trust tables (`usp_trust_snapshot`).
+# 6. If an **error** rule failed, the notebook fails at the end, so `PL_DQ_Weekly` sends the alert. Warnings never fail a run.
 # 
 # Gold rules read the views `gold_<table>` (the published tables in `LH_Gold.dbo`), for example `gold_factfinancial`.
 # 
@@ -64,6 +65,7 @@ layer = ""           # SILVER, GOLD, or empty = all rules
 
 import com.microsoft.spark.fabric  # lets Spark read and write the WH_Config tables
 import json
+import sempy.fabric as fabric
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -134,6 +136,9 @@ def register_gold_views():
     else:
         spark.sql("SELECT PropertyId, PropertyId AS PropertyKey, CAST(NULL AS DATE) AS valid_from, CAST(NULL AS DATE) AS valid_to, "
                   "false AS is_excluded FROM LH_Silver.dbo.dim_property").createOrReplaceTempView("property_scope")
+
+    for t in ("fact_tenantaging", "fact_leasemeasures", "fact_unitmeasures"):
+        spark.read.table(f"LH_Silver.dbo.{t}").createOrReplaceTempView(f"silver_{t}")
 
 
 if layer in ("", "GOLD"):
@@ -209,14 +214,36 @@ with ThreadPoolExecutor(4) as pool:
 # MARKDOWN ********************
 
 # ## Step 4: Write the results and finish
-# Adds all result rows to `WH_Config.log.dq_result` in one write. If an error rule failed (or could not run), the notebook fails, so the pipeline run shows it and the next activity does not start.
+# Adds all result rows to `WH_Config.log.dq_result` in one write, then updates the incidents and the data-trust tables. If an error rule failed (or could not run), the notebook fails, so `PL_DQ_Weekly` sends the alert.
 
 # CELL ********************
+
+def call_procedure(name, *values):
+    """Runs a stored procedure of WH_Config (the one in this workspace)."""
+    workspace = notebookutils.runtime.context["currentWorkspaceId"]
+    warehouses = fabric.FabricRestClient().get(f"v1/workspaces/{workspace}/warehouses").json()["value"]
+    server = next(w["properties"]["connectionString"] for w in warehouses if w["displayName"] == "WH_Config")
+    java = spark._sc._gateway.jvm.java
+    login = java.util.Properties()
+    login.setProperty("accessToken", notebookutils.credentials.getToken("https://database.windows.net/"))
+    connection = java.sql.DriverManager.getConnection(f"jdbc:sqlserver://{server}:1433;database=WH_Config;encrypt=true", login)
+    try:
+        call = connection.prepareCall(f"{{call {name}({', '.join('?' * len(values))})}}")
+        for position, value in enumerate(values, 1):
+            call.setString(position, value)
+        more = call.execute()
+        while more or call.getUpdateCount() != -1:  # read every result, so an error in a later statement is not missed
+            more = call.getMoreResults()
+    finally:
+        connection.close()
+
 
 RESULT_COLUMNS = ("run_id string, rule_id string, check_name string, layer string, entity string, severity string, "
                   "portfolio string, status string, failed_rows bigint, checked_rows bigint, message string, log_ts timestamp")
 if results:
     spark.createDataFrame(results, RESULT_COLUMNS).write.mode("append").synapsesql("WH_Config.log.dq_result")
+call_procedure("config.usp_incident_from_dq", run_id)
+call_procedure("log.usp_trust_snapshot")
 
 counts = {status: sum(1 for row in results if row["status"] == status) for status in ("Passed", "Warning", "Failed", "Error")}
 stopping = [row for row in results if row["severity"] == "error" and row["status"] in ("Failed", "Error")]
