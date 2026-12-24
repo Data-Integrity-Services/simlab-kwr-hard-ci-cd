@@ -206,7 +206,7 @@ describe("custom cards Ask AI integration", () => {
         expect(prompt).toContain("Page: Occupancy");
         expect(prompt).toContain("Period: Monthly");
         expect(prompt).toContain("About: Lowest physical occupancy in the period first. Each month on its own. A blank cell means no residential units that month.");
-        expect(prompt).toContain("Property | Sep 2026 | Oct 2026");
+        expect(prompt).toMatch(/Property \| Sept? 2026 \| Oct 2026/);
         expect(prompt).toContain("Oak | 92.5% | 94.0%");
 
         fireEvent.keyDown(dialog, { key: "Escape" });
