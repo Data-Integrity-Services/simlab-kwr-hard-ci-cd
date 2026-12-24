@@ -4,6 +4,7 @@ import {
     FabricDataAgentError,
     type AskInput,
     type DataAgentAnswer,
+    type DataAgentProgress,
 } from "@microsoft/rayfin-connector-fabric-dataagent";
 import { useAsk } from "@/hooks/use-ask";
 import type { AskContext } from "@/lib/kw/ask";
@@ -305,6 +306,253 @@ describe("useAsk", () => {
 
         await act(async () => {
             deferred.resolve(makeAnswer("Late answer after unmount"));
+            await sendPromise;
+        });
+    });
+
+    it("ignores late progress, resolve, and reject from a stopped run after a new send()", async () => {
+        const deferred1 = createDeferred<DataAgentAnswer>();
+        const deferred2 = createDeferred<DataAgentAnswer>();
+        const deferred3 = createDeferred<DataAgentAnswer>();
+        const deferred4 = createDeferred<DataAgentAnswer>();
+        const inputs: AskInput[] = [];
+        const askFn = vi
+            .fn()
+            .mockImplementationOnce((input: AskInput) => {
+                inputs.push(input);
+                return deferred1.promise;
+            })
+            .mockImplementationOnce((input: AskInput) => {
+                inputs.push(input);
+                return deferred2.promise;
+            })
+            .mockImplementationOnce((input: AskInput) => {
+                inputs.push(input);
+                return deferred3.promise;
+            })
+            .mockImplementationOnce((input: AskInput) => {
+                inputs.push(input);
+                return deferred4.promise;
+            });
+
+        const { result } = renderHook(() => useAsk(baseContext, askFn));
+
+        let send1!: Promise<void>;
+        act(() => {
+            send1 = result.current.send("Run 1");
+        });
+        act(() => {
+            result.current.stop();
+        });
+
+        let send2!: Promise<void>;
+        act(() => {
+            send2 = result.current.send("Run 2");
+        });
+        expect(result.current.isAsking).toBe(true);
+        expect(result.current.status).toBe("Asking the data agent…");
+
+        act(() => {
+            inputs[0].onProgress?.({
+                taskId: "t-1",
+                status: "working",
+                statusMessage: "Stale progress 1",
+                elapsedMs: 100,
+                attempt: 1,
+            });
+        });
+        expect(result.current.status).toBe("Asking the data agent…");
+
+        await act(async () => {
+            deferred1.resolve(makeAnswer("Stale resolve 1"));
+            await send1;
+        });
+        expect(result.current.isAsking).toBe(true);
+        expect(result.current.status).toBe("Asking the data agent…");
+        expect(result.current.messages).toEqual([
+            { id: "1", role: "user", text: "Run 1", failed: true },
+            { id: "2", role: "assistant", text: "Stopped.", isError: true },
+            { id: "3", role: "user", text: "Run 2" },
+        ]);
+
+        await act(async () => {
+            deferred2.resolve(makeAnswer("Fresh answer 2"));
+            await send2;
+        });
+        expect(result.current.isAsking).toBe(false);
+        expect(result.current.status).toBeNull();
+        expect(result.current.messages[3]).toEqual({
+            id: "4",
+            role: "assistant",
+            text: "Fresh answer 2",
+        });
+
+        let send3!: Promise<void>;
+        act(() => {
+            send3 = result.current.send("Run 3");
+        });
+        act(() => {
+            result.current.stop();
+        });
+
+        let send4!: Promise<void>;
+        act(() => {
+            send4 = result.current.send("Run 4");
+        });
+
+        act(() => {
+            inputs[2].onProgress?.({
+                taskId: "t-3",
+                status: "working",
+                statusMessage: "Stale progress 3",
+                elapsedMs: 100,
+                attempt: 1,
+            });
+        });
+        expect(result.current.status).toBe("Asking the data agent…");
+
+        await act(async () => {
+            deferred3.reject(new FabricDataAgentError("DATA_AGENT_TIMEOUT", "Stale timeout"));
+            await send3;
+        });
+        expect(result.current.isAsking).toBe(true);
+        expect(result.current.status).toBe("Asking the data agent…");
+        expect(result.current.messages).toHaveLength(7);
+
+        await act(async () => {
+            deferred4.resolve(makeAnswer("Fresh answer 4"));
+            await send4;
+        });
+        expect(result.current.isAsking).toBe(false);
+        expect(result.current.status).toBeNull();
+        expect(result.current.messages[7]).toEqual({
+            id: "8",
+            role: "assistant",
+            text: "Fresh answer 4",
+        });
+    });
+
+    it("ignores late rejection after stop(), reset(), and unmount", async () => {
+        const stoppedDeferred = createDeferred<DataAgentAnswer>();
+        const resetDeferred = createDeferred<DataAgentAnswer>();
+        const unmountDeferred = createDeferred<DataAgentAnswer>();
+        const askFn = vi
+            .fn()
+            .mockReturnValueOnce(stoppedDeferred.promise)
+            .mockReturnValueOnce(resetDeferred.promise)
+            .mockReturnValueOnce(unmountDeferred.promise);
+
+        const { result, unmount } = renderHook(() => useAsk(baseContext, askFn));
+
+        let sendStopped!: Promise<void>;
+        act(() => {
+            sendStopped = result.current.send("Stopped question");
+        });
+        act(() => {
+            result.current.stop();
+        });
+        await act(async () => {
+            stoppedDeferred.reject(new FabricDataAgentError("DATA_AGENT_TASK_CANCELLED", "cancelled"));
+            await sendStopped;
+        });
+        expect(result.current.isAsking).toBe(false);
+        expect(result.current.status).toBeNull();
+        expect(result.current.messages).toEqual([
+            { id: "1", role: "user", text: "Stopped question", failed: true },
+            { id: "2", role: "assistant", text: "Stopped.", isError: true },
+        ]);
+
+        let sendReset!: Promise<void>;
+        act(() => {
+            sendReset = result.current.send("Reset question");
+        });
+        act(() => {
+            result.current.reset();
+        });
+        await act(async () => {
+            resetDeferred.reject(new FabricDataAgentError("DATA_AGENT_TASK_CANCELLED", "cancelled"));
+            await sendReset;
+        });
+        expect(result.current.isAsking).toBe(false);
+        expect(result.current.status).toBeNull();
+        expect(result.current.messages).toEqual([]);
+
+        let sendUnmount!: Promise<void>;
+        act(() => {
+            sendUnmount = result.current.send("Unmount question");
+        });
+        unmount();
+        await act(async () => {
+            unmountDeferred.reject(new FabricDataAgentError("DATA_AGENT_TASK_CANCELLED", "cancelled"));
+            await sendUnmount;
+        });
+    });
+
+    it("falls back when answer.text is whitespace-only for normal and error replies", async () => {
+        const askFn = vi
+            .fn()
+            .mockResolvedValueOnce(makeAnswer("   \n\t  "))
+            .mockResolvedValueOnce(makeAnswer("   ", { isError: true }));
+
+        const { result } = renderHook(() => useAsk(baseContext, askFn));
+
+        await act(async () => {
+            await result.current.send("Q1");
+        });
+        expect(result.current.messages[1]).toEqual({
+            id: "2",
+            role: "assistant",
+            text: "No answer was returned.",
+        });
+
+        await act(async () => {
+            await result.current.send("Q2");
+        });
+        expect(result.current.messages[2]).toMatchObject({ role: "user", text: "Q2", failed: true });
+        expect(result.current.messages[3]).toEqual({
+            id: "4",
+            role: "assistant",
+            text: "The data agent could not answer that question. Please try again.",
+            isError: true,
+        });
+    });
+
+    it("maps progress statuses without statusMessage", async () => {
+        const deferred = createDeferred<DataAgentAnswer>();
+        let capturedInput: AskInput | undefined;
+        const askFn = vi.fn((input: AskInput) => {
+            capturedInput = input;
+            return deferred.promise;
+        });
+
+        const { result } = renderHook(() => useAsk(baseContext, askFn));
+
+        let sendPromise!: Promise<void>;
+        act(() => {
+            sendPromise = result.current.send("Check statuses");
+        });
+
+        const cases: Array<[DataAgentProgress["status"], string]> = [
+            ["input_required", "Waiting for input…"],
+            ["completed", "Finishing answer…"],
+            ["failed", "Request failed…"],
+            ["cancelled", "Cancelling…"],
+        ];
+
+        for (const [status, expected] of cases) {
+            act(() => {
+                capturedInput?.onProgress?.({
+                    taskId: "t-1",
+                    status,
+                    elapsedMs: 100,
+                    attempt: 1,
+                });
+            });
+            expect(result.current.status).toBe(expected);
+        }
+
+        await act(async () => {
+            deferred.resolve(makeAnswer("Done"));
             await sendPromise;
         });
     });

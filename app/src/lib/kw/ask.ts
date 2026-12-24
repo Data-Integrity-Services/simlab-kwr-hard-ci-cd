@@ -51,7 +51,7 @@ export function formatKpiValue(value: number | string | null | undefined, format
     if (typeof value === "string") return value;
     if (!Number.isFinite(value)) return "—";
     if (format === "0.0%") return formatPercent(value);
-    if (format === "#,0") return Math.round(value).toLocaleString("en-US");
+    if (format === "#,0") return (Math.round(value) || 0).toLocaleString("en-US");
     return String(value);
 }
 
@@ -77,7 +77,8 @@ export function buildQuestion(text: string, context: AskContext): string {
 }
 
 export function toHistory(messages: readonly AskMessage[], maxTurns = MAX_HISTORY_TURNS): DataAgentHistoryTurn[] {
-    if (maxTurns <= 0) return [];
+    const cap = maxTurns - (maxTurns % 2);
+    if (cap <= 0) return [];
     const turns: DataAgentHistoryTurn[] = [];
     for (let i = 0; i < messages.length - 1; i += 1) {
         const msg = messages[i];
@@ -88,7 +89,7 @@ export function toHistory(messages: readonly AskMessage[], maxTurns = MAX_HISTOR
             i += 1;
         }
     }
-    return turns.slice(-maxTurns);
+    return turns.slice(-cap);
 }
 
 export function askErrorMessage(err: unknown): string {
@@ -151,10 +152,12 @@ export function suggestedQuestions(context: AskContext): string[] {
 }
 
 export function safeHttpsUrl(url: string | undefined): string | undefined {
-    if (!url) return undefined;
+    const trimmed = url?.trim();
+    if (!trimmed || !/^https:\/\//i.test(trimmed)) return undefined;
     try {
-        const parsed = new URL(url);
-        return parsed.protocol === "https:" ? url : undefined;
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password) return undefined;
+        return parsed.href;
     } catch {
         return undefined;
     }
