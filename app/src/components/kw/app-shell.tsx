@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
 import {
     Sidebar,
@@ -95,6 +95,12 @@ export function EnvBanner() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+    const { page } = useFilters();
+    const main = useRef<HTMLElement>(null);
+    // A new page starts at the top, not where the last one was scrolled to.
+    useLayoutEffect(() => {
+        if (main.current) main.current.scrollTop = 0;
+    }, [page]);
     useEffect(() => {
         document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}${BRAND.name}`;
     }, []);
@@ -127,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             <PageMenu pages={BOTTOM_PAGES} />
                         </SidebarFooter>
                     </Sidebar>
-                    <SidebarInset className="min-h-0 overflow-auto bg-dis-page">{children}</SidebarInset>
+                    <SidebarInset ref={main} className="min-h-0 overflow-auto bg-dis-page">{children}</SidebarInset>
                 </SidebarProvider>
             </div>
         </TooltipProvider>

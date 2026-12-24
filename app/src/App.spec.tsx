@@ -85,6 +85,14 @@ describe("App", () => {
         expect(screen.queryByText(/Ask questions in plain language/)).not.toBeInTheDocument();
     });
 
+    it("opens another page at the top", () => {
+        const { container } = render(<App />);
+        const main = container.querySelector("main")!;
+        main.scrollTop = 500;
+        fireEvent.click(screen.getByRole("button", { name: "Data trust" }));
+        expect(main.scrollTop).toBe(0);
+    });
+
     it("puts a dot on Ask the data while an AI answer is unread", async () => {
         render(<App />);
         expect(screen.queryByRole("img", { name: "New AI answer" })).toBeNull();
