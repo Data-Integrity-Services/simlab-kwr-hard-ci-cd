@@ -440,6 +440,97 @@ table FactLeaseActivity
 		displayFolder: Vacancy outlook
 		lineageTag: 989fbc71-1ffb-4dc1-aded-11887c05a8e8
 
+	/// BR-12: New leases from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'New leases ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [New leases], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\ITD
+		lineageTag: 14fa3d27-cac5-42c8-93d9-3847af62f7a3
+
+	/// BR-12: Renewals from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Renewals ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Renewals], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\ITD
+		lineageTag: 4cf6494c-950a-42a7-b1ee-7f92c9161902
+
+	/// BR-12: Trade-out leases (in band) from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Trade-out leases (in band) ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Trade-out leases (in band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\ITD
+		lineageTag: 80b856e1-bf3d-4ee7-a8dd-7dae1d1366ea
+
+	/// BR-12: Trade-out leases (out of band) from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Trade-out leases (out of band) ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Trade-out leases (out of band)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0
+		displayFolder: Leasing\ITD
+		lineageTag: 9963517b-995e-4f5c-a206-af0e6f64e7a8
+
+	/// BR-12: Trade-out % (new) from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Trade-out % (new) ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Trade-out % (new)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\ITD
+		lineageTag: 80279670-073f-4395-973b-ffdbc77251e3
+
+	/// BR-12: Trade-out % (renewal) from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Trade-out % (renewal) ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Trade-out % (renewal)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\ITD
+		lineageTag: 9f19abc0-d818-4a61-a431-f44ada2df999
+
+	/// BR-12: Trade-out % (blended) from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Trade-out % (blended) ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Trade-out % (blended)], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Leasing\ITD
+		lineageTag: fbb548f5-c220-45bd-aa44-1e2b32fe66c8
+
 	column PortfolioKey
 		dataType: int64
 		isHidden
