@@ -39,10 +39,10 @@ export function AskDialog({ open, onOpenChange, title, context, triggerRef, prev
 
     const contentClass =
         wide && preview
-            ? "flex h-[min(860px,92dvh)] max-h-[92dvh] max-w-5xl flex-col gap-3 overflow-y-auto bg-dis-page p-4"
+            ? "flex h-[min(860px,92dvh)] max-h-[92dvh] max-w-5xl flex-col gap-3 overflow-y-auto bg-white p-6"
             : preview
-              ? "flex max-h-[90dvh] max-w-2xl flex-col gap-4 overflow-y-auto bg-dis-page p-5"
-              : "flex h-[min(640px,88dvh)] max-h-[88dvh] max-w-2xl flex-col gap-3 overflow-hidden bg-dis-page p-5";
+              ? "flex max-h-[90dvh] max-w-2xl flex-col gap-4 overflow-y-auto bg-white p-6"
+              : "flex h-[min(640px,88dvh)] max-h-[88dvh] max-w-2xl flex-col gap-3 overflow-hidden bg-white p-6";
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -64,11 +64,11 @@ export function AskDialog({ open, onOpenChange, title, context, triggerRef, prev
                 className={contentClass}
             >
                 <DialogHeader className="shrink-0 pr-8">
-                    <DialogTitle className="text-base font-semibold text-dis-navy">{title}</DialogTitle>
+                    <DialogTitle className="text-lg font-semibold text-dis-navy">{title}</DialogTitle>
                     <DialogDescription className="sr-only">Ask the data agent about {title}</DialogDescription>
                 </DialogHeader>
                 {preview && (
-                    <div className={wide ? "flex h-[min(250px,35dvh)] min-h-[180px] shrink-0 flex-col" : "shrink-0"}>
+                    <div className={wide ? "flex h-[min(250px,35dvh)] min-h-[180px] shrink-0 flex-col gap-2" : "shrink-0"}>
                         {preview}
                     </div>
                 )}

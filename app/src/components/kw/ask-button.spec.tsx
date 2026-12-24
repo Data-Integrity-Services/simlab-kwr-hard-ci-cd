@@ -95,8 +95,11 @@ describe("AskButton", () => {
         expect(data).toHaveBeenCalledTimes(1);
         const dialog = screen.getByRole("dialog");
         expect(dialog).toHaveClass("max-w-5xl");
+        expect(dialog.className).toContain("bg-white");
         expect(within(dialog).getByTestId("chart-preview")).toBeInTheDocument();
-        expect(within(dialog).getByText("NOI vs budget")).toBeInTheDocument();
+        expect(within(dialog).getAllByText("NOI vs budget")).toHaveLength(1);
+        expect(dialog.querySelector("[data-slot='card']")).toBeNull();
+        expect(within(dialog).queryByRole("button", { name: /Export/i })).toBeNull();
 
         const suggestions = within(dialog)
             .getAllByRole("button")
@@ -134,7 +137,11 @@ describe("AskButton", () => {
 
         const dialog = screen.getByRole("dialog");
         expect(dialog).toHaveClass("max-w-2xl");
+        expect(dialog.className).toContain("bg-white");
         expect(within(dialog).queryByTestId("ignored-preview")).not.toBeInTheDocument();
+        expect(within(dialog).getAllByText("Property summary")).toHaveLength(1);
+        expect(dialog.querySelector("[data-slot='card']")).toBeNull();
+        expect(within(dialog).queryByRole("button", { name: /Export/i })).toBeNull();
 
         const suggestions = within(dialog)
             .getAllByRole("button")

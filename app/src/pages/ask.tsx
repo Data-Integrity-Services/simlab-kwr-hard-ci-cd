@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { AskChat } from "@/components/kw/ask-chat";
-import { PageHeader } from "@/components/kw/page-header";
 import { useAskContext } from "@/hooks/use-ask-context";
 import { PAGE_TITLE } from "@/lib/kw/constants";
 import { useFilters } from "@/lib/kw/filters";
@@ -13,10 +12,9 @@ export function Ask() {
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 py-4">
-            <PageHeader
-                title={PAGE_TITLE.ASK}
-                help="Ask questions in plain language about the current portfolio, property, month and period."
-            />
+            <header className="flex items-center justify-between gap-3">
+                <h1 className="text-2xl font-semibold text-dis-navy">{PAGE_TITLE.ASK}</h1>
+            </header>
             <Card className="min-h-0 flex-1 py-4 shadow-none">
                 <CardContent className="flex min-h-0 flex-1 flex-col">
                     <AskChat

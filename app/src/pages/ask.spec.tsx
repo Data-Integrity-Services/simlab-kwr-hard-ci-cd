@@ -193,6 +193,22 @@ describe("Ask page", () => {
         expect(mockAsk).toHaveBeenCalledTimes(1);
     });
 
+    it("renders a title-only Ask the data heading without a How to read button or subtitle", () => {
+        render(
+            <TooltipProvider>
+                <Ask />
+            </TooltipProvider>,
+        );
+
+        const heading = screen.getByRole("heading", { level: 1, name: "Ask the data" });
+        const header = heading.closest("header");
+        expect(header).not.toBeNull();
+        expect(header?.textContent).toBe("Ask the data");
+        expect(heading.nextElementSibling).toBeNull();
+        expect(screen.queryByRole("button", { name: /How to read/i })).toBeNull();
+        expect(screen.queryByText(/Ask questions in plain language/i)).toBeNull();
+    });
+
     it("D2: fills remaining height with flex-1 and min-h-0 without a fixed viewport height", () => {
         const { container } = render(
             <TooltipProvider>
