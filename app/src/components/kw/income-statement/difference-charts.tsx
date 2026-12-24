@@ -44,7 +44,7 @@ function DifferenceChart({ title, help, baseLabel, bars, loading, message }: { t
             }
         >
             <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 4, bottom: 0 }} barCategoryGap={BAR_GAP}>
-                <YAxis dataKey="label" type="category" width={135} interval={0} {...AXIS} />
+                <YAxis dataKey="label" type="category" width={150} interval={0} {...AXIS} />
                 <XAxis type="number" domain={[low < 0 ? low - room : 0, high > 0 ? high + room : 0]} hide />
                 <ReferenceLine x={0} stroke={COLOURS.notKnown} />
                 <ChartTooltip cursor={{ fillOpacity: 0.4 }} content={<ChartTip build={tip} />} />
