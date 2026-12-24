@@ -48,14 +48,14 @@ function AskButtonControl({ title, help, kind, data, preview, period, month }: A
             <button
                 ref={triggerRef}
                 type="button"
-                aria-label={`Ask about: ${title}`}
+                aria-label={`Ask AI: ${title}`}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
                 className="-my-1 flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-dis-muted-text transition-colors hover:bg-secondary hover:text-dis-navy focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 <MessageSquare className="size-3.5" aria-hidden />
-                Ask
+                Ask AI
             </button>
             <AskDialog
                 open={open}

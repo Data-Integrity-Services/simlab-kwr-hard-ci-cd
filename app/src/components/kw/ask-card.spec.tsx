@@ -57,7 +57,8 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Total revenue" });
+        expect(trigger).toHaveTextContent(/^Ask AI$/);
         fireEvent.keyDown(trigger, { key: "Enter" });
 
         const dialog = screen.getByRole("dialog");
@@ -83,7 +84,8 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Total revenue" });
+        expect(trigger).toHaveTextContent(/^Ask AI$/);
         fireEvent.keyDown(trigger, { key: " " });
 
         const dialog = screen.getByRole("dialog");
@@ -117,7 +119,7 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Total revenue" });
         fireEvent.click(trigger);
 
         const dialog = screen.getByRole("dialog");
@@ -148,13 +150,13 @@ describe("AskCard", () => {
         const child = screen.getByText("$71.2M card preview");
         expect(child).toBeInTheDocument();
         expect(screen.queryByRole("button")).not.toBeInTheDocument();
-        expect(screen.queryByText("Ask")).not.toBeInTheDocument();
+        expect(screen.queryByText("Ask AI")).not.toBeInTheDocument();
 
         fireEvent.click(child);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    it("does not wrap children in the trigger button and ignores clicks on inner interactive controls", () => {
+    it("opens only from the Ask AI button, ignoring clicks on card body and inner controls", () => {
         render(
             <AskCard title="Total revenue" context={context}>
                 <div>
@@ -164,14 +166,18 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Total revenue" });
+        expect(trigger).toHaveTextContent(/^Ask AI$/);
         const copyBtn = screen.getByRole("button", { name: "Copy" });
         expect(trigger.contains(copyBtn)).toBe(false);
+
+        fireEvent.click(screen.getByText("$71.2M card preview"));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
         fireEvent.click(copyBtn);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByText("$71.2M card preview"));
+        fireEvent.click(trigger);
         expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
@@ -182,7 +188,7 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Total revenue" });
         fireEvent.click(trigger);
 
         const dialog = screen.getByRole("dialog");
@@ -202,7 +208,7 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Total revenue" });
         fireEvent.click(trigger);
 
         const dialog = screen.getByRole("dialog");
@@ -237,7 +243,7 @@ describe("AskCard", () => {
             </AskCard>,
         );
 
-        fireEvent.click(screen.getByRole("button", { name: "Open Total revenue and ask about it" }));
+        fireEvent.click(screen.getByRole("button", { name: "Ask AI: Total revenue" }));
         const dialog = screen.getByRole("dialog");
         const input = within(dialog).getByRole("textbox", { name: "Ask a question" });
 

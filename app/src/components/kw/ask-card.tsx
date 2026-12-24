@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
 import { AskDialog } from "@/components/kw/ask-dialog";
 import type { AskContext } from "@/lib/kw/ask";
@@ -17,39 +17,31 @@ export function AskCard({
     const triggerRef = useRef<HTMLButtonElement>(null);
     if (!dataAgentOn) return <>{children}</>;
 
-    const onSurfaceClick = (e: MouseEvent<HTMLDivElement>) => {
-        if (
-            e.target instanceof Element &&
-            e.target.closest("button, a, input, select, textarea, [role='button'], [role='menuitem'], [role='toolbar']")
-        ) {
-            return;
-        }
-        setOpen(true);
-    };
-
     // Keep the trigger and Dialog as siblings so portal events never bubble back to the trigger.
     return (
         <>
-            <div onClick={onSurfaceClick} className="group relative h-full cursor-pointer rounded-xl">
+            <div className="h-full rounded-xl">
                 {children}
-                <button
-                    ref={triggerRef}
-                    type="button"
-                    aria-label={`Open ${title} and ask about it`}
-                    aria-haspopup="dialog"
-                    aria-expanded={open}
-                    onClick={() => setOpen(true)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setOpen(true);
-                        }
-                    }}
-                    className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-md border border-dis-border bg-white/95 px-2 py-0.5 text-xs font-medium text-dis-navy opacity-0 shadow-xs transition-opacity group-hover:opacity-100 hover:border-dis-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                    <MessageSquare className="size-3" aria-hidden="true" />
-                    Ask
-                </button>
+                <div className="flex justify-end pt-1">
+                    <button
+                        ref={triggerRef}
+                        type="button"
+                        aria-label={`Ask AI: ${title}`}
+                        aria-haspopup="dialog"
+                        aria-expanded={open}
+                        onClick={() => setOpen(true)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setOpen(true);
+                            }
+                        }}
+                        className="flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-dis-muted-text transition-colors hover:bg-secondary hover:text-dis-navy focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <MessageSquare className="size-3.5" aria-hidden />
+                        Ask AI
+                    </button>
+                </div>
             </div>
 
             <AskDialog

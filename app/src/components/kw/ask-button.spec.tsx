@@ -89,7 +89,8 @@ describe("AskButton", () => {
 
         expect(data).not.toHaveBeenCalled();
 
-        const trigger = screen.getByRole("button", { name: "Ask about: NOI vs budget" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: NOI vs budget" });
+        expect(trigger).toHaveTextContent(/^Ask AI$/);
         fireEvent.click(trigger);
 
         expect(data).toHaveBeenCalledTimes(1);
@@ -133,7 +134,9 @@ describe("AskButton", () => {
             />,
         );
 
-        fireEvent.click(screen.getByRole("button", { name: "Ask about: Property summary" }));
+        const trigger = screen.getByRole("button", { name: "Ask AI: Property summary" });
+        expect(trigger).toHaveTextContent(/^Ask AI$/);
+        fireEvent.click(trigger);
 
         const dialog = screen.getByRole("dialog");
         expect(dialog).toHaveClass("max-w-2xl");
@@ -175,7 +178,8 @@ describe("AskButton", () => {
     it("returns focus to the Ask button when closed via Escape or Close", async () => {
         render(<AskButton title="Property summary" kind="table" data={() => makeTable(1)} />);
 
-        const trigger = screen.getByRole("button", { name: "Ask about: Property summary" });
+        const trigger = screen.getByRole("button", { name: "Ask AI: Property summary" });
+        expect(trigger).toHaveTextContent(/^Ask AI$/);
         fireEvent.click(trigger);
 
         const dialog = screen.getByRole("dialog");
