@@ -30,6 +30,8 @@ export interface AskMessage {
     text: string;
     isError?: boolean;
     failed?: boolean;
+    /** The filters the question was asked with. */
+    scope?: string;
     deepLinkUrl?: string;
 }
 
@@ -95,6 +97,10 @@ export function formatExportTable(table: ExportTable, opts?: { maxRows?: number;
     }
     return out;
 }
+
+/** "All portfolios · Oak (P01) · Dec 2026 · YTD" */
+export const askScope = (c: AskContext): string =>
+    [c.portfolio, c.property, c.month && /^\d{4}-\d{2}-\d{2}$/.test(c.month) ? formatMonth(c.month) : c.month, c.period].filter(Boolean).join(" · ");
 
 export function buildQuestion(text: string, context: AskContext): string {
     const lines = [

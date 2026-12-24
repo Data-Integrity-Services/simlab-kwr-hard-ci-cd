@@ -37,7 +37,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
     return (
         <RankBars
             title="Sorted by vacancy risk, coloured by on notice %"
-            help="Properties, highest vacancy risk first. On notice %: red above 7%, amber above 5.5%. Click a bar to list that property's leases below."
+            help="Properties, highest vacancy risk first. On notice %: yellow above 7%, navy above 5.5%, grey below. Click a bar to list that property's leases below."
             rows={rows}
             loading={isLoading}
             tip={(r) => ({ ...tip(r), footer: "Click to list the leases below" })}

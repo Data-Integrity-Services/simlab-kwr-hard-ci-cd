@@ -63,17 +63,19 @@ function KpiOverlayBody({ title, value, note, visual, gauge, children }: Pick<Kp
     );
     if (gauge) {
         return (
-            <div className="grid gap-2">
+            <div className="my-auto grid gap-2">
                 <Gauge value={gauge.value} label={title} large />
                 {details}
             </div>
         );
     }
     return (
-        <div className="grid gap-2">
-            <p className="font-numeric text-4xl leading-11 font-bold text-foreground">{value}</p>
-            {details}
-            {visual && <div className="h-24 w-full">{visual}</div>}
+        <div className="my-auto flex items-center gap-8">
+            <div className="grid shrink-0 gap-2">
+                <p className="font-numeric text-4xl leading-11 font-bold text-foreground">{value}</p>
+                {details}
+            </div>
+            {visual && <div className="h-44 min-w-0 flex-1">{visual}</div>}
         </div>
     );
 }

@@ -1,18 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AskAnswer } from "@/components/kw/ask-answer";
 import { useAsk } from "@/hooks/use-ask";
-import { safeHttpsUrl, suggestedQuestions, type AskContext } from "@/lib/kw/ask";
+import { askScope, safeHttpsUrl, suggestedQuestions, type AskContext } from "@/lib/kw/ask";
 import { cn } from "@/lib/utils";
 
+/** Marks where the filters changed inside a saved chat. */
+const ScopeNote = ({ children }: { children: ReactNode }) => <p className="self-center text-xs text-dis-muted-text">{children}</p>;
+
 export function AskChat({
+    chatKey,
     context,
     suggestions,
     className,
     disabled = false,
     disabledMessage,
 }: {
+    chatKey: string;
     context: AskContext;
     suggestions?: readonly string[];
     className?: string;
@@ -20,7 +25,7 @@ export function AskChat({
     disabledMessage?: string;
 }) {
     const [draft, setDraft] = useState("");
-    const { messages, isAsking, status, send, stop, reset } = useAsk(context);
+    const { messages, isAsking, status, send, stop, reset } = useAsk(chatKey, context);
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -47,6 +52,8 @@ export function AskChat({
         }
     };
 
+    const scope = askScope(context);
+    const lastScope = messages.filter((m) => m.role === "user").at(-1)?.scope;
     const starterQuestions = suggestions ?? suggestedQuestions(context);
 
     return (
@@ -82,13 +89,14 @@ export function AskChat({
 
                 {messages.map((msg, index) => {
                     if (msg.role === "user") {
+                        const before = messages.slice(0, index).filter((m) => m.role === "user").at(-1);
                         return (
-                            <div
-                                key={msg.id}
-                                className="self-end max-w-[85%] rounded-lg bg-dis-navy px-3.5 py-2 text-sm text-white"
-                            >
-                                <p className="whitespace-pre-wrap break-words">{msg.text}</p>
-                            </div>
+                            <Fragment key={msg.id}>
+                                {before && before.scope !== msg.scope && <ScopeNote>{msg.scope}</ScopeNote>}
+                                <div className="self-end max-w-[85%] rounded-lg bg-dis-navy px-3.5 py-2 text-sm text-white">
+                                    <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                                </div>
+                            </Fragment>
                         );
                     }
 
@@ -142,6 +150,8 @@ export function AskChat({
                         </div>
                     );
                 })}
+
+                {!disabled && lastScope !== undefined && lastScope !== scope && <ScopeNote>The answers above are for {lastScope}</ScopeNote>}
 
                 {disabled && disabledMessage && (
                     <p role="status" className="text-xs text-dis-muted-text">

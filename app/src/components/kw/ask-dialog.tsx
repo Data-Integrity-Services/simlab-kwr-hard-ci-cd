@@ -1,13 +1,8 @@
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { AskChat } from "@/components/kw/ask-chat";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { AskContext } from "@/lib/kw/ask";
+import { rememberCard, threadKey } from "@/lib/kw/ask-store";
 
 export interface AskDialogProps {
     open: boolean;
@@ -16,33 +11,15 @@ export interface AskDialogProps {
     context: AskContext;
     triggerRef?: RefObject<HTMLElement | null>;
     preview?: ReactNode;
-    wide?: boolean;
 }
 
-export function AskDialog({ open, onOpenChange, title, context, triggerRef, preview, wide = false }: AskDialogProps) {
+/** The enlarged card with its chat below; the same size for every card. */
+export function AskDialog({ open, onOpenChange, title, context, triggerRef, preview }: AskDialogProps) {
     const contentRef = useRef<HTMLDivElement>(null);
-    const contextKey = JSON.stringify([
-        context.page,
-        context.pageId ?? "",
-        context.kind ?? "",
-        context.card ?? "",
-        context.help ?? "",
-        context.metric ?? "",
-        context.value ?? "",
-        context.subtext ?? "",
-        context.rowsText ?? "",
-        context.portfolio,
-        context.property ?? "",
-        context.month ?? "",
-        context.period ?? "",
-    ]);
-
-    const contentClass =
-        wide && preview
-            ? "flex h-[min(860px,92dvh)] max-h-[92dvh] max-w-5xl flex-col gap-3 overflow-y-auto bg-white p-6"
-            : preview
-              ? "flex max-h-[90dvh] max-w-2xl flex-col gap-4 overflow-y-auto bg-white p-6"
-              : "flex h-[min(640px,88dvh)] max-h-[88dvh] max-w-2xl flex-col gap-3 overflow-hidden bg-white p-6";
+    const key = threadKey(context);
+    useEffect(() => {
+        if (open) rememberCard(key, { title, context, preview });
+    });
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -61,24 +38,17 @@ export function AskDialog({ open, onOpenChange, title, context, triggerRef, prev
                         triggerRef.current.focus();
                     }
                 }}
-                className={contentClass}
+                className="flex h-[min(960px,94dvh)] max-h-[94dvh] max-w-6xl flex-col gap-3 overflow-y-auto bg-white p-6"
             >
                 <DialogHeader className="shrink-0 pr-8">
                     <DialogTitle className="text-lg font-semibold text-dis-navy">{title}</DialogTitle>
                     <DialogDescription className="sr-only">Ask the data agent about {title}</DialogDescription>
                 </DialogHeader>
-                {preview && (
-                    <div className={wide ? "flex h-[min(250px,35dvh)] min-h-[180px] shrink-0 flex-col gap-2" : "shrink-0"}>
-                        {preview}
-                    </div>
-                )}
-                {open && (
-                    <AskChat
-                        key={contextKey}
-                        context={context}
-                        className={wide && preview ? "min-h-[220px] flex-1" : preview ? "min-h-[14rem] flex-1" : "min-h-0 flex-1"}
-                    />
-                )}
+                {/* only to look at: a click on a bar here must not change the page behind */}
+                <div onClickCapture={(e) => e.stopPropagation()} className="flex h-[min(320px,38dvh)] min-h-[180px] shrink-0 flex-col gap-2">
+                    {preview}
+                </div>
+                {open && <AskChat key={key} chatKey={key} context={context} className="min-h-[220px] flex-1" />}
             </DialogContent>
         </Dialog>
     );

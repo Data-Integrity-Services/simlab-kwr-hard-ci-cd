@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/kw/app-shell";
+import { AskHost } from "@/components/kw/ask-host";
 import { ErrorCard } from "@/components/kw/error-card";
 import { FilterBar } from "@/components/kw/filter-bar";
 import { MessageCard } from "@/components/kw/message-card";
@@ -26,6 +27,7 @@ function App() {
             <AppShell>
                 <FilterBar />
                 <Page />
+                {dataAgentOn && <AskHost />}
             </AppShell>
         </FiltersProvider>
     );
