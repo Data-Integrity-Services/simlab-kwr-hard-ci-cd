@@ -3,6 +3,7 @@ import { ErrorCard } from "@/components/kw/error-card";
 import { FilterBar } from "@/components/kw/filter-bar";
 import { FiltersProvider, useFilters } from "@/lib/kw/filters";
 import { IncomeStatement } from "@/pages/income-statement";
+import { applyBrand } from "@/lib/kw/brand";
 import { PortfolioDashboard } from "@/pages/portfolio-dashboard";
 import { PropertyComparison } from "@/pages/property-comparison";
 import { Trend } from "@/pages/trend";
@@ -10,8 +11,11 @@ import { Occupancy } from "@/pages/occupancy";
 import { Leasing } from "@/pages/leasing";
 import { Arrears } from "@/pages/arrears";
 import { DataTrust } from "@/pages/data-trust";
+import { VacancyOutlook } from "@/pages/vacancy-outlook";
 
-/** KW Portfolio app: shared filters + pages R-1 to R-8 (app_plan.md). */
+applyBrand();
+
+/** KW Portfolio app: shared filters + pages R-1 to R-8 (app_plan.md) and Vacancy outlook (IMP-33). */
 function App() {
     return (
         <FiltersProvider>
@@ -40,6 +44,7 @@ function Page() {
             {page === "R6" && <Leasing />}
             {page === "R7" && <Arrears />}
             {page === "R8" && <DataTrust />}
+            {page === "VO" && <VacancyOutlook />}
         </>
     );
 }

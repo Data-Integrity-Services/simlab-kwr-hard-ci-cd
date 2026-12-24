@@ -1,4 +1,5 @@
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import { labelRepeatedNames } from "@/lib/kw/names";
 
 /** Pure readers for R-5 to R-7 results (unit tested). */
 
@@ -26,9 +27,10 @@ export interface Named<K extends string> {
 export function readByName<K extends string>(t: TableLike | undefined, codeCol: string, nameCol: string, keys: readonly K[]): Named<K>[] {
     if (!t) return [];
     const c = columnIndex(t, codeCol), n = columnIndex(t, nameCol);
-    return t.rows
+    const rows = t.rows
         .filter((row) => !isPlaceholderCode(row[c]))
         .map((row) => ({ code: String(row[c]), name: String(row[n] ?? row[c]), values: readNumbers(t, row, keys) }));
+    return labelRepeatedNames(rows); // two properties can share a name; charts and tables must keep them apart
 }
 
 export interface MonthRow<K extends string> {
@@ -53,4 +55,20 @@ export function sortBy<T extends { name: string }>(rows: T[], pick: (r: T) => nu
         if (x === null || y === null) return x === y ? a.name.localeCompare(b.name) : x === null ? 1 : -1;
         return d * (x - y) || a.name.localeCompare(b.name);
     });
+}
+
+/**
+ * Months where the number of properties with actuals changes, e.g. inactive properties
+ * that stop reporting after their last closed month. Trends across such a change are not
+ * like-for-like, so the charts say so.
+ */
+export function propertyCountChanges(points: { month: string; properties: number | null }[]): { month: string; from: number; to: number }[] {
+    const out: { month: string; from: number; to: number }[] = [];
+    let prev: number | null = null;
+    for (const p of points) {
+        if (p.properties === null) continue;
+        if (prev !== null && p.properties !== prev) out.push({ month: p.month, from: prev, to: p.properties });
+        prev = p.properties;
+    }
+    return out;
 }

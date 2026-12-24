@@ -4,27 +4,23 @@ import {
     columnIndex,
     monthKey,
     monthsQuery,
+    optional,
     portfoliosQuery,
     propertiesQuery,
     reportingMonthQuery,
     type KwFilters,
     type Period,
 } from "@/lib/kw/dax";
+import { PAGE_FILTERS, type PageId } from "@/lib/kw/constants";
+import { readPortfolioOptions, readPropertyOptions, type Option, type PropertyOption } from "@/lib/kw/names";
 
-export interface Option {
-    value: string;
-    label: string;
-}
-export interface PropertyOption extends Option {
-    portfolio: string;
-}
-
-export type PageId = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8";
 
 interface FiltersContextValue {
     filters: KwFilters;
     /** [Reporting month] for the current portfolio/property (BR-11), yyyy-mm-01. */
     reportingMonth: string | null;
+    /** [First month with actuals] for the current portfolio/property, where ITD starts. */
+    firstMonth: string | null;
     /** The month the user picked, or null while the app follows the reporting month (R-1 sends no month filter then). */
     pickedMonth: string | null;
     portfolios: Option[];
@@ -64,27 +60,18 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const pf = useKwQuery(portfoliosQuery());
     const pr = useKwQuery(propertiesQuery());
     const mo = useKwQuery(monthsQuery());
-    const base: KwFilters = { portfolio, property, month: null, period };
+    // A property chosen on another page must not move the month here while its filter is hidden.
+    const base: KwFilters = { portfolio, property: PAGE_FILTERS[page].includes("property") ? property : null, month: null, period };
     const rep = useKwQuery(reportingMonthQuery(base));
 
-    const reportingMonth = useMemo(
-        () => (rep.table?.rows[0] ? monthKey(rep.table.rows[0][columnIndex(rep.table, "Reporting month")]) : null),
-        [rep.table],
-    );
+    const [reportingMonth, firstMonth] = useMemo(() => {
+        const row = rep.table?.rows[0];
+        return row ? [monthKey(row[columnIndex(rep.table!, "Reporting month")]), monthKey(optional(rep.table!, row, "First month"))] : [null, null];
+    }, [rep.table]);
 
-    const portfolios = useMemo<Option[]>(() => {
-        const t = pf.table;
-        if (!t) return [];
-        const c = columnIndex(t, "PortfolioCode"), n = columnIndex(t, "PortfolioName");
-        return t.rows.map((r) => ({ value: String(r[c]), label: String(r[n]) }));
-    }, [pf.table]);
+    const portfolios = useMemo(() => readPortfolioOptions(pf.table), [pf.table]);
 
-    const properties = useMemo<PropertyOption[]>(() => {
-        const t = pr.table;
-        if (!t) return [];
-        const p = columnIndex(t, "PortfolioCode"), c = columnIndex(t, "PropertyCode"), n = columnIndex(t, "PropertyName");
-        return t.rows.map((r) => ({ portfolio: String(r[p]), value: String(r[c]), label: String(r[n]) }));
-    }, [pr.table]);
+    const properties = useMemo(() => readPropertyOptions(pr.table), [pr.table]);
 
     const months = useMemo<Option[]>(() => {
         const t = mo.table;
@@ -96,8 +83,8 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
             .map((k) => ({ value: k, label: formatMonth(k) }));
     }, [mo.table]);
 
-    // A month the user picked stays; otherwise follow the reporting month.
-    const month = pickedMonth ?? reportingMonth;
+    // A month the user picked stays; otherwise follow the reporting month. A page without the Month filter always uses the reporting month.
+    const month = (PAGE_FILTERS[page].includes("month") ? pickedMonth : null) ?? reportingMonth;
 
     const setPortfolio = useCallback((code: string | null) => {
         setPortfolioState(code);
@@ -139,6 +126,7 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const value: FiltersContextValue = {
         filters: { portfolio, property, month, period },
         reportingMonth,
+        firstMonth,
         pickedMonth,
         portfolios,
         properties,
