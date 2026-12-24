@@ -1,13 +1,6 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import { AskChat } from "@/components/kw/ask-chat";
+import { AskDialog } from "@/components/kw/ask-dialog";
 import type { AskContext } from "@/lib/kw/ask";
 import { dataAgentOn } from "@/lib/kw/env";
 
@@ -22,19 +15,7 @@ export function AskCard({
 }) {
     const [open, setOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
-    const contentRef = useRef<HTMLDivElement>(null);
     if (!dataAgentOn) return <>{children}</>;
-
-    const contextKey = [
-        context.page,
-        context.portfolio,
-        context.property ?? "",
-        context.month ?? "",
-        context.period ?? "",
-        context.metric ?? "",
-        context.value ?? "",
-        context.subtext ?? "",
-    ].join("|");
 
     const onSurfaceClick = (e: MouseEvent<HTMLDivElement>) => {
         if (
@@ -71,32 +52,14 @@ export function AskCard({
                 </button>
             </div>
 
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent
-                    ref={contentRef}
-                    onOpenAutoFocus={(e) => {
-                        const input = contentRef.current?.querySelector<HTMLElement>('textarea[aria-label="Ask a question"]');
-                        if (input) {
-                            e.preventDefault();
-                            input.focus();
-                        }
-                    }}
-                    onCloseAutoFocus={(e) => {
-                        e.preventDefault();
-                        triggerRef.current?.focus();
-                    }}
-                    className="flex max-h-[90dvh] max-w-2xl flex-col gap-4 overflow-y-auto bg-dis-page p-5"
-                >
-                    <DialogHeader className="shrink-0 pr-8">
-                        <DialogTitle className="text-base font-semibold text-dis-navy">{title}</DialogTitle>
-                        <DialogDescription className="sr-only">
-                            Ask the data agent about {title}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="shrink-0">{children}</div>
-                    {open && <AskChat key={contextKey} context={context} className="min-h-[14rem] flex-1" />}
-                </DialogContent>
-            </Dialog>
+            <AskDialog
+                open={open}
+                onOpenChange={setOpen}
+                title={title}
+                context={context}
+                triggerRef={triggerRef}
+                preview={children}
+            />
         </>
     );
 }

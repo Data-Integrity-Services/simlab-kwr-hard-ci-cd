@@ -10,10 +10,14 @@ export function AskChat({
     context,
     suggestions,
     className,
+    disabled = false,
+    disabledMessage,
 }: {
     context: AskContext;
     suggestions?: readonly string[];
     className?: string;
+    disabled?: boolean;
+    disabledMessage?: string;
 }) {
     const [draft, setDraft] = useState("");
     const { messages, isAsking, status, send, stop, reset } = useAsk(context);
@@ -26,7 +30,7 @@ export function AskChat({
 
     const submit = () => {
         const text = draft.trim();
-        if (!text || isAsking) return;
+        if (disabled || !text || isAsking) return;
         setDraft("");
         void send(text);
     };
@@ -39,7 +43,7 @@ export function AskChat({
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            if (!isAsking && draft.trim()) submit();
+            if (!disabled && !isAsking && draft.trim()) submit();
         }
     };
 
@@ -61,11 +65,13 @@ export function AskChat({
                                 <button
                                     key={q}
                                     type="button"
+                                    disabled={disabled}
                                     onClick={() => {
+                                        if (disabled) return;
                                         inputRef.current?.focus();
                                         void send(q);
                                     }}
-                                    className="rounded-lg border border-dis-border bg-white px-3 py-2 text-left text-sm text-dis-navy transition-colors hover:border-dis-accent hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="rounded-lg border border-dis-border bg-white px-3 py-2 text-left text-sm text-dis-navy transition-colors hover:border-dis-accent hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {q}
                                 </button>
@@ -109,8 +115,9 @@ export function AskChat({
                                         type="button"
                                         variant="outline"
                                         size="xs"
-                                        disabled={isAsking}
+                                        disabled={disabled || isAsking}
                                         onClick={() => {
+                                            if (disabled) return;
                                             inputRef.current?.focus();
                                             void send(retryQuestion);
                                         }}
@@ -135,6 +142,12 @@ export function AskChat({
                         </div>
                     );
                 })}
+
+                {disabled && disabledMessage && (
+                    <p role="status" className="text-xs text-dis-muted-text">
+                        {disabledMessage}
+                    </p>
+                )}
 
                 {isAsking && (
                     <div role="status" className="flex items-center gap-2 self-start text-xs text-dis-muted-text">
@@ -183,7 +196,7 @@ export function AskChat({
                                 Stop
                             </Button>
                         ) : (
-                            <Button type="submit" disabled={!draft.trim()}>
+                            <Button type="submit" disabled={disabled || !draft.trim()}>
                                 Send
                             </Button>
                         )}

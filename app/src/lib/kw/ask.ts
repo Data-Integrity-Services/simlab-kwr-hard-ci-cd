@@ -1,14 +1,23 @@
 import { isFabricDataAgentError, type DataAgentErrorCode, type DataAgentHistoryTurn } from "@microsoft/rayfin-connector-fabric-dataagent";
+import type { PageId } from "@/lib/kw/constants";
+import { displayValue, type ExportTable } from "@/lib/kw/export";
 import { formatMonth, formatPercent } from "@/lib/kw/format";
 import type { Option } from "@/lib/kw/names";
 
 export const MAX_HISTORY_TURNS = 6;
+export const MAX_CONTEXT_ROWS = 30;
+export const MAX_CONTEXT_CHARS = 6000;
 
 export interface AskContext {
     page: string;
+    pageId?: PageId;
+    kind?: "page" | "kpi" | "chart" | "table";
+    card?: string;
+    help?: string;
     metric?: string;
     value?: string;
     subtext?: string;
+    rowsText?: string;
     portfolio: string;
     property?: string;
     month: string | null;
@@ -39,6 +48,54 @@ export function formatKpiValue(value: number | string | null | undefined, format
     return String(value);
 }
 
+const cleanCell = (s: string) => s.replace(/\r?\n+/g, " ").replace(/\|/g, "/").trim();
+
+const truncateChars = (s: string, limit: number) =>
+    limit <= 0 ? "" : s.length <= limit ? s : limit <= 3 ? s.slice(0, limit) : `${s.slice(0, limit - 3)}...`;
+
+const omissionNote = (shown: number, total: number) => `\n... (showing ${shown} of ${total} rows; ${total - shown} more omitted)`;
+
+export function formatExportTable(table: ExportTable, opts?: { maxRows?: number; maxChars?: number }): string {
+    if (table.columns.length === 0) return "";
+    const maxRows = opts?.maxRows ?? MAX_CONTEXT_ROWS;
+    const maxChars = opts?.maxChars ?? MAX_CONTEXT_CHARS;
+    const header = table.columns.map((c) => cleanCell(c.label)).join(" | ");
+    if (table.rows.length === 0) return `${header}\n(no rows)`;
+
+    const rowLimit = Math.max(0, Math.min(table.rows.length, maxRows));
+    let out = header;
+    let shown = 0;
+
+    for (let idx = 0; idx < rowLimit; idx += 1) {
+        const row = table.rows[idx];
+        const rowText = table.columns.map((col, colIdx) => cleanCell(displayValue(row[colIdx] ?? null, col.kind))).join(" | ");
+        const nextOut = `${out}\n${rowText}`;
+        const remaining = table.rows.length - (idx + 1);
+        const note = remaining > 0 ? omissionNote(idx + 1, table.rows.length) : "";
+
+        if (nextOut.length + note.length <= maxChars) {
+            out = nextOut;
+            shown = idx + 1;
+            continue;
+        }
+        if (idx === 0) {
+            if (remaining === 0) return truncateChars(nextOut, maxChars);
+            const budget = maxChars - note.length;
+            if (budget > header.length + 4) {
+                out = truncateChars(nextOut, budget);
+                shown = 1;
+            }
+        }
+        break;
+    }
+
+    if (shown < table.rows.length) {
+        const note = omissionNote(shown, table.rows.length);
+        return out.length + note.length <= maxChars ? `${out}${note}` : truncateChars(`${out}${note}`, maxChars);
+    }
+    return out;
+}
+
 export function buildQuestion(text: string, context: AskContext): string {
     const lines = [
         "Context:",
@@ -53,9 +110,12 @@ export function buildQuestion(text: string, context: AskContext): string {
         lines.push(`Month: ${month}`);
     }
     if (context.period) lines.push(`Period: ${context.period}`);
+    if (context.card && context.card !== context.metric) lines.push(`Card: ${context.card}`);
     if (context.metric) lines.push(`Metric: ${context.metric}`);
     if (context.value) lines.push(`Displayed value: ${context.value}`);
     if (context.subtext) lines.push(`Details: ${context.subtext}`);
+    if (context.help) lines.push(`About: ${context.help}`);
+    if (context.rowsText) lines.push(`Data:\n${context.rowsText}`);
     lines.push("", `Question: ${text.trim()}`);
     return lines.join("\n");
 }
@@ -120,17 +180,52 @@ export function askErrorMessage(err: unknown): string {
     }
 }
 
+const NO_BUDGET_PAGES = new Set<PageId>(["R5", "R6", "R7", "R8", "VO"]);
+
 export function suggestedQuestions(context: AskContext): string[] {
-    if (context.metric) {
+    const hasBudget = !context.pageId || !NO_BUDGET_PAGES.has(context.pageId);
+    const subject = context.metric ?? context.card;
+
+    if (context.kind === "chart") {
+        const target = subject ?? "this chart";
         return [
-            `What is driving ${context.metric} in this view?`,
-            `Which properties contribute most to ${context.metric}?`,
-            `How has ${context.metric} changed over the last 12 months?`,
+            `What stands out in ${target}?`,
+            `Which items or months drive the largest shifts in ${target}?`,
+            hasBudget
+                ? `How do actuals compare with budget in ${target}?`
+                : `Which outlier or pattern stands out in ${target}?`,
+        ];
+    }
+    if (context.kind === "table") {
+        const target = subject ?? "this table";
+        return [
+            `Which rows stand out in ${target}?`,
+            `What explains the top and bottom rows in ${target}?`,
+            hasBudget
+                ? `Where are the largest variances from budget in ${target}?`
+                : `Which rows need attention first in ${target}?`,
+        ];
+    }
+    if (context.kind === "kpi" || subject) {
+        const target = subject ?? "this figure";
+        return [
+            `What is driving ${target} in this view?`,
+            `Which properties contribute most to ${target}?`,
+            hasBudget
+                ? `How does ${target} compare with budget and last year?`
+                : `How has ${target} moved over recent months?`,
+        ];
+    }
+    if (hasBudget) {
+        return [
+            "How does NOI compare with budget across the portfolio, and which properties are driving the variance?",
+            "Which properties have the lowest physical occupancy right now?",
+            "Which properties have the highest arrears over 30 days?",
         ];
     }
     return [
-        "How does NOI compare with budget across the portfolio, and which properties are driving the variance?",
         "Which properties have the lowest physical occupancy right now?",
+        "How are new lease and renewal trade-outs trending across the portfolio?",
         "Which properties have the highest arrears over 30 days?",
     ];
 }

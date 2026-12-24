@@ -269,4 +269,33 @@ describe("AskChat", () => {
         expect(document.body.textContent).not.toContain("SECRET_BACKEND_MSG");
         expect(document.body.textContent).not.toContain("SECRET_TOKEN");
     });
+
+    it("disables suggestions, Send, and Enter when disabled and displays disabledMessage", async () => {
+        mockAsk.mockResolvedValueOnce(makeAnswer("Ready now."));
+        const { rerender } = render(
+            <AskChat context={context} disabled disabledMessage="Loading reporting month…" />,
+        );
+
+        expect(screen.getByRole("status")).toHaveTextContent("Loading reporting month…");
+        for (const q of suggestedQuestions(context)) {
+            const btn = screen.getByRole("button", { name: q });
+            expect(btn).toBeDisabled();
+            fireEvent.click(btn);
+        }
+
+        const input = screen.getByRole("textbox", { name: "Ask a question" });
+        fireEvent.change(input, { target: { value: "Waiting question" } });
+        expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+        fireEvent.keyDown(input, { key: "Enter", shiftKey: false });
+        expect(mockAsk).not.toHaveBeenCalled();
+
+        rerender(<AskChat context={context} disabled={false} disabledMessage="Loading reporting month…" />);
+        expect(screen.queryByText("Loading reporting month…")).not.toBeInTheDocument();
+        const send = screen.getByRole("button", { name: "Send" });
+        expect(send).toBeEnabled();
+        fireEvent.click(send);
+
+        expect(await screen.findByText("Ready now.")).toBeInTheDocument();
+        expect(mockAsk).toHaveBeenCalledTimes(1);
+    });
 });

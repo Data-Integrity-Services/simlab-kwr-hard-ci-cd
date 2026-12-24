@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { FabricDataAgentError, type DataAgentErrorCode } from "@microsoft/rayfin-connector-fabric-dataagent";
-import { PAGE_TITLE } from "@/lib/kw/constants";
+import { PAGE_TITLE, type PageId } from "@/lib/kw/constants";
+import { exportTable, type ExportTable } from "@/lib/kw/export";
 import {
     askErrorMessage,
     buildQuestion,
+    formatExportTable,
     formatKpiValue,
     formatOption,
+    MAX_CONTEXT_CHARS,
+    MAX_CONTEXT_ROWS,
     MAX_HISTORY_TURNS,
     safeHttpsUrl,
     suggestedQuestions,
@@ -191,6 +195,139 @@ describe("ask helpers", () => {
         expect(withoutMetric[0]).toContain("NOI");
         expect(withoutMetric[1]).toContain("occupancy");
         expect(withoutMetric[2]).toContain("arrears");
+    });
+
+    it("tailors 3 questions per kind and never mentions budget on R5, R6, R7, or VO", () => {
+        const kinds: Array<"kpi" | "chart" | "table" | "page"> = ["kpi", "chart", "table", "page"];
+        const budgetPages: PageId[] = ["R1", "R2", "R3", "R4"];
+        const nonBudgetPages: PageId[] = ["R5", "R6", "R7", "VO"];
+
+        for (const pageId of budgetPages) {
+            for (const kind of kinds) {
+                const qs = suggestedQuestions({
+                    page: PAGE_TITLE[pageId],
+                    pageId,
+                    kind,
+                    card: kind === "page" ? undefined : "Sample item",
+                    portfolio: "All portfolios",
+                    month: "2026-10-01",
+                });
+                expect(qs).toHaveLength(3);
+                expect(qs.some((q) => /budget/i.test(q))).toBe(true);
+            }
+        }
+
+        for (const pageId of nonBudgetPages) {
+            for (const kind of kinds) {
+                const qs = suggestedQuestions({
+                    page: PAGE_TITLE[pageId],
+                    pageId,
+                    kind,
+                    card: kind === "page" ? undefined : "Sample item",
+                    portfolio: "All portfolios",
+                    month: "2026-10-01",
+                });
+                expect(qs).toHaveLength(3);
+                for (const q of qs) {
+                    expect(q).not.toMatch(/budget/i);
+                }
+            }
+        }
+    });
+
+    it("formats export tables using displayValue, sanitizing cells, and enforcing row and char caps", () => {
+        expect(MAX_CONTEXT_ROWS).toBe(30);
+        expect(MAX_CONTEXT_CHARS).toBe(6000);
+
+        expect(formatExportTable({ columns: [], rows: [] })).toBe("");
+
+        const emptyTable = exportTable(
+            [
+                { label: "Property", value: (r: { name: string }) => r.name },
+                { label: "Amount", kind: "amount", value: () => null },
+            ],
+            [],
+        );
+        expect(formatExportTable(emptyTable)).toBe("Property | Amount\n(no rows)");
+
+        const formatted = exportTable(
+            [
+                { label: "Property | Code", value: (r: { name: string; month: string; rev: number | null; occ: number; units: number }) => r.name },
+                { label: "Month", kind: "month", value: (r) => r.month },
+                { label: "Revenue", kind: "amount", value: (r) => r.rev },
+                { label: "Occ", kind: "percent", value: (r) => r.occ },
+                { label: "Units", kind: "count", value: (r) => r.units },
+            ],
+            [
+                { name: "Oak\nNorth | A", month: "2026-10-01", rev: 1234.5, occ: 0.942, units: 1200 },
+                { name: "Elm", month: "2026-09-01", rev: null, occ: 0.85, units: 42 },
+            ],
+        );
+        expect(formatExportTable(formatted)).toBe(
+            [
+                "Property / Code | Month | Revenue | Occ | Units",
+                "Oak North / A | Oct 2026 | $1,234.50 | 94.2% | 1,200",
+                "Elm | Sept 2026 | — | 85.0% | 42",
+            ].join("\n"),
+        );
+
+        const manyRows: ExportTable = {
+            columns: [
+                { label: "Property", kind: "text" },
+                { label: "Units", kind: "count" },
+            ],
+            rows: Array.from({ length: 35 }, (_, i) => [`Prop ${i + 1}`, i + 10]),
+        };
+        const rowCapped = formatExportTable(manyRows);
+        expect(rowCapped).toContain("Prop 30 | 39");
+        expect(rowCapped).not.toContain("Prop 31 | 40");
+        expect(rowCapped.endsWith("\n... (showing 30 of 35 rows; 5 more omitted)")).toBe(true);
+
+        const wideRows: ExportTable = {
+            columns: [
+                { label: "Property", kind: "text" },
+                { label: "Notes", kind: "text" },
+            ],
+            rows: Array.from({ length: 25 }, (_, i) => [`Prop ${i + 1}`, "x".repeat(400)]),
+        };
+        const charCapped = formatExportTable(wideRows);
+        expect(charCapped.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
+        expect(charCapped).toMatch(/\.\.\. \(showing \d+ of 25 rows; \d+ more omitted\)$/);
+        expect(charCapped).not.toContain("Prop 25 |");
+
+        const hugeFirstRow: ExportTable = {
+            columns: [{ label: "Text", kind: "text" }],
+            rows: [["z".repeat(7000)]],
+        };
+        const truncatedSingle = formatExportTable(hugeFirstRow);
+        expect(truncatedSingle.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
+    });
+
+    it("includes card, help, and rowsText in buildQuestion without duplicating card when equal to metric", () => {
+        const prompt = buildQuestion("Explain this chart", {
+            page: "Occupancy",
+            pageId: "R5",
+            kind: "chart",
+            card: "Occupancy trend",
+            help: "Residential units only",
+            rowsText: "Month | Physical\nOct 2026 | 94.2%",
+            portfolio: "All portfolios",
+            month: "2026-10-01",
+            period: "YTD",
+        });
+        expect(prompt).toContain("Card: Occupancy trend\n");
+        expect(prompt).toContain("About: Residential units only\n");
+        expect(prompt).toContain("Data:\nMonth | Physical\nOct 2026 | 94.2%\n");
+
+        const sameMetricPrompt = buildQuestion("Explain NOI", {
+            page: "Portfolio dashboard",
+            card: "NOI",
+            metric: "NOI",
+            portfolio: "All portfolios",
+            month: null,
+        });
+        expect(sameMetricPrompt).not.toContain("Card: NOI");
+        expect(sameMetricPrompt).toContain("Metric: NOI");
     });
 
     it("allows only https URLs in safeHttpsUrl", () => {
