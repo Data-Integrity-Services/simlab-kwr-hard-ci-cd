@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { AskInput, DataAgentAnswer } from "@microsoft/rayfin-connector-fabric-dataagent";
+import { FabricDataAgentError, type AskInput, type DataAgentAnswer } from "@microsoft/rayfin-connector-fabric-dataagent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AskChat } from "@/components/kw/ask-chat";
 import { suggestedQuestions, type AskContext } from "@/lib/kw/ask";
@@ -166,5 +166,107 @@ describe("AskChat", () => {
         });
         expect(mockAsk.mock.calls[1][0].question).toContain("Question: Retry me");
         expect(await screen.findByText("Recovered answer.")).toBeInTheDocument();
+    });
+
+    it("moves focus to the question textarea on suggestion, Stop, Try again, and Clear, and resets suggestions on Clear", async () => {
+        const deferred = createDeferred<DataAgentAnswer>();
+        mockAsk
+            .mockResolvedValueOnce(makeAnswer("Initial answer."))
+            .mockRejectedValueOnce(new Error("boom"))
+            .mockResolvedValueOnce(makeAnswer("Retried answer."))
+            .mockReturnValueOnce(deferred.promise);
+
+        render(<AskChat context={context} />);
+
+        const input = screen.getByRole("textbox", { name: "Ask a question" });
+        const suggestions = suggestedQuestions(context);
+
+        const firstSuggestionBtn = screen.getByRole("button", { name: suggestions[0] });
+        firstSuggestionBtn.focus();
+        fireEvent.click(firstSuggestionBtn);
+        expect(input).toHaveFocus();
+        expect(await screen.findByText("Initial answer.")).toBeInTheDocument();
+
+        const clearBtn = screen.getByRole("button", { name: "Clear" });
+        clearBtn.focus();
+        fireEvent.click(clearBtn);
+        expect(input).toHaveFocus();
+        expect(screen.queryByText("Initial answer.")).not.toBeInTheDocument();
+        for (const q of suggestions) {
+            expect(screen.getByRole("button", { name: q })).toBeInTheDocument();
+        }
+
+        fireEvent.change(input, { target: { value: "Trigger failure" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+        expect(await screen.findByText("Something went wrong while asking the data agent. Please try again.")).toBeInTheDocument();
+
+        const retryBtn = screen.getByRole("button", { name: "Try again" });
+        retryBtn.focus();
+        fireEvent.click(retryBtn);
+        expect(input).toHaveFocus();
+        expect(await screen.findByText("Retried answer.")).toBeInTheDocument();
+
+        fireEvent.change(input, { target: { value: "In-flight question" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+        const stopBtn = screen.getByRole("button", { name: "Stop" });
+        stopBtn.focus();
+        fireEvent.click(stopBtn);
+        expect(input).toHaveFocus();
+        expect(screen.getByText("Stopped.")).toBeInTheDocument();
+
+        await act(async () => {
+            deferred.resolve(makeAnswer("Late answer"));
+            await deferred.promise;
+        });
+    });
+
+    it("does not render Open in Fabric links for unsafe URLs or error replies", async () => {
+        mockAsk
+            .mockResolvedValueOnce(makeAnswer("JS URL reply", { deepLinkUrl: "javascript:alert(1)" }))
+            .mockResolvedValueOnce(makeAnswer("HTTP URL reply", { deepLinkUrl: "http://example.com" }))
+            .mockResolvedValueOnce(
+                makeAnswer("Error reply", {
+                    isError: true,
+                    deepLinkUrl: "https://app.fabric.microsoft.com/groups/1/agents/2",
+                }),
+            );
+
+        render(<AskChat context={context} />);
+        const input = screen.getByRole("textbox", { name: "Ask a question" });
+        const send = screen.getByRole("button", { name: "Send" });
+
+        fireEvent.change(input, { target: { value: "Q1" } });
+        fireEvent.click(send);
+        expect(await screen.findByText("JS URL reply")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open in Fabric" })).not.toBeInTheDocument();
+
+        fireEvent.change(input, { target: { value: "Q2" } });
+        fireEvent.click(send);
+        expect(await screen.findByText("HTTP URL reply")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open in Fabric" })).not.toBeInTheDocument();
+
+        fireEvent.change(input, { target: { value: "Q3" } });
+        fireEvent.click(send);
+        expect(await screen.findByText("Error reply")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open in Fabric" })).not.toBeInTheDocument();
+    });
+
+    it("maps FabricDataAgentError to plain English without leaking backend messages or causes", async () => {
+        mockAsk.mockRejectedValueOnce(
+            new FabricDataAgentError("DATA_AGENT_FORBIDDEN", "SECRET_BACKEND_MSG", {
+                cause: { token: "SECRET_TOKEN" },
+            }),
+        );
+
+        render(<AskChat context={context} />);
+        const input = screen.getByRole("textbox", { name: "Ask a question" });
+        fireEvent.change(input, { target: { value: "Restricted question" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+        expect(
+            await screen.findByText("You do not have permission to use the data agent. Ask your workspace admin for access."),
+        ).toBeInTheDocument();
+        expect(document.body.textContent).not.toContain("SECRET_BACKEND_MSG");
+        expect(document.body.textContent).not.toContain("SECRET_TOKEN");
     });
 });

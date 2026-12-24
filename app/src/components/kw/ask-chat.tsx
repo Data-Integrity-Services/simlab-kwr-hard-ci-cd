@@ -18,6 +18,7 @@ export function AskChat({
     const [draft, setDraft] = useState("");
     const { messages, isAsking, status, send, stop, reset } = useAsk(context);
     const endRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
 
     useEffect(() => {
         endRef.current?.scrollIntoView?.({ block: "end" });
@@ -60,7 +61,10 @@ export function AskChat({
                                 <button
                                     key={q}
                                     type="button"
-                                    onClick={() => void send(q)}
+                                    onClick={() => {
+                                        inputRef.current?.focus();
+                                        void send(q);
+                                    }}
                                     className="rounded-lg border border-dis-border bg-white px-3 py-2 text-left text-sm text-dis-navy transition-colors hover:border-dis-accent hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                     {q}
@@ -92,7 +96,7 @@ export function AskChat({
                         <div
                             key={msg.id}
                             className={cn(
-                                "self-start max-w-[85%] rounded-lg border px-3.5 py-2 text-sm",
+                                "self-start max-w-full sm:max-w-[85%] rounded-lg border px-3.5 py-2 text-sm",
                                 msg.isError
                                     ? "border-unfavourable/40 bg-red-50 text-unfavourable"
                                     : "border-dis-border bg-white text-foreground",
@@ -106,7 +110,10 @@ export function AskChat({
                                         variant="outline"
                                         size="xs"
                                         disabled={isAsking}
-                                        onClick={() => void send(retryQuestion)}
+                                        onClick={() => {
+                                            inputRef.current?.focus();
+                                            void send(retryQuestion);
+                                        }}
                                     >
                                         Try again
                                     </Button>
@@ -142,6 +149,7 @@ export function AskChat({
             <form onSubmit={onSubmit} className="shrink-0 border-t border-dis-border pt-3">
                 <div className="flex items-end gap-2">
                     <textarea
+                        ref={inputRef}
                         aria-label="Ask a question"
                         rows={2}
                         value={draft}
@@ -152,12 +160,26 @@ export function AskChat({
                     />
                     <div className="flex items-center gap-1.5">
                         {messages.length > 0 && !isAsking && (
-                            <Button type="button" variant="ghost" onClick={reset}>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => {
+                                    reset();
+                                    inputRef.current?.focus();
+                                }}
+                            >
                                 Clear
                             </Button>
                         )}
                         {isAsking ? (
-                            <Button type="button" variant="outline" onClick={stop}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    stop();
+                                    inputRef.current?.focus();
+                                }}
+                            >
                                 Stop
                             </Button>
                         ) : (

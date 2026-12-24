@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { AskInput, DataAgentAnswer } from "@microsoft/rayfin-connector-fabric-dataagent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AskCard } from "@/components/kw/ask-card";
@@ -152,5 +152,122 @@ describe("AskCard", () => {
 
         fireEvent.click(child);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("does not wrap children in the trigger button and ignores clicks on inner interactive controls", () => {
+        render(
+            <AskCard title="Total revenue" context={context}>
+                <div>
+                    <span>$71.2M card preview</span>
+                    <button type="button">Copy</button>
+                </div>
+            </AskCard>,
+        );
+
+        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        const copyBtn = screen.getByRole("button", { name: "Copy" });
+        expect(trigger.contains(copyBtn)).toBe(false);
+
+        fireEvent.click(copyBtn);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText("$71.2M card preview"));
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("focuses the question textarea rather than focusable card content on open", async () => {
+        render(
+            <AskCard title="Total revenue" context={context}>
+                <section tabIndex={0}>Preview</section>
+            </AskCard>,
+        );
+
+        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        fireEvent.click(trigger);
+
+        const dialog = screen.getByRole("dialog");
+        const input = within(dialog).getByRole("textbox", { name: "Ask a question" });
+        const preview = within(dialog).getByText("Preview");
+
+        await waitFor(() => {
+            expect(input).toHaveFocus();
+        });
+        expect(preview).not.toHaveFocus();
+    });
+
+    it("returns focus to the trigger when closed via Escape or the Close button", async () => {
+        render(
+            <AskCard title="Total revenue" context={context}>
+                <div>$71.2M card preview</div>
+            </AskCard>,
+        );
+
+        const trigger = screen.getByRole("button", { name: "Open Total revenue and ask about it" });
+        fireEvent.click(trigger);
+
+        const dialog = screen.getByRole("dialog");
+        fireEvent.keyDown(dialog, { key: "Escape" });
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => {
+            expect(trigger).toHaveFocus();
+        });
+
+        fireEvent.click(trigger);
+        const reopened = screen.getByRole("dialog");
+        fireEvent.click(within(reopened).getByRole("button", { name: "Close" }));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => {
+            expect(trigger).toHaveFocus();
+        });
+    });
+
+    it("aborts an in-flight request and clears prior messages when context changes while open", async () => {
+        const deferred = createDeferred<DataAgentAnswer>();
+        let capturedSignal: AbortSignal | undefined;
+        mockAsk
+            .mockResolvedValueOnce({ text: "Oct answer", content: [{ type: "text", text: "Oct answer" }], isError: false })
+            .mockImplementationOnce((input: AskInput) => {
+                capturedSignal = input.signal;
+                return deferred.promise;
+            });
+
+        const { rerender } = render(
+            <AskCard title="Total revenue" context={context}>
+                <div>$71.2M card preview</div>
+            </AskCard>,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Open Total revenue and ask about it" }));
+        const dialog = screen.getByRole("dialog");
+        const input = within(dialog).getByRole("textbox", { name: "Ask a question" });
+
+        fireEvent.change(input, { target: { value: "Why did October move?" } });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+        expect(await within(dialog).findByText("Oct answer")).toBeInTheDocument();
+
+        fireEvent.change(within(dialog).getByRole("textbox", { name: "Ask a question" }), {
+            target: { value: "Follow-up question" },
+        });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+        expect(capturedSignal?.aborted).toBe(false);
+
+        rerender(
+            <AskCard title="Total revenue" context={{ ...context, month: "2026-11-01", value: "$74.0M" }}>
+                <div>$74.0M card preview</div>
+            </AskCard>,
+        );
+
+        expect(capturedSignal?.aborted).toBe(true);
+        const updatedDialog = screen.getByRole("dialog");
+        expect(within(updatedDialog).queryByText("Oct answer")).not.toBeInTheDocument();
+        expect(within(updatedDialog).queryByText("Why did October move?")).not.toBeInTheDocument();
+        expect(within(updatedDialog).queryByText("Follow-up question")).not.toBeInTheDocument();
+        expect(within(updatedDialog).getByText("Suggested questions")).toBeInTheDocument();
+
+        await act(async () => {
+            deferred.resolve({ text: "Late answer", content: [{ type: "text", text: "Late answer" }], isError: false });
+            await deferred.promise;
+        });
+        expect(within(updatedDialog).queryByText("Late answer")).not.toBeInTheDocument();
     });
 });

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
 import {
     Dialog,
@@ -21,40 +21,72 @@ export function AskCard({
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
     if (!dataAgentOn) return <>{children}</>;
 
-    const onTriggerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setOpen(true);
+    const contextKey = [
+        context.page,
+        context.portfolio,
+        context.property ?? "",
+        context.month ?? "",
+        context.period ?? "",
+        context.metric ?? "",
+        context.value ?? "",
+        context.subtext ?? "",
+    ].join("|");
+
+    const onSurfaceClick = (e: MouseEvent<HTMLDivElement>) => {
+        if (
+            e.target instanceof Element &&
+            e.target.closest("button, a, input, select, textarea, [role='button'], [role='menuitem'], [role='toolbar']")
+        ) {
+            return;
         }
+        setOpen(true);
     };
 
     // Keep the trigger and Dialog as siblings so portal events never bubble back to the trigger.
     return (
         <>
-            <div
-                role="button"
-                tabIndex={0}
-                aria-label={`Open ${title} and ask about it`}
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                onClick={() => setOpen(true)}
-                onKeyDown={onTriggerKeyDown}
-                className="group relative h-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
+            <div onClick={onSurfaceClick} className="group relative h-full cursor-pointer rounded-xl">
                 {children}
-                <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-2.5 right-2.5 flex items-center gap-1 rounded-md border border-dis-border bg-white/95 px-2 py-0.5 text-xs font-medium text-dis-navy opacity-0 shadow-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                <button
+                    ref={triggerRef}
+                    type="button"
+                    aria-label={`Open ${title} and ask about it`}
+                    aria-haspopup="dialog"
+                    aria-expanded={open}
+                    onClick={() => setOpen(true)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setOpen(true);
+                        }
+                    }}
+                    className="absolute right-2.5 bottom-2.5 flex items-center gap-1 rounded-md border border-dis-border bg-white/95 px-2 py-0.5 text-xs font-medium text-dis-navy opacity-0 shadow-xs transition-opacity group-hover:opacity-100 hover:border-dis-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                    <MessageSquare className="size-3" />
+                    <MessageSquare className="size-3" aria-hidden="true" />
                     Ask
-                </span>
+                </button>
             </div>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="flex max-h-[90svh] max-w-2xl flex-col gap-4 overflow-hidden bg-dis-page p-5">
+                <DialogContent
+                    ref={contentRef}
+                    onOpenAutoFocus={(e) => {
+                        const input = contentRef.current?.querySelector<HTMLElement>('textarea[aria-label="Ask a question"]');
+                        if (input) {
+                            e.preventDefault();
+                            input.focus();
+                        }
+                    }}
+                    onCloseAutoFocus={(e) => {
+                        e.preventDefault();
+                        triggerRef.current?.focus();
+                    }}
+                    className="flex max-h-[90dvh] max-w-2xl flex-col gap-4 overflow-y-auto bg-dis-page p-5"
+                >
                     <DialogHeader className="shrink-0 pr-8">
                         <DialogTitle className="text-base font-semibold text-dis-navy">{title}</DialogTitle>
                         <DialogDescription className="sr-only">
@@ -62,7 +94,7 @@ export function AskCard({
                         </DialogDescription>
                     </DialogHeader>
                     <div className="shrink-0">{children}</div>
-                    {open && <AskChat context={context} className="min-h-0 flex-1" />}
+                    {open && <AskChat key={contextKey} context={context} className="min-h-[14rem] flex-1" />}
                 </DialogContent>
             </Dialog>
         </>
