@@ -12,12 +12,12 @@ export function Sparkline({ values, label }: { values: (number | null)[]; label:
             <AreaChart data={values.map((value, i) => ({ i, value }))} margin={{ left: 2, right: 2, top: 3, bottom: 0 }}>
                 <defs>
                     <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={COLOURS.accent} stopOpacity={AREA_OPACITY.top} />
-                        <stop offset="100%" stopColor={COLOURS.accent} stopOpacity={AREA_OPACITY.bottom} />
+                        <stop offset="0%" stopColor={COLOURS.actual} stopOpacity={AREA_OPACITY.top} />
+                        <stop offset="100%" stopColor={COLOURS.actual} stopOpacity={AREA_OPACITY.bottom} />
                     </linearGradient>
                 </defs>
                 <YAxis hide domain={fittedAxis(values).domain} />
-                <Area dataKey="value" type="monotone" stroke={COLOURS.accent} fill={`url(#${id})`} {...LINE} {...ANIMATION} />
+                <Area dataKey="value" type="monotone" stroke={COLOURS.actual} fill={`url(#${id})`} {...LINE} {...ANIMATION} />
             </AreaChart>
         </ChartContainer>
     );

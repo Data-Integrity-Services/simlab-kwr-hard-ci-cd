@@ -48,8 +48,10 @@ export function useArrears() {
         allTenants,
         properties,
         propertiesLoading: propQ.isLoading || !on,
-        tenantsLoading: tenantQ.isLoading || !on,
+        tenantsLoading: tenantQ.isLoading || totalsQ.isLoading || !on,
         error: totalsQ.error ?? tenantQ.error ?? propQ.error,
+        tenantsError: totalsQ.error ?? tenantQ.error,
+        propertiesError: propQ.error,
     };
 }
 export type ArrearsTotals = ReturnType<typeof useArrears>["totals"];

@@ -10,7 +10,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-7 Arrears (BR-19): balances at the selected month end. */
 export function Arrears() {
-    const { totals, tenants, allTenants, properties, propertiesLoading, tenantsLoading, error } = useArrears();
+    const { totals, tenants, allTenants, properties, propertiesLoading, tenantsLoading, error, tenantsError, propertiesError } = useArrears();
     return (
         <PageBody>
             <PageHeader
@@ -22,11 +22,11 @@ export function Arrears() {
             <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-2">
                 <div className="flex min-w-0 flex-col gap-4">
                     <ArrearsAgeChart tenants={tenants} allTenants={allTenants} loading={tenantsLoading} />
-                    <ArrearsByAgeTable tenants={tenants} total={allTenants} />
+                    <ArrearsByAgeTable tenants={tenants} total={allTenants} loading={tenantsLoading} error={tenantsError} />
                 </div>
                 <ArrearsByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
-            <ArrearsByPropertyTable rows={properties} />
+            <ArrearsByPropertyTable rows={properties} loading={propertiesLoading} error={propertiesError} />
         </PageBody>
     );
 }

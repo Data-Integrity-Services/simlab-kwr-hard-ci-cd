@@ -18,7 +18,7 @@ function MessageRow({ children, error = false }: { children: React.ReactNode; er
     );
 }
 
-export type ShowAccounts = (key: string, rows: AccountRow[]) => void;
+export type ShowAccounts = (key: string, rows: AccountRow[], state?: { loading: boolean; error: boolean }) => void;
 
 /** The accounts under one tree line (or all unmapped accounts), loaded when the line is opened. `onShown` tells the table which rows it shows, for the export. */
 export function AccountRows({ tree, line, rule, hasPrior, exportKey, onShown }: { tree: string; line: string | null; rule: FavourableRule | null; hasPrior: boolean; exportKey: string; onShown: ShowAccounts }) {
@@ -26,9 +26,9 @@ export function AccountRows({ tree, line, rule, hasPrior, exportKey, onShown }: 
     const q = useKwQuery(r2AccountsQuery(filters, tree, line));
     const accounts = useMemo(() => readAccounts(q.table), [q.table]);
     useEffect(() => {
-        onShown(exportKey, accounts);
-        return () => onShown(exportKey, []);
-    }, [accounts, exportKey, onShown]);
+        onShown(exportKey, accounts, { loading: q.isLoading, error: q.error !== undefined });
+        return () => onShown(exportKey, [], { loading: false, error: false });
+    }, [accounts, exportKey, onShown, q.isLoading, q.error]);
     if (q.isLoading) return <MessageRow>Loading accounts…</MessageRow>;
     if (q.error) return <MessageRow error>Accounts could not be loaded. {q.error} <TryAgain /></MessageRow>;
     if (accounts.length === 0) return <MessageRow>No amounts on these accounts for the period.</MessageRow>;

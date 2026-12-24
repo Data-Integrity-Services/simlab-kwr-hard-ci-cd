@@ -1,6 +1,8 @@
 import { AppShell } from "@/components/kw/app-shell";
 import { ErrorCard } from "@/components/kw/error-card";
 import { FilterBar } from "@/components/kw/filter-bar";
+import { MessageCard } from "@/components/kw/message-card";
+import { PageBody } from "@/components/kw/page-body";
 import { FiltersProvider, useFilters } from "@/lib/kw/filters";
 import { IncomeStatement } from "@/pages/income-statement";
 import { applyBrand } from "@/lib/kw/brand";
@@ -30,7 +32,14 @@ function App() {
 }
 
 function Page() {
-    const { page, listsError } = useFilters();
+    const { page, listsError, noAccess, noReportingMonth, filters } = useFilters();
+    if (noAccess) {
+        return (
+            <PageBody>
+                <MessageCard>You have no access to any portfolio yet. Ask the app owner for access.</MessageCard>
+            </PageBody>
+        );
+    }
     return (
         <>
             {listsError && (
@@ -38,16 +47,24 @@ function Page() {
                     <ErrorCard what="Filter lists" message={listsError} />
                 </div>
             )}
-            {page === "R1" && <PortfolioDashboard />}
-            {page === "R2" && <IncomeStatement />}
-            {page === "R3" && <PropertyComparison />}
-            {page === "R4" && <Trend />}
-            {page === "R5" && <Occupancy />}
-            {page === "R6" && <Leasing />}
-            {page === "R7" && <Arrears />}
-            {page === "R8" && <DataTrust />}
-            {page === "VO" && <VacancyOutlook />}
-            {dataAgentOn && page === "ASK" && <Ask />}
+            {noReportingMonth && filters.month === null && page !== "R8" && page !== "ASK" ? (
+                <PageBody>
+                    <MessageCard>No data for this selection.</MessageCard>
+                </PageBody>
+            ) : (
+                <>
+                    {page === "R1" && <PortfolioDashboard />}
+                    {page === "R2" && <IncomeStatement />}
+                    {page === "R3" && <PropertyComparison />}
+                    {page === "R4" && <Trend />}
+                    {page === "R5" && <Occupancy />}
+                    {page === "R6" && <Leasing />}
+                    {page === "R7" && <Arrears />}
+                    {page === "R8" && <DataTrust />}
+                    {page === "VO" && <VacancyOutlook />}
+                    {dataAgentOn && page === "ASK" && <Ask />}
+                </>
+            )}
         </>
     );
 }

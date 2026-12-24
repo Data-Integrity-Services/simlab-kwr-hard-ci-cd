@@ -113,18 +113,44 @@ function UnmappedRows({ amount, open, hasPrior }: { amount: number | null; open:
 const HELP = "Click a line to see its accounts. An export has the lines shown, with the accounts of the lines that are open.";
 
 /** The kw_is statement: revenue, opex, NOI, below the line and unmapped accounts. A line opens its accounts. */
-export function StatementTable({ lines, totals, noi, hasPrior, isLoading }: IncomeStatementData) {
+export function StatementTable({ lines, totals, noi, hasPrior, isLoading, error }: IncomeStatementData) {
     const accounts = useRef(new Map<string, AccountRow[]>());
-    const onShown = useCallback<ShowAccounts>((key, rows) => void accounts.current.set(key, rows), []);
+    const [openState, setOpenState] = useState<Record<string, { loading: boolean; error: boolean }>>({});
+    const onShown = useCallback<ShowAccounts>((key, rows, state) => {
+        accounts.current.set(key, rows);
+        if (!state) return;
+        setOpenState((prev) => {
+            const cur = prev[key];
+            if (cur?.loading === state.loading && cur?.error === state.error) return prev;
+            if (!state.loading && !state.error) {
+                if (!cur) return prev;
+                const next = { ...prev };
+                delete next[key];
+                return next;
+            }
+            return { ...prev, [key]: state };
+        });
+    }, []);
     const open: OpenLines = { ...useOpenLines(), onShown };
     if (isLoading) return <Skeleton className="h-[480px] rounded-xl bg-white" />;
+    const accountsLoading = Object.values(openState).some((s) => s.loading);
+    const accountsError = Object.values(openState).some((s) => s.error);
+    const empty = !noi && Object.values(lines).every((l) => l.length === 0);
     const section = (s: Section) => <SectionRows section={s} lines={lines[s]} total={totals[s]} open={open} hasPrior={hasPrior} />;
     return (
         <Card className="gap-2 pt-4 pb-0">
             <CardHeader className="px-4">
                 <CardHeading title="Statement" help={HELP} />
                 <CardAction>
-                    <CardActions title="Statement" help={HELP} kind="table" data={() => statementExport({ lines, totals, noi, hasPrior }, accounts.current)} />
+                    <CardActions
+                        title="Statement"
+                        help={HELP}
+                        kind="table"
+                        loading={accountsLoading}
+                        error={Boolean(error) || accountsError}
+                        empty={empty}
+                        data={() => statementExport({ lines, totals, noi, hasPrior }, accounts.current)}
+                    />
                 </CardAction>
             </CardHeader>
             <CardContent className="overflow-x-auto px-0">

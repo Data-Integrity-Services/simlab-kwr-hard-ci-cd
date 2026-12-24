@@ -18,5 +18,5 @@ export function useLeasing() {
         [propQ.table],
     );
     const trend = useMemo(() => readMonths(trendQ.table, ["New", "Renewals", "TradeOutNew", "TradeOutRenewal", "TradeOutBlended"] as const), [trendQ.table]);
-    return { totals, properties, propertiesLoading: propQ.isLoading || !on, trend, trendLoading: trendQ.isLoading || !on, error: totalsQ.error ?? propQ.error ?? trendQ.error };
+    return { totals, properties, propertiesLoading: propQ.isLoading || !on, trend, trendLoading: trendQ.isLoading || !on, error: totalsQ.error ?? propQ.error ?? trendQ.error, propertiesError: propQ.error };
 }

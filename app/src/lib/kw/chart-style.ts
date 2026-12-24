@@ -27,7 +27,7 @@ export const DASH = "5 4";
 export const AREA_OPACITY = { top: 0.35, bottom: 0.03 } as const;
 
 /** Background of preliminary months (after the reporting month). */
-export const PRELIMINARY = { fill: "#d98e04", fillOpacity: 0.1, stroke: "none" } as const;
+export const PRELIMINARY = { fill: BRAND.colours.grey, fillOpacity: 0.14, stroke: "none" } as const;
 
 /** White edge between stacked parts, and around dots and bubbles that overlap. */
 export const GAP = { stroke: "#ffffff", strokeWidth: 1 } as const;

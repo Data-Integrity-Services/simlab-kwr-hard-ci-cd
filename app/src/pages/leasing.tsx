@@ -10,7 +10,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-6 Leasing and trade-out (BR-18): counts for all properties; trade-out from in-band leases only. */
 export function Leasing() {
-    const { totals, properties, propertiesLoading, trend, trendLoading, error } = useLeasing();
+    const { totals, properties, propertiesLoading, trend, trendLoading, error, propertiesError } = useLeasing();
     return (
         <PageBody>
             <PageHeader
@@ -26,7 +26,7 @@ export function Leasing() {
                 </div>
                 <LeasesByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
-            <LeasingByPropertyTable rows={properties} />
+            <LeasingByPropertyTable rows={properties} loading={propertiesLoading} error={propertiesError} />
         </PageBody>
     );
 }

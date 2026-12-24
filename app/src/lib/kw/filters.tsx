@@ -27,6 +27,9 @@ interface FiltersContextValue {
     properties: PropertyOption[];
     months: Option[];
     listsError: string | undefined;
+    noAccess: boolean;
+    reportingMonthLoading: boolean;
+    noReportingMonth: boolean;
     setPortfolio: (code: string | null) => void;
     setProperty: (code: string | null) => void;
     setMonth: (month: string) => void;
@@ -60,16 +63,18 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const pf = useKwQuery(portfoliosQuery());
     const pr = useKwQuery(propertiesQuery());
     const mo = useKwQuery(monthsQuery());
+    const portfolios = useMemo(() => readPortfolioOptions(pf.table), [pf.table]);
+    const noAccess = pf.table !== undefined && !pf.isLoading && !pf.error && portfolios.length === 0;
     // A property chosen on another page must not move the month here while its filter is hidden.
     const base: KwFilters = { portfolio, property: PAGE_FILTERS[page].includes("property") ? property : null, month: null, period };
-    const rep = useKwQuery(reportingMonthQuery(base));
+    const rep = useKwQuery(noAccess ? null : reportingMonthQuery(base));
+    const reportingMonthLoading = !noAccess && rep.isLoading;
 
     const [reportingMonth, firstMonth] = useMemo(() => {
         const row = rep.table?.rows[0];
         return row ? [monthKey(row[columnIndex(rep.table!, "Reporting month")]), monthKey(optional(rep.table!, row, "First month"))] : [null, null];
     }, [rep.table]);
-
-    const portfolios = useMemo(() => readPortfolioOptions(pf.table), [pf.table]);
+    const noReportingMonth = !noAccess && rep.table !== undefined && !rep.isLoading && !rep.error && reportingMonth === null;
 
     const properties = useMemo(() => readPropertyOptions(pr.table), [pr.table]);
 
@@ -132,6 +137,9 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
         properties,
         months,
         listsError: pf.error ?? pr.error ?? mo.error ?? rep.error,
+        noAccess,
+        reportingMonthLoading,
+        noReportingMonth,
         setPortfolio,
         setProperty,
         setMonth: setPickedMonth,

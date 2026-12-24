@@ -22,7 +22,7 @@ export function Gauge({ value, label, large = false }: { value: number | null | 
                     margin={{ left: 0, right: 0, top: 0, bottom: 2 }}
                 >
                     <PolarAngleAxis type="number" domain={[0, 1]} tick={false} axisLine={false} />
-                    <RadialBar dataKey="share" background cornerRadius={8} fill={COLOURS.accent} {...ANIMATION} />
+                    <RadialBar dataKey="share" background cornerRadius={8} fill={COLOURS.actual} {...ANIMATION} />
                 </RadialBarChart>
             </ChartContainer>
             <p className={cn("absolute inset-x-0 bottom-0 text-center font-numeric font-bold text-foreground", large ? "text-4xl leading-10" : "text-[26px] leading-8")}>

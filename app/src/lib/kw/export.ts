@@ -79,7 +79,7 @@ export function fileName(c: ExportContext, t: ExportTable, ext: "csv" | "xlsx"):
 function csvCell(v: ExportValue): string {
     if (v === null) return "";
     if (typeof v === "number") return String(v);
-    const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    const s = /^(?:[\t\r]|\s*[=+\-@])/.test(v) ? `'${v}` : v;
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -87,4 +87,18 @@ function csvCell(v: ExportValue): string {
 export function toCsv(title: string, c: ExportContext, t: ExportTable): string {
     const lines: ExportValue[][] = [[filterLine(title, c, t)], t.columns.map((x) => x.label), ...t.rows];
     return `\uFEFF${lines.map((l) => l.map(csvCell).join(",")).join("\r\n")}\r\n`;
+}
+
+export interface ExportState {
+    loading?: boolean;
+    error?: string | boolean;
+    empty?: boolean;
+}
+
+/** Null when ready to export; otherwise the reason shown as the button's title. */
+export function exportDisabledReason({ loading, error, empty }: ExportState): string | null {
+    if (loading) return "Export is unavailable while data is loading";
+    if (error) return "Export is unavailable because loading failed";
+    if (empty) return "No rows to export";
+    return null;
 }
