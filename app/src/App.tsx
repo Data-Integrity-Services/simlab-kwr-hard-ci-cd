@@ -1,9 +1,11 @@
+import { useContext } from "react";
 import { AppShell } from "@/components/kw/app-shell";
 import { AskHost } from "@/components/kw/ask-host";
 import { ErrorCard } from "@/components/kw/error-card";
 import { FilterBar } from "@/components/kw/filter-bar";
 import { MessageCard } from "@/components/kw/message-card";
 import { PageBody } from "@/components/kw/page-body";
+import { AuthContext } from "@/hooks/auth.context";
 import { FiltersProvider, useFilters } from "@/lib/kw/filters";
 import { IncomeStatement } from "@/pages/income-statement";
 import { applyBrand } from "@/lib/kw/brand";
@@ -33,12 +35,29 @@ function App() {
     );
 }
 
+/** For a signed-in user without rights: says which account it is, because it may be the wrong one. */
+function NoAccess() {
+    const email = useContext(AuthContext)?.session?.user?.email;
+    return (
+        <MessageCard>
+            You do not have permission to see this data. {email && `You are signed in as ${email}. `}Ask the app owner for access.
+        </MessageCard>
+    );
+}
+
 function Page() {
-    const { page, listsError, noAccess, noReportingMonth, filters } = useFilters();
+    const { page, listsError, noAccess, noReportingMonth, reportingMonthFailed, filters } = useFilters();
     if (noAccess) {
         return (
             <PageBody>
-                <MessageCard>You have no access to any portfolio yet. Ask the app owner for access.</MessageCard>
+                <NoAccess />
+            </PageBody>
+        );
+    }
+    if (reportingMonthFailed && filters.month === null && page !== "R1" && page !== "R8" && page !== "ASK") {
+        return (
+            <PageBody>
+                <ErrorCard what="The reporting month" message={listsError ?? ""} />
             </PageBody>
         );
     }

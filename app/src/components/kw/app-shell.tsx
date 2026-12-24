@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
 import {
     Sidebar,
@@ -16,6 +16,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_COMMIT, APP_ENV, APP_ENV_CHECK, APP_VERSION, dataAgentOn } from "@/lib/kw/env";
 import { BrandMark } from "@/components/kw/brand-mark";
+import { getUnread, subscribe } from "@/lib/kw/ask-store";
 import { BRAND } from "@/lib/kw/brand";
 import { PAGE_TITLE, type PageId } from "@/lib/kw/constants";
 import { useFilters } from "@/lib/kw/filters";
@@ -30,13 +31,23 @@ const PAGES: { id: PageId; icon: typeof LayoutDashboard }[] = [
     { id: "R6", icon: KeyRound },
     { id: "R7", icon: Wallet },
     { id: "VO", icon: TrendingDown },
+    { id: "ASK", icon: MessageSquare },
 ];
 
 /** At the bottom of the sidebar. */
-const BOTTOM_PAGES: typeof PAGES = [
-    { id: "R8", icon: ShieldCheck },
-    { id: "ASK", icon: MessageSquare },
-];
+const BOTTOM_PAGES: typeof PAGES = [{ id: "R8", icon: ShieldCheck }];
+
+/** An AI answer nobody has read yet; on the icon when the sidebar is collapsed. */
+function NewAnswerDot() {
+    if (useSyncExternalStore(subscribe, getUnread).length === 0) return null;
+    return (
+        <span
+            role="img"
+            aria-label="New AI answer"
+            className="pointer-events-none absolute top-1/2 right-3 size-2.5 -translate-y-1/2 rounded-full bg-env-dev group-data-[collapsible=icon]:top-1.5 group-data-[collapsible=icon]:right-1"
+        />
+    );
+}
 
 function PageMenu({ pages }: { pages: typeof PAGES }) {
     const { page, setPage } = useFilters();
@@ -48,6 +59,7 @@ function PageMenu({ pages }: { pages: typeof PAGES }) {
                         <p.icon />
                         <span>{PAGE_TITLE[p.id]}</span>
                     </SidebarMenuButton>
+                    {p.id === "ASK" && <NewAnswerDot />}
                 </SidebarMenuItem>
             ))}
         </SidebarMenu>
@@ -107,12 +119,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <SidebarContent>
                             <SidebarGroup>
                                 <SidebarGroupContent>
-                                    <PageMenu pages={PAGES} />
+                                    <PageMenu pages={dataAgentOn ? PAGES : PAGES.filter((p) => p.id !== "ASK")} />
                                 </SidebarGroupContent>
                             </SidebarGroup>
                         </SidebarContent>
                         <SidebarFooter className="pb-4">
-                            <PageMenu pages={dataAgentOn ? BOTTOM_PAGES : BOTTOM_PAGES.filter((p) => p.id !== "ASK")} />
+                            <PageMenu pages={BOTTOM_PAGES} />
                         </SidebarFooter>
                     </Sidebar>
                     <SidebarInset className="min-h-0 overflow-auto bg-dis-page">{children}</SidebarInset>

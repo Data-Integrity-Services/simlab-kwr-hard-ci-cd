@@ -155,3 +155,76 @@ describe("ask-store", () => {
         expect(getUnread()).not.toContain(key);
     });
 });
+
+describe("chats after a page reload", () => {
+    afterEach(() => sessionStorage.clear());
+
+    /** A new copy of the module is what a reload gives. */
+    async function reload(user: string) {
+        vi.resetModules();
+        const store = await import("@/lib/kw/ask-store");
+        store.restoreChats(user);
+        return store;
+    }
+
+    it("brings back the chats with their card, order and open chat, and keeps new ids unique", async () => {
+        const { askFn } = controlledAgent();
+        const before = await reload("user-1");
+        before.rememberCard("card|NOI", { title: "NOI card", context: cardContext, preview: "drawing" });
+        await before.ask("card|NOI", "Why?", cardContext, vi.fn().mockResolvedValue(makeAnswer("Because.")));
+        await before.ask("chat|free", "Free question", context, vi.fn().mockResolvedValue(makeAnswer("Free answer.")));
+        before.openChat("card|NOI");
+
+        const after = await reload("user-1");
+        expect(after.getChats().map((c) => c.title)).toEqual(["Free question", "NOI card"]);
+        expect(after.getThread("card|NOI").messages.map((m) => m.text)).toEqual(["Why?", "Because."]);
+        expect(after.getCard("card|NOI")).toEqual({ title: "NOI card", context: cardContext });
+        expect(after.getActiveChat()).toBe("card|NOI");
+        expect(after.getUnread()).toEqual(expect.arrayContaining(["card|NOI", "chat|free"]));
+
+        void after.ask("card|NOI", "And now?", cardContext, askFn);
+        const ids = after.getThread("card|NOI").messages.map((m) => m.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(askFn).toHaveBeenCalledWith(expect.objectContaining({ history: [{ role: "user", content: "Why?" }, { role: "assistant", content: "Because." }] }));
+    });
+
+    it("says that a running question was stopped by the reload", async () => {
+        const { askFn } = controlledAgent();
+        const before = await reload("user-1");
+        void before.ask("chat|a", "Slow question", context, askFn);
+
+        const after = await reload("user-1");
+        const thread = after.getThread("chat|a");
+        expect(thread.isAsking).toBe(false);
+        expect(thread.messages[0]).toMatchObject({ text: "Slow question", failed: true });
+        expect(thread.messages[1]).toMatchObject({ isError: true, text: "The page was reloaded before the answer was ready." });
+    });
+
+    it("never shows the chats of another user, and saves nothing without a user", async () => {
+        const first = await reload("user-1");
+        await first.ask("chat|a", "Private", context, vi.fn().mockResolvedValue(makeAnswer("Secret")));
+        first.restoreChats("user-2");
+        expect(first.getChats()).toEqual([]);
+        expect(sessionStorage.getItem("kw-ask-chats")).toBeNull();
+
+        vi.resetModules();
+        const noUser = await import("@/lib/kw/ask-store");
+        await noUser.ask("chat|b", "Hi", context, vi.fn().mockResolvedValue(makeAnswer("Hello")));
+        expect(sessionStorage.getItem("kw-ask-chats")).toBeNull();
+    });
+
+    it("forgets a cleared chat and works when the browser refuses storage", async () => {
+        const before = await reload("user-1");
+        await before.ask("chat|a", "Hi", context, vi.fn().mockResolvedValue(makeAnswer("Hello")));
+        before.clearThread("chat|a");
+        const after = await reload("user-1");
+        expect(after.getChats()).toEqual([]);
+
+        const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+            throw new Error("QuotaExceededError");
+        });
+        await after.ask("chat|c", "Hi", context, vi.fn().mockResolvedValue(makeAnswer("Hello")));
+        expect(after.getChats()).toHaveLength(1);
+        setItem.mockRestore();
+    });
+});

@@ -1,19 +1,27 @@
-import { useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { MessageSquare, X } from "lucide-react";
 import { AskDialog } from "@/components/kw/ask-dialog";
-import { getCard, getThread, getUnread, markRead, openChat, subscribe } from "@/lib/kw/ask-store";
+import { AuthContext } from "@/hooks/auth.context";
+import { getCard, getThread, getUnread, markRead, openChat, restoreChats, subscribe } from "@/lib/kw/ask-store";
 import { PAGE_TITLE } from "@/lib/kw/constants";
 import { useFilters } from "@/lib/kw/filters";
+import { cn } from "@/lib/utils";
 
 /** "Your AI answer is ready" for chats that were closed while the agent worked; a press opens the page and the card's chat again. */
 export function AskHost() {
-    const { setPage } = useFilters();
+    const { page, setPage } = useFilters();
     const unread = useSyncExternalStore(subscribe, getUnread);
     const [openKey, setOpenKey] = useState<string | null>(null);
+    const user = useContext(AuthContext)?.session?.user?.id;
+    useEffect(() => {
+        if (user) restoreChats(user);
+    }, [user]);
     const card = openKey === null ? undefined : getCard(openKey);
 
     const open = (key: string) => {
-        const target = getCard(key);
+        // after a reload the card itself is gone: its chat opens on Ask the data
+        const saved = getCard(key);
+        const target = saved?.preview ? saved : undefined;
         markRead(key);
         if (!target) openChat(key);
         setPage(target?.context.pageId ?? "ASK");
@@ -22,7 +30,8 @@ export function AskHost() {
 
     return (
         <>
-            <div role="status" aria-label="AI answers" className="pointer-events-none fixed right-4 bottom-4 z-40 flex w-80 flex-col gap-2">
+            {/* above the chat on Ask the data, where the question box is at the bottom */}
+            <div role="status" aria-label="AI answers" className={cn("pointer-events-none fixed right-4 z-40 flex w-80 flex-col gap-2", page === "ASK" ? "top-29" : "bottom-4")}>
                 {unread.map((key) => {
                     const view = getCard(key);
                     const failed = getThread(key).messages.at(-1)?.isError;

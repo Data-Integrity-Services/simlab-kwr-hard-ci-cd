@@ -17,7 +17,7 @@ const answers = {
     leases: table(["UnitKey", "LeaseKey", "LeaseStartDate", "LeaseEndDate", "Expiring", "Renewed", "NotKnown"], [[1, 11, "2025-12-01T00:00:00", "2026-11-30T00:00:00", 1, 0, 0], [1, 12, "2026-02-01T00:00:00", "2027-01-31T00:00:00", 1, 0, 1], [3, 31, "2025-12-01T00:00:00", "2026-11-30T00:00:00", 1, 0, 0], [4, 41, "2025-12-01T00:00:00", "2026-11-30T00:00:00", 1, 1, 0]]),
 };
 const answer = (q: string) =>
-    q.includes("FactLeaseActivity") ? answers.leases : q.includes("DimUnit[UnitKey]") ? answers.units : q.includes("RenewalSecured") ? answers.totals
+    q.includes("FactUnitOccupancy") ? answers.units : q.includes("FactLeaseActivity") ? answers.leases : q.includes("RenewalSecured") ? answers.totals
         : q.includes("DimProperty[PropertyCode],") ? answers.properties : q.includes("DimUnit[UnitTypeDescription]") ? answers.unitTypes : answers.months;
 
 const queryOnce = vi.hoisted(() => vi.fn());

@@ -6,6 +6,7 @@ import { IncidentsTable, IssuesTable } from "@/components/kw/data-trust/tables";
 import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { PAGE_TITLE, TRUST_RULE_HELP } from "@/lib/kw/constants";
+import { APP_COMMIT, APP_VERSION } from "@/lib/kw/env";
 
 /** R-8 Data trust: can today's numbers be trusted, per portfolio (T1/T2, model v5). */
 export function DataTrust() {
@@ -14,7 +15,7 @@ export function DataTrust() {
         <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R8}
-                help={`Whether each portfolio's numbers can be trusted right now. ${TRUST_RULE_HELP} Times are shown in your time zone.`}
+                help={`Whether each portfolio's numbers can be trusted right now. ${TRUST_RULE_HELP} Times are shown in your time zone. App version ${APP_VERSION} (${APP_COMMIT}).`}
             >
                 <SnapshotBadge at={snapshotAt} />
             </PageHeader>

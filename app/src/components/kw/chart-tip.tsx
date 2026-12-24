@@ -3,6 +3,7 @@ export interface Tip {
     /** Small text after the title, e.g. "preliminary". */
     note?: string;
     rows: { label: string; value: string; colour?: string }[];
+    /** What a click does; hidden in the Ask AI pop-up, where a click does nothing. */
     footer?: string;
 }
 
@@ -23,7 +24,7 @@ export function TipCard({ title, note, rows, footer }: Tip) {
                     <span className="font-medium text-foreground tabular-nums">{r.value}</span>
                 </div>
             ))}
-            {footer && <div className="text-dis-muted-text">{footer}</div>}
+            {footer && <div data-tip-footer className="text-dis-muted-text">{footer}</div>}
         </div>
     );
 }

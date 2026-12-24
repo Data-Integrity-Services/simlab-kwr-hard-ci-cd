@@ -530,13 +530,25 @@ FILTER (
 )
 ORDER BY DimLease[LeaseEndDate]`;
 
-/** Units at risk or with an expiring lease, for one property, or for every property in the filters (null, for the export). */
+const VO_UNIT_COLS = ["DimProperty[PropertyCode]", "DimUnit[UnitKey]", "DimUnit[UnitCode]", "DimUnit[UnitTypeDescription]"];
+const VO_UNIT_MEASURES = [["AtRisk", "[Units at risk]"], ["Notice", "[Notice without replacement]"], ["Rent", "[Rent at risk]"], ["Expiring", "[Leases expiring (3 months)]"]];
+
+/**
+ * Units at risk or with an expiring lease, for one property, or for every property in the filters (null, for the export).
+ * The measures add 0, so SUMMARIZECOLUMNS would return every property with every unit; the units come from the facts instead.
+ */
 export function voUnitsQuery(f: KwFilters, property: string | null): string {
-    const cols = [...(property === null ? ["DimProperty[PropertyCode]"] : []), "DimUnit[UnitKey]", "DimUnit[UnitCode]", "DimUnit[UnitTypeDescription]", ...monthEndArgs({ ...f, property: property ?? f.property })];
+    if (!f.month) throw new Error("voUnitsQuery needs a month");
+    const month = `TREATAS ( { ${daxDate(f.month)} }, DimMonth[MonthDate] )`;
+    const units = (fact: string) => `SUMMARIZE ( ${[fact, ...VO_UNIT_COLS].join(", ")} )`;
+    const args = filterArgs({ ...f, property: property ?? f.property }, { month: false });
     return `EVALUATE
 FILTER (
-    SUMMARIZECOLUMNS (
-        ${[...cols, `"AtRisk", [Units at risk]`, `"Notice", [Notice without replacement]`, `"Rent", [Rent at risk]`, `"Expiring", [Leases expiring (3 months)]`].join(",\n        ")}
+    ADDCOLUMNS (
+        CALCULATETABLE (
+            ${[`DISTINCT ( UNION ( ${units("FactUnitOccupancy")}, ${units("FactLeaseActivity")} ) )`, ...args].join(",\n            ")}
+        ),
+        ${VO_UNIT_MEASURES.map(([name, m]) => `"${name}", CALCULATE ( ${m}, ${month} )`).join(",\n        ")}
     ),
     [AtRisk] > 0 || [Expiring] > 0
 )

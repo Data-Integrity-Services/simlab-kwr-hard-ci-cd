@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { lineKey, statementExport } from "@/components/kw/income-statement/statement-export";
 import { displayValue, exportDisabledReason, exportTable, fileName, filterLine, toCsv, type ExportColumn, type ExportContext } from "./export";
-import { sheetName, toXlsx } from "./export-xlsx";
+import { sheetName, sheetNames, toXlsx } from "./export-xlsx";
 import { NO_AMOUNTS } from "./statement";
 
 // Synthetic numbers only (no model data).
@@ -24,6 +24,7 @@ const context: ExportContext = { page: "R5", portfolio: "All portfolios", proper
 describe("file name and filter line", () => {
     it("is page_portfolio_period_month", () => {
         expect(fileName(context, TABLE, "csv")).toBe("Occupancy_All-portfolios_ITD_2026-10.csv");
+        expect(fileName(context, TABLE, "csv", "Occupancy % by property")).toBe("Occupancy_Occupancy-by-property_All-portfolios_ITD_2026-10.csv");
         expect(fileName({ ...context, page: "R3", portfolio: "Portfolio A/B" }, TABLE, "xlsx")).toBe("Property-comparison_Portfolio-A-B_ITD_2026-10.xlsx");
     });
     it("has no period on a page without one, and says so when each month stands on its own", () => {
@@ -95,6 +96,11 @@ describe("Excel", () => {
     });
     it("gives a valid sheet name", () => {
         expect(sheetName("Vacancy risk: a/b [x]")).toBe("Vacancy risk a b x");
+        expect(sheetName("'   '")).toBe("Export");
+        const long = "Physical occupancy % by property and month";
+        const names = sheetNames([long, long.toUpperCase(), "Leases"]);
+        expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(3);
+        expect(Math.max(...names.map((n) => n.length))).toBeLessThanOrEqual(31);
         expect(sheetName("Physical occupancy % by property and month").length).toBeLessThanOrEqual(31);
     });
 });

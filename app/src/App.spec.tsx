@@ -6,10 +6,13 @@
 //-----------------------------------------------------------------------
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import App from "@/App";
 import type { KwQueryState } from "@/hooks/use-kw-query";
+import { AuthContext } from "@/hooks/auth.context";
+import { ask, clearThread, markRead } from "@/lib/kw/ask-store";
 import { portfoliosQuery } from "@/lib/kw/dax";
+import { NO_PERMISSION } from "@/lib/kw/query-error";
 
 const queryMock = vi.hoisted(() => vi.fn<(q: string | null) => KwQueryState>());
 vi.mock("@/hooks/use-kw-query", () => ({
@@ -20,7 +23,7 @@ vi.mock("@/hooks/use-kw-query", () => ({
 const PORTFOLIOS = { columns: [{ name: "DimPortfolio[PortfolioCode]", dataType: "String" }, { name: "DimPortfolio[PortfolioName]", dataType: "String" }], rows: [["P1", "Harbor"]] };
 const EMPTY_PORTFOLIOS = { columns: [{ name: "DimPortfolio[PortfolioCode]", dataType: "String" }, { name: "DimPortfolio[PortfolioName]", dataType: "String" }], rows: [] };
 const EMPTY_REPORTING = { columns: [{ name: "[Reporting month]", dataType: "DateTime" }, { name: "[First month]", dataType: "DateTime" }], rows: [[null, null]] };
-const NO_ACCESS = "You have no access to any portfolio yet. Ask the app owner for access.";
+const NO_ACCESS = "You do not have permission to see this data. Ask the app owner for access.";
 
 beforeEach(() => {
     queryMock.mockReturnValue({ table: undefined, isLoading: true, error: undefined });
@@ -82,6 +85,16 @@ describe("App", () => {
         expect(screen.queryByText(/Ask questions in plain language/)).not.toBeInTheDocument();
     });
 
+    it("puts a dot on Ask the data while an AI answer is unread", async () => {
+        render(<App />);
+        expect(screen.queryByRole("img", { name: "New AI answer" })).toBeNull();
+        await act(() => ask("app-spec", "Hi", { page: "Trend", portfolio: "All portfolios", month: "2026-10-01" }, vi.fn().mockResolvedValue({ text: "Hello", content: [], isError: false })));
+        expect(screen.getByRole("img", { name: "New AI answer" })).toBeInTheDocument();
+        act(() => markRead("app-spec"));
+        expect(screen.queryByRole("img", { name: "New AI answer" })).toBeNull();
+        act(() => clearThread("app-spec"));
+    });
+
     it("shows the no-access message without endless loading for a 0-portfolio user", () => {
         queryMock.mockImplementation((q) =>
             q === portfoliosQuery()
@@ -95,6 +108,45 @@ describe("App", () => {
         expect(monthSelect.textContent).toContain("No reporting month");
         expect(monthSelect).toBeDisabled();
         expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+    });
+
+    it("shows the same message, with the account, when the user may not open the model at all", () => {
+        queryMock.mockReturnValue({ table: undefined, isLoading: false, error: NO_PERMISSION });
+        const session = { user: { id: "u1", email: "wrong@example.com" }, isAuthenticated: true, isAnonymous: false };
+        const { container } = render(
+            <AuthContext.Provider value={{ session, isAuthenticated: true, isLoading: false, error: null, signIn: vi.fn(), isSigningIn: false, signInError: null }}>
+                <App />
+            </AuthContext.Provider>,
+        );
+        expect(screen.getByText(/You do not have permission.*signed in as wrong@example\.com/)).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+    });
+
+    it.each(["Income statement", "Property comparison", "Trend", "Occupancy", "Leasing and trade-out", "Arrears", "Vacancy outlook"])("shows the error and never loads forever when the reporting month fails: %s", (name) => {
+        queryMock.mockImplementation((q) => {
+            if (q === portfoliosQuery()) return { table: PORTFOLIOS, isLoading: false, error: undefined };
+            if (q?.includes("[Reporting month]") && q.includes("ROW (")) return { table: undefined, isLoading: false, error: "query: evicted" };
+            return { table: undefined, isLoading: false, error: undefined };
+        });
+        const { container } = render(<App />);
+        fireEvent.click(screen.getByRole("button", { name }));
+        expect(screen.getByRole("alert").textContent).toContain("query: evicted");
+        expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+    });
+
+    it.each(["Portfolio dashboard", "Income statement", "Property comparison", "Trend", "Occupancy", "Leasing and trade-out", "Arrears", "Vacancy outlook", "Data trust"])("has no endless loading or false 'nothing found' when the page's queries fail: %s", (name) => {
+        queryMock.mockImplementation((q) => {
+            if (q === null) return { table: undefined, isLoading: false, error: undefined };
+            if (q === portfoliosQuery()) return { table: PORTFOLIOS, isLoading: false, error: undefined };
+            if (q.includes('ROW ( "Reporting month"')) return { table: { ...EMPTY_REPORTING, rows: [["2026-10-01T00:00:00", "2023-12-01T00:00:00"]] }, isLoading: false, error: undefined };
+            return { table: undefined, isLoading: false, error: "query: evicted" };
+        });
+        const { container } = render(<App />);
+        fireEvent.click(screen.getByRole("button", { name }));
+        expect(screen.getAllByRole("alert")[0].textContent).toContain("query: evicted");
+        expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+        expect(screen.queryByText(/^No (properties|data|residential)|Nothing to show/)).toBeNull();
     });
 
     it("does not show the no-access message while loading or when the portfolio list fails", () => {

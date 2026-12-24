@@ -31,7 +31,7 @@ export interface AskCardView {
     preview?: ReactNode;
 }
 
-/** Chats live here and not in a component, so they go on when a pop-up closes. In memory only: a page reload clears them. */
+/** Chats live here and not in a component, so they go on when a pop-up closes. */
 const EMPTY: AskThread = { messages: [], isAsking: false, status: null, unread: false, asked: 0 };
 const threads = new Map<string, AskThread>();
 const running = new Map<string, { userMsgId: string; controller: AbortController }>();
@@ -43,6 +43,18 @@ let chats: ChatItem[] = [];
 let seq = 0;
 /** The chat shown on the Ask the data page. */
 let active = "chat|0";
+
+/** The chats of this browser tab, so they are still there after a reload; the browser deletes them when the tab closes. */
+const STORAGE_KEY = "kw-ask-chats";
+const MAX_SAVED = 20;
+let owner: string | null = null;
+
+interface SavedChats {
+    user: string;
+    seq: number;
+    active: string;
+    chats: { key: string; thread: AskThread; card?: Pick<AskCardView, "title" | "context"> }[];
+}
 
 const nextId = () => String(++seq);
 
@@ -72,11 +84,71 @@ function update(key: string, change: Partial<AskThread>): void {
             const card = cards.get(k), questions = t.messages.filter((m) => m.role === "user");
             return { key: k, title: card?.title ?? questions[0].text, page: card?.context.page, scope: questions[questions.length - 1].scope, isAsking: t.isAsking, unread: t.unread };
         });
+    if (change.messages || change.unread !== undefined) save();
     notify();
+}
+
+function save(): void {
+    if (owner === null) return;
+    const saved: SavedChats = {
+        user: owner,
+        seq,
+        active,
+        chats: chats.slice(0, MAX_SAVED).map(({ key }) => {
+            const card = cards.get(key);
+            return { key, thread: getThread(key), ...(card && { card: { title: card.title, context: card.context } }) };
+        }),
+    };
+    try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch {
+        // No storage in this browser or no room: the chats stay in memory only.
+    }
+}
+
+function readSaved(user: string): SavedChats | null {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as SavedChats | null;
+        if (saved?.user === user && Array.isArray(saved.chats)) return saved;
+        sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // Not readable: start without chats.
+    }
+    return null;
+}
+
+/** Brings back this user's chats after a reload. Another user in the same tab starts empty. */
+export function restoreChats(user: string): void {
+    if (owner === user) return;
+    if (owner !== null) {
+        running.forEach((run) => run.controller.abort());
+        [running, threads, cards].forEach((m) => m.clear());
+        unread = [];
+        chats = [];
+        active = "chat|0";
+    }
+    owner = user;
+    const saved = readSaved(user);
+    if (saved) {
+        seq = Math.max(seq, saved.seq);
+        active = saved.active;
+        for (const { key, thread, card } of [...saved.chats].reverse()) {
+            if (card) cards.set(key, card);
+            update(key, thread.isAsking ? interrupted(thread) : thread);
+        }
+    }
+    notify();
+}
+
+/** A reload also ends the question that was running. */
+function interrupted(thread: AskThread): AskThread {
+    const messages = thread.messages.map((m, i, all) => (i === all.length - 1 ? { ...m, failed: true } : m));
+    return { ...thread, isAsking: false, status: null, messages: [...messages, { id: nextId(), role: "assistant", text: "The page was reloaded before the answer was ready.", isError: true }] };
 }
 
 export function openChat(key: string): void {
     active = key;
+    save();
     notify();
 }
 export const newChat = (): void => openChat(`chat|${nextId()}`);

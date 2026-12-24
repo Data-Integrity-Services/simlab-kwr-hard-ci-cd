@@ -17,6 +17,12 @@ describe("Vacancy outlook queries (IMP-33)", () => {
         for (const m of ["[Vacancy risk %]", "[On notice %]", "[Units at risk]", "[Rent at risk]", "[Renewal secured %]", "[Renewal secured note]", "[Month-to-month leases]"])
             expect(voTotalsQuery(base)).toContain(m);
     });
+    it("takes the units from the facts, so the export of every property does not cross every property with every unit", () => {
+        const q = voUnitsQuery({ ...base, portfolio: "A" }, null);
+        expect(q).not.toContain("SUMMARIZECOLUMNS");
+        expect(q).toContain("SUMMARIZE ( FactUnitOccupancy, DimProperty[PropertyCode], DimUnit[UnitKey]");
+        expect(q).toContain('TREATAS ( { "A" }, DimPortfolio[PortfolioCode] )');
+    });
     it("lists the leases of the clicked property, with the month applied to the measures only", () => {
         const q = voLeasesQuery({ ...base, portfolio: "A" }, "P1");
         expect(q).toContain('TREATAS ( { "P1" }, DimProperty[PropertyCode] )');

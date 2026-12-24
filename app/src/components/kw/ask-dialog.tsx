@@ -46,7 +46,7 @@ export function AskDialog({ open, onOpenChange, title, context, triggerRef, prev
                     <DialogDescription className="sr-only">Ask the data agent about {title}</DialogDescription>
                 </DialogHeader>
                 {/* only to look at: a click on a bar here must not change the page behind */}
-                <div onClickCapture={(e) => e.stopPropagation()} className={cn("flex shrink-0 flex-col gap-2", context.kind !== "kpi" && "h-[min(320px,38dvh)] min-h-[180px]")}>
+                <div onClickCapture={(e) => e.stopPropagation()} className={cn("flex shrink-0 flex-col gap-2 [&_[data-tip-footer]]:hidden", context.kind !== "kpi" && "h-[min(320px,38dvh)] min-h-[180px]")}>
                     {preview}
                 </div>
                 {open && <AskChat key={key} chatKey={key} context={context} className="min-h-[220px] flex-1" />}

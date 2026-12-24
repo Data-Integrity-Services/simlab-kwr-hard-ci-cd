@@ -70,15 +70,15 @@ export function filterLine(title: string, c: ExportContext, t: ExportTable): str
 
 const slug = (s: string) => s.normalize("NFKD").replace(/[^\w]+/g, "-").replace(/_/g, "-").replace(/^-+|-+$/g, "");
 
-/** page_portfolio_period_month, without the period on a page that has none. */
-export function fileName(c: ExportContext, t: ExportTable, ext: "csv" | "xlsx"): string {
-    return `${[PAGE_TITLE[c.page], c.portfolio, periodOf(c, t), c.month?.slice(0, 7)].filter((x): x is string => !!x).map(slug).join("_")}.${ext}`;
+/** page_card_portfolio_period_month, without the period on a page that has none; no card when the file is the whole page. */
+export function fileName(c: ExportContext, t: ExportTable, ext: "csv" | "xlsx", card?: string): string {
+    return `${[PAGE_TITLE[c.page], card, c.portfolio, periodOf(c, t), c.month?.slice(0, 7)].filter((x): x is string => !!x).map(slug).join("_")}.${ext}`;
 }
 
 /** Quoted where needed. Text that a spreadsheet would run as a formula gets a leading apostrophe; numbers are left alone. */
 function csvCell(v: ExportValue): string {
     if (v === null) return "";
-    if (typeof v === "number") return String(v);
+    if (typeof v === "number") return Number.isFinite(v) ? String(v) : "";
     const s = /^(?:[\t\r]|\s*[=+\-@])/.test(v) ? `'${v}` : v;
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

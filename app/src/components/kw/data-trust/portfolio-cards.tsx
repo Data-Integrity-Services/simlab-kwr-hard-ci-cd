@@ -62,7 +62,7 @@ function PortfolioCard({ row, month }: { row: TrustRow; month: string | null }) 
                         <span className={dqTone(row.silverDQ)}>{row.silverDQ ?? "—"}</span> / <span className={dqTone(row.goldDQ)}>{row.goldDQ ?? "—"}</span>
                         {row.dqInfo > 0 && <span className="block text-xs font-normal text-dis-muted-text">+ {row.dqInfo} for information</span>}
                     </Fact>
-                    <Fact label={`Unmapped amount${month ? ` (${formatMonth(month)})` : ""}`} tone={row.unmappedMTD ? "text-unfavourable" : undefined}>
+                    <Fact label={`Unmapped amount${month ? ` (${formatMonth(month)})` : ""}`} tone={Math.abs(row.unmappedMTD ?? 0) >= 0.005 ? "text-unfavourable" : undefined}>
                         {formatAmount(row.unmappedMTD ?? 0)}
                     </Fact>
                     <Fact label="Open incidents" tone={row.openIncidents > 0 ? "text-unfavourable" : undefined}>

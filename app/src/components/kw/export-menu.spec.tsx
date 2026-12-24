@@ -42,14 +42,14 @@ describe("Export menu", () => {
     it("saves the rows shown, footer included, without a query", async () => {
         await pick("CSV");
         await waitFor(() => expect(saved).toHaveLength(1));
-        expect(saved[0].name).toBe("Occupancy_Portfolio-A_YTD_2026-10.csv");
+        expect(saved[0].name).toBe("Occupancy_By-property_Portfolio-A_YTD_2026-10.csv");
         expect((await text(saved[0].blob)).split("\r\n").slice(1, 4)).toEqual(["Property,NOI", "Elm,10.12345", "Total,20"]);
         expect(query).not.toHaveBeenCalled();
     });
     it("saves an Excel file", async () => {
         await pick("Excel (.xlsx)");
         await waitFor(() => expect(saved).toHaveLength(1));
-        expect(saved[0].name).toBe("Occupancy_Portfolio-A_YTD_2026-10.xlsx");
+        expect(saved[0].name).toBe("Occupancy_By-property_Portfolio-A_YTD_2026-10.xlsx");
         expect(saved[0].blob.size).toBeGreaterThan(1000);
     });
     it("says so when an export fails", async () => {

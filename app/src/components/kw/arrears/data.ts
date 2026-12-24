@@ -50,6 +50,7 @@ export function useArrears() {
         propertiesLoading: propQ.isLoading || !on,
         tenantsLoading: tenantQ.isLoading || totalsQ.isLoading || !on,
         error: totalsQ.error ?? tenantQ.error ?? propQ.error,
+        totalsError: totalsQ.error,
         tenantsError: totalsQ.error ?? tenantQ.error,
         propertiesError: propQ.error,
     };

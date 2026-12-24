@@ -12,6 +12,7 @@ import {
     type Period,
 } from "@/lib/kw/dax";
 import { PAGE_FILTERS, type PageId } from "@/lib/kw/constants";
+import { NO_PERMISSION } from "@/lib/kw/query-error";
 import { readPortfolioOptions, readPropertyOptions, type Option, type PropertyOption } from "@/lib/kw/names";
 
 
@@ -27,9 +28,12 @@ interface FiltersContextValue {
     properties: PropertyOption[];
     months: Option[];
     listsError: string | undefined;
+    /** The user has no portfolio, or may not open the model at all. */
     noAccess: boolean;
     reportingMonthLoading: boolean;
     noReportingMonth: boolean;
+    /** Without the reporting month the pages that wait for it cannot start. */
+    reportingMonthFailed: boolean;
     setPortfolio: (code: string | null) => void;
     setProperty: (code: string | null) => void;
     setMonth: (month: string) => void;
@@ -64,7 +68,7 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const pr = useKwQuery(propertiesQuery());
     const mo = useKwQuery(monthsQuery());
     const portfolios = useMemo(() => readPortfolioOptions(pf.table), [pf.table]);
-    const noAccess = pf.table !== undefined && !pf.isLoading && !pf.error && portfolios.length === 0;
+    const noAccess = pf.error === NO_PERMISSION || (pf.table !== undefined && !pf.isLoading && !pf.error && portfolios.length === 0);
     // A property chosen on another page must not move the month here while its filter is hidden.
     const base: KwFilters = { portfolio, property: PAGE_FILTERS[page].includes("property") ? property : null, month: null, period };
     const rep = useKwQuery(noAccess ? null : reportingMonthQuery(base));
@@ -140,6 +144,7 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
         noAccess,
         reportingMonthLoading,
         noReportingMonth,
+        reportingMonthFailed: rep.error !== undefined,
         setPortfolio,
         setProperty,
         setMonth: setPickedMonth,

@@ -17,7 +17,7 @@ export function ExportMenu({ title, data, loading, error, empty }: { title: stri
                 ext === "csv"
                     ? new Blob([toCsv(title, context, table)], { type: "text/csv;charset=utf-8" })
                     : await (await import("@/lib/kw/export-xlsx")).toXlsx(title, context, table);
-            return { name: fileName(context, table, ext), blob };
+            return { name: fileName(context, table, ext, title), blob };
         });
     };
     return (

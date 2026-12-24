@@ -21,8 +21,9 @@ export function PropertyComparison() {
             >
                 <OrderTabs order={order} onChange={setOrder} />
             </PageHeader>
-            {error && <ErrorCard message={error} />}
-            {isLoading ? (
+            {error ? (
+                <ErrorCard message={error} />
+            ) : isLoading ? (
                 <Skeleton className="h-[480px] rounded-xl bg-white" />
             ) : rows.length === 0 ? (
                 <MessageCard>No properties with NOI for this selection.</MessageCard>

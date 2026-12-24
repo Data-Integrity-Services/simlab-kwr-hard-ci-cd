@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskButton } from "@/components/kw/ask-button";
 import { AskHost } from "@/components/kw/ask-host";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { clearThread, getChats } from "@/lib/kw/ask-store";
+import { ask, clearThread, getActiveChat, getChats, rememberCard } from "@/lib/kw/ask-store";
 import type { PageId } from "@/lib/kw/constants";
 import type { KwFilters } from "@/lib/kw/dax";
 import type { ExportTable } from "@/lib/kw/export";
@@ -60,7 +60,7 @@ function createDeferred<T>() {
 function renderCardWithHost() {
     return render(
         <TooltipProvider>
-            <AskButton title="NOI vs budget" kind="chart" data={() => table} />
+            <AskButton title="NOI vs budget" kind="chart" data={() => table} preview={<p>rows</p>} />
             <AskHost />
         </TooltipProvider>,
     );
@@ -116,6 +116,17 @@ describe("AskHost", () => {
         expect(within(dialog).getByText("Why is NOI up?")).toBeInTheDocument();
         expect(within(dialog).getByText("NOI rose 4%.")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /Your AI answer is ready/ })).toBeNull();
+    });
+
+    it("opens the chat on Ask the data when the card is not drawn any more, as after a reload", async () => {
+        const context = { page: "Trend", pageId: "R4" as PageId, portfolio: "All portfolios", month: "2026-10-01" };
+        rememberCard("host-spec", { title: "NOI card", context });
+        render(<TooltipProvider><AskHost /></TooltipProvider>);
+        await act(() => ask("host-spec", "Why?", context, vi.fn().mockResolvedValue({ text: "Because.", content: [], isError: false })));
+        fireEvent.click(screen.getByRole("button", { name: /Your AI answer is ready/ }));
+        expect(mockSetPage).toHaveBeenCalledWith("ASK");
+        expect(getActiveChat()).toBe("host-spec");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("removes the notification when Dismiss is pressed, without changing the page or opening a pop-up", async () => {

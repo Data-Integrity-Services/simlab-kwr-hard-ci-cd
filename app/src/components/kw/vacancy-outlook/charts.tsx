@@ -50,6 +50,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
 
 export function UnitTypeRiskChart({ rows, isLoading, error }: VacancyOutlookData["unitTypes"]) {
     if (error) return <ErrorCard what="Unit types" message={error} />;
+    if (!isLoading && rows.length === 0) return <MessageCard>No unit types for this selection.</MessageCard>;
     return <RankBars title="Vacancy risk % by unit type" help="Highest first, coloured by on notice %." rows={rows} loading={isLoading} tip={tip} columns={riskColumns("Unit type")} minHeight={320} {...RISK_LOOK} />;
 }
 
