@@ -7,7 +7,9 @@ import { useKwQuery } from "@/hooks/use-kw-query";
 import { R1_KPI_MEASURES, columnIndex, numberOrNull, r1Query, type R1KpiKey, type TableLike } from "@/lib/kw/dax";
 import { SPARK_SPEC, TREND_SPEC, readTrend, sparkTable, trendTable } from "@/lib/kw/r1-visuals";
 import { useFilters } from "@/lib/kw/filters";
-import { formatAmount, formatMoneyShort, formatMonth, formatPoints } from "@/lib/kw/format";
+import { formatAmount, formatMoneyShort, formatMonth, formatPercent, formatPoints } from "@/lib/kw/format";
+import { formatOption, type AskContext } from "@/lib/kw/ask";
+import { AskCard } from "@/components/kw/ask-card";
 import { PropertyCountNote } from "@/components/kw/property-count-note";
 
 // KPI cards show short money ($71.2M); full amounts stay in R-2's table. Percentages use the model's 0.0%.
@@ -36,6 +38,20 @@ function readKpis(t: TableLike | undefined): Kpis | undefined {
 const changeColor = (flag: number | null) => (flag === 1 ? FAV : flag === -1 ? UNFAV : NEUTRAL);
 const arrow = (v: number | null) => (v === null ? undefined : v >= 0 ? "▲" : "▼");
 
+function moneySubtext(pct: number | null, variance: number | null, budget: number | null): string {
+    const vs = vsBudget(variance, budget);
+    if (pct === null) return vs;
+    const pctText = formatPercent(pct);
+    const signed = pct > 0 && pctText !== "0.0%" ? `+${pctText}` : pctText;
+    return `${signed} (${vs})`;
+}
+
+function marginSubtext(margin: number | null, budget: number | null): string | undefined {
+    if (budget === null) return undefined;
+    const base = `Budget ${(budget * 100).toFixed(1)}%`;
+    return margin === null ? base : `${base}, ${formatPoints(margin - budget)} vs budget`;
+}
+
 /** R-1 Portfolio dashboard (app_plan.md section 6). */
 export function PortfolioDashboard() {
     const theme = useCssTheme();
@@ -53,6 +69,18 @@ export function PortfolioDashboard() {
     // The last trend month is the anchor month, so the label is right even before the reporting-month lookup returns.
     const shownMonth = filters.month ?? (trend.length ? trend[trend.length - 1].month : null);
     const periodLabel = `${filters.period}${shownMonth ? ` to ${formatMonth(shownMonth)}` : ""}`;
+    const portfolio = formatOption(filters.portfolio, portfolios, "All portfolios") ?? "All portfolios";
+    const property = formatOption(filters.property, properties);
+    const cardContext = (metric: string, value: string, subtext?: string): AskContext => ({
+        page: "Portfolio dashboard",
+        metric,
+        value,
+        subtext,
+        portfolio,
+        property,
+        month: shownMonth,
+        period: filters.period,
+    });
     const error = q.error;
 
     return (
@@ -86,69 +114,89 @@ export function PortfolioDashboard() {
                     [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-xl bg-white" />)
                 ) : (
                     <>
-                        <KpiCard
-                            header={{ title: "Total revenue", subtitle: periodLabel }}
-                            theme={theme}
-                            callout={{
-                                metric: { value: money(k.revenue) },
-                                change: {
-                                    value: k.revenueVariancePct,
-                                    format: CHANGE_PCT,
-                                    color: changeColor(k.revenueFavourable),
-                                    icon: arrow(k.revenueVariancePct),
-                                    subtext: vsBudget(k.revenueVariance, k.revenueBudget),
-                                },
-                            }}
-                            chart={trend.length ? { data: sparkTable(trend, (r) => r.revenue, "Total revenue"), spec: SPARK_SPEC, theme } : undefined}
-                        />
-                        <KpiCard
-                            header={{ title: "Total operating expenses", subtitle: periodLabel }}
-                            theme={theme}
-                            callout={{
-                                metric: { value: money(k.opex) },
-                                change: {
-                                    value: k.opexVariancePct,
-                                    format: CHANGE_PCT,
-                                    color: changeColor(k.opexFavourable),
-                                    icon: arrow(k.opexVariancePct),
-                                    subtext: vsBudget(k.opexVariance, k.opexBudget),
-                                },
-                            }}
-                            chart={trend.length ? { data: sparkTable(trend, (r) => r.opex, "Total operating expenses"), spec: SPARK_SPEC, theme } : undefined}
-                        />
-                        <KpiCard
-                            header={{ title: "NOI", subtitle: periodLabel }}
-                            theme={theme}
-                            callout={{
-                                metric: { value: money(k.noi) },
-                                change: {
-                                    value: k.noiVariancePct,
-                                    format: CHANGE_PCT,
-                                    color: changeColor(k.noiFavourable),
-                                    icon: arrow(k.noiVariancePct),
-                                    subtext: vsBudget(k.noiVariance, k.noiBudget),
-                                },
-                            }}
-                            chart={trend.length ? { data: sparkTable(trend, (r) => r.noi, "NOI"), spec: SPARK_SPEC, theme } : undefined}
-                        />
-                        <KpiCard
-                            header={{ title: "NOI margin", subtitle: periodLabel }}
-                            theme={theme}
-                            callout={{
-                                metric: { value: k.noiMargin, format: PCT },
-                                metricSubtext: k.noiMarginBudget === null ? undefined : `Budget ${(k.noiMarginBudget * 100).toFixed(1)}%`,
-                                change:
-                                    k.noiMargin === null || k.noiMarginBudget === null
-                                        ? undefined
-                                        : {
-                                              // percentage points vs the budget margin; a higher margin is favourable
-                                              value: formatPoints(k.noiMargin - k.noiMarginBudget),
-                                              color: changeColor(k.noiMargin - k.noiMarginBudget >= 0 ? 1 : -1),
-                                              icon: arrow(k.noiMargin - k.noiMarginBudget),
-                                              subtext: "vs budget",
-                                          },
-                            }}
-                        />
+                        <AskCard
+                            title="Total revenue"
+                            context={cardContext("Total revenue", money(k.revenue), moneySubtext(k.revenueVariancePct, k.revenueVariance, k.revenueBudget))}
+                        >
+                            <KpiCard
+                                header={{ title: "Total revenue", subtitle: periodLabel }}
+                                theme={theme}
+                                callout={{
+                                    metric: { value: money(k.revenue) },
+                                    change: {
+                                        value: k.revenueVariancePct,
+                                        format: CHANGE_PCT,
+                                        color: changeColor(k.revenueFavourable),
+                                        icon: arrow(k.revenueVariancePct),
+                                        subtext: vsBudget(k.revenueVariance, k.revenueBudget),
+                                    },
+                                }}
+                                chart={trend.length ? { data: sparkTable(trend, (r) => r.revenue, "Total revenue"), spec: SPARK_SPEC, theme } : undefined}
+                            />
+                        </AskCard>
+                        <AskCard
+                            title="Total operating expenses"
+                            context={cardContext("Total operating expenses", money(k.opex), moneySubtext(k.opexVariancePct, k.opexVariance, k.opexBudget))}
+                        >
+                            <KpiCard
+                                header={{ title: "Total operating expenses", subtitle: periodLabel }}
+                                theme={theme}
+                                callout={{
+                                    metric: { value: money(k.opex) },
+                                    change: {
+                                        value: k.opexVariancePct,
+                                        format: CHANGE_PCT,
+                                        color: changeColor(k.opexFavourable),
+                                        icon: arrow(k.opexVariancePct),
+                                        subtext: vsBudget(k.opexVariance, k.opexBudget),
+                                    },
+                                }}
+                                chart={trend.length ? { data: sparkTable(trend, (r) => r.opex, "Total operating expenses"), spec: SPARK_SPEC, theme } : undefined}
+                            />
+                        </AskCard>
+                        <AskCard
+                            title="NOI"
+                            context={cardContext("NOI", money(k.noi), moneySubtext(k.noiVariancePct, k.noiVariance, k.noiBudget))}
+                        >
+                            <KpiCard
+                                header={{ title: "NOI", subtitle: periodLabel }}
+                                theme={theme}
+                                callout={{
+                                    metric: { value: money(k.noi) },
+                                    change: {
+                                        value: k.noiVariancePct,
+                                        format: CHANGE_PCT,
+                                        color: changeColor(k.noiFavourable),
+                                        icon: arrow(k.noiVariancePct),
+                                        subtext: vsBudget(k.noiVariance, k.noiBudget),
+                                    },
+                                }}
+                                chart={trend.length ? { data: sparkTable(trend, (r) => r.noi, "NOI"), spec: SPARK_SPEC, theme } : undefined}
+                            />
+                        </AskCard>
+                        <AskCard
+                            title="NOI margin"
+                            context={cardContext("NOI margin", formatPercent(k.noiMargin), marginSubtext(k.noiMargin, k.noiMarginBudget))}
+                        >
+                            <KpiCard
+                                header={{ title: "NOI margin", subtitle: periodLabel }}
+                                theme={theme}
+                                callout={{
+                                    metric: { value: k.noiMargin, format: PCT },
+                                    metricSubtext: k.noiMarginBudget === null ? undefined : `Budget ${(k.noiMarginBudget * 100).toFixed(1)}%`,
+                                    change:
+                                        k.noiMargin === null || k.noiMarginBudget === null
+                                            ? undefined
+                                            : {
+                                                  // percentage points vs the budget margin; a higher margin is favourable
+                                                  value: formatPoints(k.noiMargin - k.noiMarginBudget),
+                                                  color: changeColor(k.noiMargin - k.noiMarginBudget >= 0 ? 1 : -1),
+                                                  icon: arrow(k.noiMargin - k.noiMarginBudget),
+                                                  subtext: "vs budget",
+                                              },
+                                }}
+                            />
+                        </AskCard>
                     </>
                 )}
             </section>
