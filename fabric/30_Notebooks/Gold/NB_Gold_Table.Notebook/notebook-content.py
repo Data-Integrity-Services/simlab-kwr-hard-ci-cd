@@ -8,15 +8,15 @@
 # META   },
 # META   "dependencies": {
 # META     "lakehouse": {
-# META       "default_lakehouse": "67ff197e-c1eb-4237-a6a3-39cf0f86af32",
+# META       "default_lakehouse": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9",
 # META       "default_lakehouse_name": "LH_Gold",
-# META       "default_lakehouse_workspace_id": "c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7",
+# META       "default_lakehouse_workspace_id": "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60",
 # META       "known_lakehouses": [
 # META         {
-# META           "id": "67ff197e-c1eb-4237-a6a3-39cf0f86af32"
+# META           "id": "6c6a2a86-c72b-47b4-bca7-19898fa9c7e9"
 # META         },
 # META         {
-# META           "id": "067259ef-9550-4dbe-8cdb-623b2de2c17c"
+# META           "id": "e2a6a0f4-c03c-4889-b95f-b13763b38ec4"
 # META         }
 # META       ]
 # META     }
@@ -33,7 +33,7 @@
 # | Step | What it does | Pipeline activity |
 # |---|---|---|
 # | build | runs the SQL of every table, writes `stg.stg_<table>` | Build_Gold |
-# | check | runs the active Gold rules on staging | Check_Gold |
+# | check | runs the active Silver and Gold rules | Check_Gold |
 # | publish | copies staging to `dbo` and saves the refresh time | Publish_Gold |
 # 
 # The notebook also opens and closes the incidents, refreshes the data-trust tables and logs a failure, with the stored procedures of `WH_Config`.
@@ -282,8 +282,8 @@ def build_all():
 
 # MARKDOWN ********************
 
-# ## Step 3: Check staging
-# Runs the active Gold rules of `config.dq_rule` on the staging tables and writes the results to `log.dq_result`. A failed **error** rule stops the run here, before anything is published. A failed **warning** rule is only logged.
+# ## Step 3: Check
+# Runs the active rules of `config.dq_rule`: Gold rules on the staging tables, Silver rules on `LH_Silver` and the load logs. Writes the results to `log.dq_result`. A failed **error** rule stops the run here, before anything is published. A failed **warning** rule is only logged.
 # 
 # The incidents follow from these results (Step 5).
 # 
@@ -324,8 +324,15 @@ def check_all():
     for name in ("fact_tenantaging", "fact_leasemeasures", "fact_unitmeasures"):
         spark.read.table(f"LH_Silver.dbo.{name}").where(silver_scope or "TRUE").createOrReplaceTempView(f"silver_{name}")
 
+    # the load logs for SV-04, SV-05 and SV-06; when one is missing, only its rules get the status Error
+    for view, table in (("cfg_load_log", "log.etl_log"), ("cfg_load_window", "config.load_window")):
+        try:
+            spark.read.synapsesql(f"WH_Config.{table}").createOrReplaceTempView(view)
+        except Exception as e:
+            print(f"{view} not created: {str(e)[:200]}")
+
     rules = [row.asDict() for row in spark.read.synapsesql("WH_Config.config.dq_rule")
-             .where("CAST(is_active AS INT) = 1 AND layer = 'GOLD'").orderBy("rule_id").collect()]
+             .where("CAST(is_active AS INT) = 1").orderBy("rule_id").collect()]
     if gold_scope:  # GD-07 wants every portfolio in Gold; a partial load only stages some of them
         rules = [rule for rule in rules if rule["rule_id"] != "GD-07"]
     with ThreadPoolExecutor(4) as pool:
