@@ -11,7 +11,7 @@ import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-5 Occupancy (BR-16/17): residential only, day-weighted over the period. */
 export function Occupancy() {
-    const { totals, properties, unitTypes, trend, heatmap, heatmapLoading, propertiesLoading, unitTypesLoading, trendLoading, error } = useOccupancy();
+    const { totals, properties, unitTypes, trend, heatmap, heatmapLoading, propertiesLoading, unitTypesLoading, trendLoading, error, propertiesError, unitTypesError } = useOccupancy();
     return (
         <PageBody>
             <PageHeader
@@ -28,8 +28,8 @@ export function Occupancy() {
                 <OccupancyByPropertyChart rows={properties} loading={propertiesLoading} />
             </div>
             <OccupancyHeatmap heatmap={heatmap} loading={heatmapLoading} />
-            <OccupancyByPropertyTable rows={properties} />
-            <OccupancyByUnitTypeTable rows={unitTypes} />
+            <OccupancyByPropertyTable rows={properties} loading={propertiesLoading} error={propertiesError} />
+            <OccupancyByUnitTypeTable rows={unitTypes} loading={unitTypesLoading} error={unitTypesError} />
         </PageBody>
     );
 }

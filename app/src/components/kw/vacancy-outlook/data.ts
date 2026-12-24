@@ -43,7 +43,7 @@ export function usePropertyLeases(properties: VacancyOutlookData["properties"]["
         /** Name of the property shown, or null when none is chosen. */
         propertyName: selected === null ? null : (properties.find((p) => p.code === selected)?.name ?? selected),
         rows,
-        isLoading: unitsQ.isLoading || leasesQ.isLoading,
+        isLoading: selected !== null && (unitsQ.isLoading || leasesQ.isLoading || !on),
         error: unitsQ.error ?? leasesQ.error,
     };
 }

@@ -2,7 +2,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { lineKey, statementExport } from "@/components/kw/income-statement/statement-export";
-import { displayValue, exportTable, fileName, filterLine, toCsv, type ExportColumn, type ExportContext } from "./export";
+import { displayValue, exportDisabledReason, exportTable, fileName, filterLine, toCsv, type ExportColumn, type ExportContext } from "./export";
 import { sheetName, toXlsx } from "./export-xlsx";
 import { NO_AMOUNTS } from "./statement";
 
@@ -47,6 +47,38 @@ describe("CSV", () => {
     it("does not let text run as a formula, keeps negative numbers and leaves blanks empty", () => {
         expect(lines[3]).toBe("'=HYPERLINK(1),2026-09-01,-5,");
         expect(lines).toHaveLength(5);
+    });
+    it("prefixes leading whitespace and line breaks before formula signs, and leaves safe text and negative numbers alone", () => {
+        const formulaRows: Row[] = [
+            { name: " =CMD(...)", month: "2026-10-01", noi: -5, margin: null },
+            { name: "  +1", month: "2026-10-01", noi: null, margin: null },
+            { name: "\n=HYPERLINK(1)", month: "2026-10-01", noi: null, margin: null },
+            { name: "\r\n-1", month: "2026-10-01", noi: null, margin: null },
+            { name: "\t@SUM(1)", month: "2026-10-01", noi: null, margin: null },
+            { name: " Normal", month: "2026-10-01", noi: -5, margin: null },
+        ];
+        const body = toCsv("By property", context, exportTable(COLUMNS, formulaRows)).split("\r\nProperty,Month,NOI,NOI margin\r\n")[1];
+        expect(body).toBe(
+            [
+                "' =CMD(...),2026-10-01,-5,",
+                "'  +1,2026-10-01,,",
+                '"\'\n=HYPERLINK(1)",2026-10-01,,',
+                '"\'\r\n-1",2026-10-01,,',
+                "'\t@SUM(1),2026-10-01,,",
+                " Normal,2026-10-01,-5,",
+                "",
+            ].join("\r\n"),
+        );
+    });
+});
+
+describe("exportDisabledReason", () => {
+    it("returns a descriptive reason for loading, error, and empty states, and null when ready", () => {
+        expect(exportDisabledReason({ loading: true, error: true, empty: true })).toBe("Export is unavailable while data is loading");
+        expect(exportDisabledReason({ error: "query: failed", empty: true })).toBe("Export is unavailable because loading failed");
+        expect(exportDisabledReason({ error: true })).toBe("Export is unavailable because loading failed");
+        expect(exportDisabledReason({ empty: true })).toBe("No rows to export");
+        expect(exportDisabledReason({})).toBeNull();
     });
 });
 

@@ -54,7 +54,7 @@ function PortfolioCard({ row, month }: { row: TrustRow; month: string | null }) 
                         {monthOf(row.lastClosed)}
                         {row.notClosed > 0 && (
                             <span className="block text-xs font-normal text-dis-muted-text">
-                                {row.notClosed} {row.notClosed === 1 ? "property has" : "properties have"} already closed a later month
+                                {row.notClosed} {row.notClosed === 1 ? "property has" : "properties have"} not closed the latest month yet
                             </span>
                         )}
                     </Fact>

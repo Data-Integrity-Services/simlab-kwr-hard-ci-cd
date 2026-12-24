@@ -6,8 +6,9 @@ import { readTrend } from "@/lib/kw/r1-visuals";
 
 export type DashboardKpis = Record<R1KpiKey, number | null> & { periodStatus: string | null };
 
-export function readKpis(t: TableLike | undefined): DashboardKpis | undefined {
-    if (!t || t.rows.length === 0) return undefined;
+export function readKpis(t: TableLike | undefined): DashboardKpis | null | undefined {
+    if (!t) return undefined;
+    if (t.rows.length === 0) return null;
     const row = t.rows[0];
     const out = {} as DashboardKpis;
     for (const key of Object.keys(R1_KPI_MEASURES) as R1KpiKey[]) out[key] = numberOrNull(isLastYearKey(key) ? optional(t, row, `kpi_${key}`) : row[columnIndex(t, `kpi_${key}`)]); // LY can be blank for every row, or not asked for (ITD)

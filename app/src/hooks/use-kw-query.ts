@@ -55,6 +55,11 @@ export async function queryOnce(query: string): Promise<QueryTable> {
 export function useKwQuery(query: string | null): KwQueryState {
     const [settled, setSettled] = useState<(Answer & { query: string }) | undefined>(undefined);
     const [round, setRound] = useState(0);
+    const [prevQuery, setPrevQuery] = useState<string | null>(query);
+    if (prevQuery !== query) {
+        setPrevQuery(query);
+        setSettled(undefined);
+    }
 
     useEffect(() => {
         if (query === null) return;

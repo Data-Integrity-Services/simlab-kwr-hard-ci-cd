@@ -37,5 +37,7 @@ export function useOccupancy() {
         unitTypesLoading: unitQ.isLoading || !on,
         trendLoading: trendQ.isLoading || !on,
         error: totalsQ.error ?? propQ.error ?? unitQ.error ?? trendQ.error ?? heatQ.error,
+        propertiesError: propQ.error,
+        unitTypesError: unitQ.error,
     };
 }

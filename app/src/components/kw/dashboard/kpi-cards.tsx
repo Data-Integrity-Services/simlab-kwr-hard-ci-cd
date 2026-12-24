@@ -1,5 +1,6 @@
 import type { DashboardKpis } from "@/components/kw/dashboard/data";
 import { Kpi, KpiRow } from "@/components/kw/kpi";
+import { MessageCard } from "@/components/kw/message-card";
 import { Sparkline } from "@/components/kw/sparkline";
 import { formatChangePercent, formatMoneyShort, formatPercent, formatPoints } from "@/lib/kw/format";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
@@ -28,7 +29,8 @@ function ChangeLine({ change, flag, text }: { change: string; flag: number | nul
 const pointsFlag = (diff: number) => (formatPoints(diff) === "0.0 pts" ? 0 : diff > 0 ? 1 : -1);
 
 /** Revenue, opex, NOI (change against budget and last year, sparkline) and NOI margin. */
-export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | undefined; trend: TrendRow[] }) {
+export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | null | undefined; trend: TrendRow[] }) {
+    if (k === null) return <MessageCard>No data for this selection.</MessageCard>;
     return (
         <KpiRow loading={!k} count={4}>
             {k && (
