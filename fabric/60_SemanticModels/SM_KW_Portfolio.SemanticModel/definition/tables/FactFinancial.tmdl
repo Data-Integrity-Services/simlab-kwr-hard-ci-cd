@@ -1043,6 +1043,380 @@ table FactFinancial
 		displayFolder: Data trust
 		lineageTag: b86a44c0-1b8d-4899-ba2b-830638069b40
 
+	/// First month for which every selected portfolio has actuals. Ignores account and month filters.
+	measure 'First month with actuals' =
+			MAXX (
+			    VALUES ( DimPortfolio[PortfolioKey] ),
+			    CALCULATE (
+			        MIN ( FactFinancial[MonthDate] ),
+			        REMOVEFILTERS ( DimMonth ),
+			        REMOVEFILTERS ( DimAccount ),
+			        FactFinancial[AmountType] = "Actual",
+			        KEEPFILTERS ( DimBook[IsReportingActualBook] = TRUE () )
+			    )
+			)
+		formatString: mmm yyyy
+		displayFolder: Financial\Last year
+		lineageTag: 48049dd6-452c-4649-914a-1ff947145ff4
+
+	/// 1 when actuals cover all of the anchor month, one year earlier. Otherwise blank.
+	measure '_LY complete MTD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN IF ( NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ) && _f <= EDATE ( _a, -12 ), 1 )
+		formatString: 0
+		isHidden
+		displayFolder: Financial\Last year
+		lineageTag: 6efcf873-2f15-4967-8444-561bbfc22941
+
+	/// 1 when actuals cover all of January to the anchor month, one year earlier. Otherwise blank.
+	measure '_LY complete YTD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN IF ( NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ) && _f <= DATE ( YEAR ( _a ) - 1, 1, 1 ), 1 )
+		formatString: 0
+		isHidden
+		displayFolder: Financial\Last year
+		lineageTag: b0ce8ae0-1783-4256-9f3f-04bfe5bfa151
+
+	/// 1 when actuals cover all of the 12 months ending with the anchor month, one year earlier. Otherwise blank.
+	measure '_LY complete T12' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN IF ( NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ) && _f <= EDATE ( _a, -23 ), 1 )
+		formatString: 0
+		isHidden
+		displayFolder: Financial\Last year
+		lineageTag: 7e7f1810-7368-4218-89a6-26e287564825
+
+	/// Properties with actuals in the anchor month.
+	measure 'Properties reporting' =
+			VAR _m = [_Anchor month]
+			RETURN CALCULATE ( DISTINCTCOUNT ( FactFinancial[PropertyKey] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _m, FactFinancial[AmountType] = "Actual", KEEPFILTERS ( DimBook[IsReportingActualBook] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Financial\Last year
+		lineageTag: 1cc10826-7181-4d3f-9c1d-570708f84ee7
+
+	/// Properties with actuals in the same month last year.
+	measure 'Properties reporting LY' =
+			VAR _m = EDATE ( [_Anchor month], -12 )
+			RETURN CALCULATE ( DISTINCTCOUNT ( FactFinancial[PropertyKey] ), REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] = _m, FactFinancial[AmountType] = "Actual", KEEPFILTERS ( DimBook[IsReportingActualBook] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Financial\Last year
+		lineageTag: c8d46df1-8679-47dd-86a9-fc1e70b1c7e1
+
+	/// BR-12: Actual over the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Actual LY MTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -12 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete MTD] = 1,
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 653c9888-9c5d-4161-acbb-916b40cf2b1b
+
+	/// Actual MTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'Actual change vs LY MTD' = IF ( [_LY complete MTD] = 1, [Actual MTD] - [Actual LY MTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: a84e01ad-01c0-47cf-a4e7-120d3cf87d86
+
+	/// Actual change vs LY MTD as a share of last year.
+	measure 'Actual change % vs LY MTD' = DIVIDE ( [Actual change vs LY MTD], ABS ( [Actual LY MTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\MTD
+		lineageTag: ec05052e-1425-4bac-9fa6-28e3503980cf
+
+	/// BR-12: Actual over January to the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Actual LY YTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = DATE ( YEAR ( _a ) - 1, 1, 1 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete YTD] = 1,
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: eead4726-604a-4b6a-97fe-235eea456aa0
+
+	/// Actual YTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'Actual change vs LY YTD' = IF ( [_LY complete YTD] = 1, [Actual YTD] - [Actual LY YTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 5d1e6ace-275a-40e3-b005-d2e9c14939e6
+
+	/// Actual change vs LY YTD as a share of last year.
+	measure 'Actual change % vs LY YTD' = DIVIDE ( [Actual change vs LY YTD], ABS ( [Actual LY YTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\YTD
+		lineageTag: eb63fe8d-2214-4cfc-99c5-65b8cb1a42b6
+
+	/// BR-12: Actual over the 12 months ending with the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Actual LY T12' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -23 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete T12] = 1,
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: 042d591d-56b3-42d1-98bc-07ea2ed1f4af
+
+	/// Actual T12 minus the same period last year. Blank when last year's period is not complete.
+	measure 'Actual change vs LY T12' = IF ( [_LY complete T12] = 1, [Actual T12] - [Actual LY T12] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: a474c0bd-1eaf-4223-8ed4-02851d832899
+
+	/// Actual change vs LY T12 as a share of last year.
+	measure 'Actual change % vs LY T12' = DIVIDE ( [Actual change vs LY T12], ABS ( [Actual LY T12] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\T12
+		lineageTag: e3b02aff-0632-4c6d-a1b9-d9650ccb3b6a
+
+	/// BR-12: Total revenue over the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Total revenue LY MTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -12 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete MTD] = 1,
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: f663be81-ef34-4317-b217-1ef58db1af08
+
+	/// Total revenue MTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'Total revenue change vs LY MTD' = IF ( [_LY complete MTD] = 1, [Total revenue MTD] - [Total revenue LY MTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 1cc5e60f-5c8a-4aa5-994a-657075fd5833
+
+	/// Total revenue change vs LY MTD as a share of last year.
+	measure 'Total revenue change % vs LY MTD' = DIVIDE ( [Total revenue change vs LY MTD], ABS ( [Total revenue LY MTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\MTD
+		lineageTag: ec20c517-f66e-4ee6-99ea-8b3ff980ed66
+
+	/// BR-12: Total revenue over January to the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Total revenue LY YTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = DATE ( YEAR ( _a ) - 1, 1, 1 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete YTD] = 1,
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: fac0bf5c-d218-455e-9b68-167eaaaa8f0c
+
+	/// Total revenue YTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'Total revenue change vs LY YTD' = IF ( [_LY complete YTD] = 1, [Total revenue YTD] - [Total revenue LY YTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 1833e220-ba77-4ffa-b7fb-2cb9a6902d13
+
+	/// Total revenue change vs LY YTD as a share of last year.
+	measure 'Total revenue change % vs LY YTD' = DIVIDE ( [Total revenue change vs LY YTD], ABS ( [Total revenue LY YTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 1128bf52-7462-4dbb-904f-dcb94fad32a2
+
+	/// BR-12: Total revenue over the 12 months ending with the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Total revenue LY T12' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -23 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete T12] = 1,
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: d0b846b6-9e37-46ae-a6a2-1cf13cb66434
+
+	/// Total revenue T12 minus the same period last year. Blank when last year's period is not complete.
+	measure 'Total revenue change vs LY T12' = IF ( [_LY complete T12] = 1, [Total revenue T12] - [Total revenue LY T12] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: e01d1066-6da6-4f0c-8f90-e65857b7bf6c
+
+	/// Total revenue change vs LY T12 as a share of last year.
+	measure 'Total revenue change % vs LY T12' = DIVIDE ( [Total revenue change vs LY T12], ABS ( [Total revenue LY T12] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\T12
+		lineageTag: 63ce93f1-d33e-4d7c-add4-7b9c432aeb02
+
+	/// BR-12: Total operating expenses over the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Total operating expenses LY MTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -12 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete MTD] = 1,
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 3c1467b1-d4d2-4489-922e-6d2dd5d410ee
+
+	/// Total operating expenses MTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'Total operating expenses change vs LY MTD' = IF ( [_LY complete MTD] = 1, [Total operating expenses MTD] - [Total operating expenses LY MTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: d252786a-272b-4bfd-92d5-0bff425a0d35
+
+	/// Total operating expenses change vs LY MTD as a share of last year.
+	measure 'Total operating expenses change % vs LY MTD' = DIVIDE ( [Total operating expenses change vs LY MTD], ABS ( [Total operating expenses LY MTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 75ae3b72-0f83-4253-a02d-03ca6962877f
+
+	/// BR-12: Total operating expenses over January to the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Total operating expenses LY YTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = DATE ( YEAR ( _a ) - 1, 1, 1 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete YTD] = 1,
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 9ac0b4c7-79df-454e-a5d3-d6ca4791a819
+
+	/// Total operating expenses YTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'Total operating expenses change vs LY YTD' = IF ( [_LY complete YTD] = 1, [Total operating expenses YTD] - [Total operating expenses LY YTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 45dc4621-8f93-4bcf-b716-d096086eb20c
+
+	/// Total operating expenses change vs LY YTD as a share of last year.
+	measure 'Total operating expenses change % vs LY YTD' = DIVIDE ( [Total operating expenses change vs LY YTD], ABS ( [Total operating expenses LY YTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 5026d378-386b-4f19-889d-79bb92cbae79
+
+	/// BR-12: Total operating expenses over the 12 months ending with the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'Total operating expenses LY T12' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -23 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete T12] = 1,
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: 4274635d-8e78-4006-bd3c-f9ab22694ddb
+
+	/// Total operating expenses T12 minus the same period last year. Blank when last year's period is not complete.
+	measure 'Total operating expenses change vs LY T12' = IF ( [_LY complete T12] = 1, [Total operating expenses T12] - [Total operating expenses LY T12] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: 903c1e70-3398-4e59-bd43-2e280ea33858
+
+	/// Total operating expenses change vs LY T12 as a share of last year.
+	measure 'Total operating expenses change % vs LY T12' = DIVIDE ( [Total operating expenses change vs LY T12], ABS ( [Total operating expenses LY T12] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\T12
+		lineageTag: 29012bae-7546-4c70-a4ae-a06109c90671
+
+	/// BR-12: NOI over the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'NOI LY MTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -12 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete MTD] = 1,
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: b8887a15-5b5b-4beb-aadf-181aacdd09d8
+
+	/// NOI MTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'NOI change vs LY MTD' = IF ( [_LY complete MTD] = 1, [NOI MTD] - [NOI LY MTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\MTD
+		lineageTag: d0eba6bb-39a2-46c4-8b8f-6e91046d3161
+
+	/// NOI change vs LY MTD as a share of last year.
+	measure 'NOI change % vs LY MTD' = DIVIDE ( [NOI change vs LY MTD], ABS ( [NOI LY MTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 9e7c3414-8516-49df-9cf2-4b3d10a5cce4
+
+	/// BR-12: NOI over January to the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'NOI LY YTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = DATE ( YEAR ( _a ) - 1, 1, 1 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete YTD] = 1,
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: a12b5e14-3f66-4d93-a77d-9c7803f452e5
+
+	/// NOI YTD minus the same period last year. Blank when last year's period is not complete.
+	measure 'NOI change vs LY YTD' = IF ( [_LY complete YTD] = 1, [NOI YTD] - [NOI LY YTD] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 6c673c5e-0308-413f-a200-381d88f87242
+
+	/// NOI change vs LY YTD as a share of last year.
+	measure 'NOI change % vs LY YTD' = DIVIDE ( [NOI change vs LY YTD], ABS ( [NOI LY YTD] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 67ed8b40-c0a6-4a42-9e2d-48f0555a7b28
+
+	/// BR-12: NOI over the 12 months ending with the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'NOI LY T12' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -23 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete T12] = 1,
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: 0922593c-1a71-47d6-829b-d8425ecb12ee
+
+	/// NOI T12 minus the same period last year. Blank when last year's period is not complete.
+	measure 'NOI change vs LY T12' = IF ( [_LY complete T12] = 1, [NOI T12] - [NOI LY T12] )
+		formatString: #,0.00
+		displayFolder: Financial\Last year\T12
+		lineageTag: f7d04e6a-5391-4f71-a9e6-c5850f8ab489
+
+	/// NOI change vs LY T12 as a share of last year.
+	measure 'NOI change % vs LY T12' = DIVIDE ( [NOI change vs LY T12], ABS ( [NOI LY T12] ) )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\T12
+		lineageTag: c1ccbf04-95ba-4d27-9a07-b0aba057312e
+
 	column PortfolioKey
 		dataType: int64
 		isHidden
