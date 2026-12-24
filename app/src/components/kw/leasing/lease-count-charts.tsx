@@ -10,7 +10,7 @@ const LOOK = { series: LEASE_CHART, format: formatCount, kind: "count" as const,
 
 export function LeasesByMonthChart({ trend, loading }: { trend: MonthRow<"New" | "Renewals">[]; loading: boolean }) {
     const rows = useMemo(() => trend.map((m) => ({ month: m.month, name: formatMonth(m.month).replace(" 20", " "), values: m.values })), [trend]);
-    return <StackedBars layout="columns" title="New leases and renewals, last 13 months" help="Each month on its own." rows={rows} loading={loading} minHeight={320} {...LOOK} />;
+    return <StackedBars layout="columns" title="New leases and renewals" help="Last 13 months. Each month on its own." rows={rows} loading={loading} minHeight={320} {...LOOK} />;
 }
 
 export function LeasesByPropertyChart({ rows, loading }: { rows: Named<LeasingKey>[]; loading: boolean }) {

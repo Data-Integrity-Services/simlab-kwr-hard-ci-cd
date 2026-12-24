@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
+import { CardActions } from "@/components/kw/card-actions";
 import { CardHeading } from "@/components/kw/card-heading";
-import { ExportMenu } from "@/components/kw/export-menu";
 import { VARIANCE_COLUMNS } from "@/components/kw/property-comparison/variance-style";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,15 +11,17 @@ import { formatAmount, formatPercent } from "@/lib/kw/format";
 import { favourable } from "@/lib/kw/statement";
 import { cn } from "@/lib/utils";
 
+const HELP = "In the order chosen above. Click a row to open that property's income statement.";
+
 /** The ranked properties; a row opens that property's income statement. */
 export function PropertyTable({ rows }: { rows: PropertyRow[] }) {
     const { drillToProperty } = useFilters();
     return (
         <Card className="gap-2 pt-4 pb-0">
             <CardHeader className="px-4">
-                <CardHeading title="By property" help="In the order chosen above. Click a row to open that property's income statement." />
+                <CardHeading title="By property" help={HELP} />
                 <CardAction>
-                    <ExportMenu title="By property" data={() => exportTable(VARIANCE_COLUMNS, rows)} />
+                    <CardActions title="By property" help={HELP} kind="table" data={() => exportTable(VARIANCE_COLUMNS, rows)} />
                 </CardAction>
             </CardHeader>
             <CardContent className="overflow-auto px-0">

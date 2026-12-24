@@ -1,10 +1,11 @@
 import type { ReactElement } from "react";
+import { CardActions } from "@/components/kw/card-actions";
 import { CardHeading } from "@/components/kw/card-heading";
-import { ExportMenu } from "@/components/kw/export-menu";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ExportTable } from "@/lib/kw/export";
+import { cn } from "@/lib/utils";
 
 export interface LegendItem {
     label: string;
@@ -13,11 +14,11 @@ export interface LegendItem {
     mark?: "dashed" | "shade";
 }
 
-function Legend({ items }: { items: LegendItem[] }) {
+function Legend({ items, className }: { items: LegendItem[]; className?: string }) {
     return (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-dis-muted-text">
+        <ul className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-dis-muted-text", className)}>
             {items.map(({ label, colour, mark }) => (
-                <li key={label} className="flex items-center gap-1.5">
+                <li key={label} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
                     {mark === "dashed" ? (
                         <span className="w-4 border-t-2 border-dashed" style={{ borderColor: colour }} />
                     ) : (
@@ -30,10 +31,35 @@ function Legend({ items }: { items: LegendItem[] }) {
     );
 }
 
+function ChartOverlayBody({
+    legend,
+    config,
+    title,
+    children,
+}: {
+    legend?: LegendItem[];
+    config: ChartConfig;
+    title: string;
+    children: ReactElement;
+}) {
+    return (
+        <>
+            {legend && <Legend items={legend} className="px-0" />}
+            <div className="relative min-h-0 flex-1">
+                <ChartContainer config={config} role="figure" aria-label={title} className="absolute inset-0 aspect-auto [&_g]:outline-none">
+                    {children}
+                </ChartContainer>
+            </div>
+        </>
+    );
+}
+
 /** Card for a shadcn (Recharts) chart: title with (i), legend, then the chart in the space that is left. */
 export function ChartPanel({
     title,
     help,
+    period,
+    ask,
     loading = false,
     message,
     minHeight,
@@ -46,6 +72,8 @@ export function ChartPanel({
     title: string;
     /** Shown in the (i) next to the title. */
     help?: string;
+    period?: string;
+    ask?: boolean;
     loading?: boolean;
     /** Shown in place of the chart. */
     message?: string;
@@ -65,11 +93,23 @@ export function ChartPanel({
                 <CardHeading title={title} help={help} />
                 {!message && (
                     <CardAction>
-                        <ExportMenu title={title} data={data} />
+                        <CardActions
+                            title={title}
+                            help={help}
+                            kind="chart"
+                            data={data}
+                            period={period}
+                            ask={ask}
+                            preview={
+                                <ChartOverlayBody legend={legend} config={config} title={title}>
+                                    {children}
+                                </ChartOverlayBody>
+                            }
+                        />
                     </CardAction>
                 )}
             </CardHeader>
-            {legend && !message && <Legend items={legend} />}
+            {legend && !message && <Legend items={legend} className="px-4" />}
             <CardContent className="relative flex-1 px-4">
                 {message ? (
                     <p className="text-sm text-dis-muted-text">{message}</p>

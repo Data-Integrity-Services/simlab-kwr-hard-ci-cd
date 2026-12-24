@@ -1,21 +1,16 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { MessageSquare } from "lucide-react";
+import { AskDialog } from "@/components/kw/ask-dialog";
 import { Gauge } from "@/components/kw/gauge";
 import { InfoTip } from "@/components/kw/info-tip";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAskContext } from "@/hooks/use-ask-context";
+import { dataAgentOn } from "@/lib/kw/env";
+import { useFilters } from "@/lib/kw/filters";
 import { cn } from "@/lib/utils";
 
-/** A compact KPI card. `value` is formatted text. `period` only when it is not the period in the filter bar. */
-export function Kpi({
-    title,
-    value,
-    period,
-    note,
-    help,
-    visual,
-    gauge,
-    children,
-}: {
+interface KpiProps {
     title: string;
     value: string;
     period?: string;
@@ -27,11 +22,17 @@ export function Kpi({
     visual?: ReactNode;
     /** Shows the value inside a 0-100% gauge. */
     gauge?: { value: number | null | undefined };
+    /** Month fallback when filters.month is null. */
+    fallbackMonth?: string | null;
+    /** Variance/change summary for AI context. */
+    detail?: string;
     /** Change lines under the value. */
     children?: ReactNode;
-}) {
+}
+
+function KpiCardBody({ title, value, period, note, help, visual, gauge, children }: KpiProps) {
     return (
-        <Card className="h-full min-h-36 min-w-0 gap-1 px-3 py-3 shadow-none" data-kpi={title}>
+        <>
             <h2 className="flex items-start gap-1 text-[13px] leading-[18px] font-semibold text-dis-navy">
                 <span className="min-w-0">{title}</span>
                 {help && <InfoTip label={`About: ${title}`} text={help} small />}
@@ -49,8 +50,102 @@ export function Kpi({
                 {children}
                 {note && <p>{note}</p>}
             </div>
-        </Card>
+        </>
     );
+}
+
+function KpiOverlayBody({ title, value, note, visual, gauge, children }: Pick<KpiProps, "title" | "value" | "note" | "visual" | "gauge" | "children">) {
+    const details = (children || note) && (
+        <div className="grid gap-1 text-sm text-dis-muted-text">
+            {children}
+            {note && <p>{note}</p>}
+        </div>
+    );
+    if (gauge) {
+        return (
+            <div className="grid gap-2">
+                <Gauge value={gauge.value} label={title} large />
+                {details}
+            </div>
+        );
+    }
+    return (
+        <div className="grid gap-2">
+            <p className="font-numeric text-4xl leading-11 font-bold text-foreground">{value}</p>
+            {details}
+            {visual && <div className="h-24 w-full">{visual}</div>}
+        </div>
+    );
+}
+
+function KpiWithAsk(props: KpiProps) {
+    const { title, value, period, note, help, visual, gauge, fallbackMonth, detail, children } = props;
+    const { page } = useFilters();
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const context = useAskContext({
+        kind: "kpi",
+        metric: title,
+        value,
+        subtext: detail ?? note,
+        help,
+        period,
+        fallbackMonth,
+    });
+
+    if (page === "R8") {
+        return (
+            <Card className="h-full min-h-36 min-w-0 gap-1 px-3 py-3 shadow-none" data-kpi={title}>
+                <KpiCardBody {...props} />
+            </Card>
+        );
+    }
+
+    return (
+        <>
+            <Card className="h-full min-h-36 min-w-0 gap-1 px-3 py-3 shadow-none" data-kpi={title}>
+                <KpiCardBody {...props} />
+                <div className="-mr-1.5 -mb-1 flex justify-end pt-1">
+                    <button
+                        ref={triggerRef}
+                        type="button"
+                        aria-label={`Ask AI: ${title}`}
+                        aria-haspopup="dialog"
+                        aria-expanded={open}
+                        onClick={() => setOpen(true)}
+                        className="flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-dis-muted-text transition-colors hover:bg-secondary hover:text-dis-navy focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <MessageSquare className="size-3.5" aria-hidden />
+                        Ask AI
+                    </button>
+                </div>
+            </Card>
+            <AskDialog
+                open={open}
+                onOpenChange={setOpen}
+                title={title}
+                context={context}
+                triggerRef={triggerRef}
+                preview={
+                    <KpiOverlayBody title={title} value={value} note={note} visual={visual} gauge={gauge}>
+                        {children}
+                    </KpiOverlayBody>
+                }
+            />
+        </>
+    );
+}
+
+/** A compact KPI card. `value` is formatted text. `period` only when it is not the period in the filter bar. */
+export function Kpi(props: KpiProps) {
+    if (!dataAgentOn) {
+        return (
+            <Card className="h-full min-h-36 min-w-0 gap-1 px-3 py-3 shadow-none" data-kpi={props.title}>
+                <KpiCardBody {...props} />
+            </Card>
+        );
+    }
+    return <KpiWithAsk {...props} />;
 }
 
 const COLUMNS: Record<number, string> = { 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4", 6: "md:grid-cols-3 xl:grid-cols-6" };

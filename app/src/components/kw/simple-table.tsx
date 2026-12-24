@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { CardActions } from "@/components/kw/card-actions";
 import { CardHeading } from "@/components/kw/card-heading";
-import { ExportMenu } from "@/components/kw/export-menu";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { displayValue, exportTable, type ExportColumn } from "@/lib/kw/export";
@@ -19,6 +19,8 @@ const numeric = ({ kind = "text" }: { kind?: string }) => !["text", "month", "da
 export function SimpleTable<T>({
     title,
     help,
+    period,
+    ask,
     columns,
     rows,
     rowKey,
@@ -26,11 +28,14 @@ export function SimpleTable<T>({
 }: {
     title: string;
     help?: string;
+    period?: string;
+    ask?: boolean;
     columns: Column<T>[];
     rows: T[];
     rowKey: (row: T) => string;
     footer?: T;
 }) {
+    const tableData = () => exportTable(columns, footer ? [...rows, footer] : rows);
     const cells = (row: T, bold = false) =>
         columns.map((c) => (
             <TableCell key={c.key} className={cn(numeric(c) && "text-right tabular-nums", bold && "font-semibold", c.className?.(row))}>
@@ -42,7 +47,7 @@ export function SimpleTable<T>({
             <CardHeader className="px-4">
                 <CardHeading title={title} help={help} />
                 <CardAction>
-                    <ExportMenu title={title} data={() => exportTable(columns, footer ? [...rows, footer] : rows)} />
+                    <CardActions title={title} help={help} kind="table" data={tableData} period={period} ask={ask} />
                 </CardAction>
             </CardHeader>
             {/* one scroll area (not the inner one of Table), so the header stays in view and a scrollbar is never out of sight */}

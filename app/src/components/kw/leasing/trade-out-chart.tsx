@@ -7,8 +7,8 @@ import type { MonthRow } from "@/lib/kw/operations";
 export function TradeOutChart({ trend, loading }: { trend: MonthRow<"TradeOutNew" | "TradeOutRenewal" | "TradeOutBlended">[]; loading: boolean }) {
     return (
         <MonthChart
-            title="Trade-out %, last 13 months"
-            help="In-band leases only, each month on its own."
+            title="Trade-out %"
+            help="Last 13 months. In-band leases only, each month on its own."
             rows={trend}
             series={TRADE_OUT_CHART}
             loading={loading}

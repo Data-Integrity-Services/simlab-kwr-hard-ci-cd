@@ -13,6 +13,7 @@ export function TrailingNoiChart({ rows, loading }: { rows: NoiMonth[]; loading:
         <MonthChart
             title="Trailing 12 months: NOI vs budget"
             help="Each point is the sum of the 12 months ending in that month, which smooths out seasonality."
+            period="Trailing 12 months"
             rows={data}
             loading={loading}
             {...LOOK}
@@ -22,5 +23,5 @@ export function TrailingNoiChart({ rows, loading }: { rows: NoiMonth[]; loading:
 
 export function MonthlyNoiChart({ rows, loading }: { rows: NoiMonth[]; loading: boolean }) {
     const data = useMemo(() => monthlyNoi(rows), [rows]);
-    return <MonthChart title="Month by month: NOI vs budget" help="NOI for each single month." rows={data} loading={loading} {...LOOK} />;
+    return <MonthChart title="Month by month: NOI vs budget" help="NOI for each single month." period="Monthly" rows={data} loading={loading} {...LOOK} />;
 }

@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { CardActions } from "@/components/kw/card-actions";
 import { CardHeading } from "@/components/kw/card-heading";
-import { ExportMenu } from "@/components/kw/export-menu";
 import { AccountRows, type ShowAccounts } from "@/components/kw/income-statement/account-rows";
 import { AmountCells } from "@/components/kw/income-statement/amount-cells";
 import type { IncomeStatementData } from "@/components/kw/income-statement/data";
@@ -110,6 +110,8 @@ function UnmappedRows({ amount, open, hasPrior }: { amount: number | null; open:
     );
 }
 
+const HELP = "Click a line to see its accounts. An export has the lines shown, with the accounts of the lines that are open.";
+
 /** The kw_is statement: revenue, opex, NOI, below the line and unmapped accounts. A line opens its accounts. */
 export function StatementTable({ lines, totals, noi, hasPrior, isLoading }: IncomeStatementData) {
     const accounts = useRef(new Map<string, AccountRow[]>());
@@ -120,9 +122,9 @@ export function StatementTable({ lines, totals, noi, hasPrior, isLoading }: Inco
     return (
         <Card className="gap-2 pt-4 pb-0">
             <CardHeader className="px-4">
-                <CardHeading title="Statement" help="Click a line to see its accounts. An export has the lines shown, with the accounts of the lines that are open." />
+                <CardHeading title="Statement" help={HELP} />
                 <CardAction>
-                    <ExportMenu title="Statement" data={() => statementExport({ lines, totals, noi, hasPrior }, accounts.current)} />
+                    <CardActions title="Statement" help={HELP} kind="table" data={() => statementExport({ lines, totals, noi, hasPrior }, accounts.current)} />
                 </CardAction>
             </CardHeader>
             <CardContent className="overflow-x-auto px-0">
