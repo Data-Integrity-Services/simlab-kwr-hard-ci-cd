@@ -1,4 +1,140 @@
-# KW Portfolio app: progress (2026-12-18)
+# Handover: KW Portfolio app and SM_KW_Portfolio
+
+State on 24 Dec 2026. **Nothing below is pushed yet**: both branches exist only on the Mac they were made on.
+
+## Done today
+
+| What | Where | State |
+|---|---|---|
+| Model v8: 39 new measures (32 ITD, 6 NOI margin vs last year, `[DQ rule results]`), 266 in total | SM_KW_Portfolio in SIMLAB-KWR-HARD-T01-DEV | Live; checked against SQL on LH_Gold, all equal |
+| Model v8 for Git, additions only | `feature/model-v8`, 1 commit on `origin/dev` `4f97f17` | Ready to push |
+| ITD, hidden filters, export, IMP-69 | `feature/app-itd-export` | Ready to replay on `dev` |
+| App at commit `4c5bab2` | DEV app, https://broad-lake-d3f4c362b3-centralus.webapp.fabricapps.net | Deployed by hand with `rayfin up` |
+
+### Commits
+
+`feature/model-v8`
+- `bbe8732` SM_KW_Portfolio v8 (IMP-xx)
+
+`feature/app-itd-export`, newest last
+- `520e1b6` ITD next to MTD / YTD / T12, NOI margin vs last year (IMP-xx)
+- `08332d6` Each page shows only the filters it uses
+- `629b633` CSV and Excel export on every chart and table card (IMP-yy)
+- `63efb09` NOI margin change that rounds to zero is neutral; README
+- `04f21d1` IMP-69: Vacancy outlook always uses the reporting month
+- `4c5bab2` IMP-69: Export to Excel for the whole Vacancy outlook page (the deployed version)
+- then the commit with this file
+
+Below these are 26 older app commits (`8874f03` to `3c27d0d`) that are not on GitHub either.
+The commit IDs change when the ticket numbers are filled in and again at the replay.
+
+### Checked
+- Typecheck, lint, 336 tests and the build pass.
+- All 9 pages (at `63efb09`; Vacancy outlook again at `4c5bab2`) with live DEV data at 1280, 1440 and 1920 px, in a local test copy: no page errors, no sideways scrolling.
+- Every CSV export equals its Excel twin. The totals in the Vacancy outlook file equal the page.
+
+### Not checked yet: the deployed app, after sign-in
+- [ ] The banner shows `4c5bab2`.
+- [ ] Dashboard, all portfolios, Oct 2026, ITD: revenue $599.3M, NOI $367.8M.
+- [ ] Exports download at the app link **and inside the Fabric portal** (the portal's frame may block downloads).
+- [ ] The first page loads in under 3 s.
+
+## What is left
+
+1. **Ticket numbers**: replace `IMP-xx` (ITD and model v8) and `IMP-yy` (export) in the commit messages and in this file.
+2. **Push and PR for the model** (`feature/model-v8` to `dev`), merged first.
+3. **RLS filter gap in live DEV (security).** `dev` limits the role `Dynamic_Portfolio_RLS` to the user's own row in
+   `UserPortfolioAccess`; the live DEV model does not have that filter. It comes in when DEV takes the Git version of the model.
+4. **Replay the app on `origin/dev`**, not a merge: the branch comes from `test`, and a merge would bring TEST workspace IDs into `fabric/`.
+5. **Push and PR for the app.** Until it is merged, any push to `dev` that changes `app/` deploys the older app over this one.
+   **Merging it deploys to DEV automatically.** A person deployed last, so that run may need the repository variable
+   `RAYFIN_ALLOW_TAKEOVER=true`. Agree it with Ali, and remove it afterwards.
+6. **29 npm vulnerabilities** (2 critical, 9 high, 16 moderate, 2 low), all but one in development tools. The critical ones are
+   `vite` (its development server, so do not expose `npm run dev` to a network) and `cross-spawn`.
+   On a copy, `npm audit fix` left 13 (6 high, 7 moderate) and no critical ones; the checks were not run on that result.
+
+## Next commands
+
+Steps 1 and 4 (the Git commands) were tried in a throwaway clone: no conflicts. Not run yet: the pushes, the DEV panel,
+and the npm checks after the replay and after `npm audit fix`. Run from the repo root, Node 22 (`. ~/.nvm/nvm.sh`).
+
+### 1. Ticket numbers
+Set the two real numbers first. This changes messages only.
+```sh
+ITD=IMP-__   # ITD and model v8
+EXP=IMP-__   # export
+git status --short        # must be empty
+git switch feature/app-itd-export
+git rebase --exec "git log -1 --format=%B | sed 's/IMP-xx/$ITD/; s/IMP-yy/$EXP/' | git commit -q --amend -F -" 3c27d0d
+git switch feature/model-v8
+git rebase --exec "git log -1 --format=%B | sed 's/IMP-xx/$ITD/' | git commit -q --amend -F -" 4f97f17
+```
+
+### 2. Model PR
+```sh
+git fetch origin
+git diff --stat origin/dev...feature/model-v8     # 4 files, 488 insertions, 0 deletions
+git push -u origin feature/model-v8
+```
+PR: https://github.com/Data-Integrity-Services/simlab-kwr-hard-ci-cd/compare/dev...feature/model-v8?expand=1
+
+### 3. After the model PR is merged: DEV workspace, Source control
+- Look through the list of incoming changes first: an update can cover more items than the model.
+- For the conflict on SM_KW_Portfolio take the **Git (incoming)** version. Never tick the app item `kw-portfolio-app`.
+- Check that the filter is live (read-only, from the `fabric-tools` folder, after `az login`):
+```sh
+python3 scripts/backup_kwr_model.py model_backup/SM_KW_Portfolio_after_git
+grep "tablePermission UserPortfolioAccess" model_backup/SM_KW_Portfolio_after_git/definition/roles/Dynamic_Portfolio_RLS.tmdl
+```
+- It must print one line and the backup must report 29 parts. Also check that the role still has its members.
+
+### 4. Replay the app on dev
+```sh
+git fetch origin
+git diff --stat ecfa6c7 origin/dev -- app         # only app/.gitkeep; anything else: stop and look
+git switch feature/app-itd-export
+git rebase --no-update-refs --onto origin/dev ecfa6c7
+git diff --name-only origin/dev HEAD | grep -v '^app/'   # must print nothing
+cd app && npm ci && npm run typecheck && npm run lint && npm test && npm run build:ci && cd ..
+```
+If the rebase stops on a conflict: `git rebase --abort`, nothing is lost.
+
+### 5. App PR
+```sh
+git push -u origin feature/app-itd-export
+```
+PR: https://github.com/Data-Integrity-Services/simlab-kwr-hard-ci-cd/compare/dev...feature/app-itd-export?expand=1
+
+### 6. npm vulnerabilities, on their own branch after the app PR
+```sh
+git fetch origin && git switch -c feature/npm-audit origin/dev
+cd app && npm ci && npm audit fix
+npm run typecheck && npm run lint && npm test && npm run build:ci
+```
+
+### Deploying to DEV by hand again, if needed
+```sh
+cd app
+node scripts/use-env.mjs dev
+npx rayfin up --workspace-id e1d71b26-153a-4bee-b3dc-268e88b35967 --dry-run
+npx rayfin up --workspace-id e1d71b26-153a-4bee-b3dc-268e88b35967   # stop if it asks to take over the identity
+git restore rayfin/rayfin.yml
+```
+
+## Good to know
+- **Do not push tags.** `backup/before-noreply` is local only and holds the commits with the old author address.
+- `stash@{0}` (W1 incident SQL, LH_Gold shortcuts) is from before this work and was left alone.
+- Model backups are in `fabric-tools/model_backup`: `SM_KW_Portfolio_2026-12-24_before_v8` (the way back) and `_after_v8`.
+- Reporting months differ: with all portfolios it is Oct 2026, for Cascade (D) Dec 2026. Vacancy outlook follows that (BR-11).
+- Financials start in Dec 2023, occupancy and leasing in Dec 2024, so ITD covers fewer months on those two pages.
+
+---
+
+# History: 17 to 22 December 2026
+
+The earlier progress notes, unchanged. Where they differ from the handover above, the handover is current.
+
+## KW Portfolio app: progress (2026-12-18)
 
 Nothing is running. Model v4 and the matching app build are live in DEV.
 R-8: the team decided T1 to T5. The build plan, with every write W1 to W8, is in `app_plan.md` 12.8 to 12.12.
