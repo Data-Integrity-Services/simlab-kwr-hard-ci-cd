@@ -3,6 +3,7 @@ import { AskChat } from "@/components/kw/ask-chat";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { AskContext } from "@/lib/kw/ask";
 import { rememberCard, threadKey } from "@/lib/kw/ask-store";
+import { cn } from "@/lib/utils";
 
 export interface AskDialogProps {
     open: boolean;
@@ -45,7 +46,7 @@ export function AskDialog({ open, onOpenChange, title, context, triggerRef, prev
                     <DialogDescription className="sr-only">Ask the data agent about {title}</DialogDescription>
                 </DialogHeader>
                 {/* only to look at: a click on a bar here must not change the page behind */}
-                <div onClickCapture={(e) => e.stopPropagation()} className="flex h-[min(320px,38dvh)] min-h-[180px] shrink-0 flex-col gap-2">
+                <div onClickCapture={(e) => e.stopPropagation()} className={cn("flex shrink-0 flex-col gap-2", context.kind !== "kpi" && "h-[min(320px,38dvh)] min-h-[180px]")}>
                     {preview}
                 </div>
                 {open && <AskChat key={key} chatKey={key} context={context} className="min-h-[220px] flex-1" />}
