@@ -35,6 +35,17 @@ async function ask(query: string): Promise<Answer> {
     }
 }
 
+/** One query outside a component, for an export: retried once like the hook, then it throws. */
+export async function queryOnce(query: string): Promise<QueryTable> {
+    let answer = await ask(query);
+    if (answer.error !== undefined) {
+        await new Promise((done) => setTimeout(done, RETRY_DELAY_MS));
+        answer = await ask(query);
+    }
+    if (!answer.table) throw new Error(answer.error);
+    return answer.table;
+}
+
 /**
  * Runs one DAX query against SM_KW_Portfolio as the signed-in user (delegated connector,
  * so the model's RLS applies). Results go through the template's shared query cache.

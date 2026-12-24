@@ -530,9 +530,9 @@ FILTER (
 )
 ORDER BY DimLease[LeaseEndDate]`;
 
-/** Units at risk or with an expiring lease, for one property. */
-export function voUnitsQuery(f: KwFilters, property: string): string {
-    const cols = ["DimUnit[UnitKey]", "DimUnit[UnitCode]", "DimUnit[UnitTypeDescription]", ...monthEndArgs({ ...f, property })];
+/** Units at risk or with an expiring lease, for one property, or for every property in the filters (null, for the export). */
+export function voUnitsQuery(f: KwFilters, property: string | null): string {
+    const cols = [...(property === null ? ["DimProperty[PropertyCode]"] : []), "DimUnit[UnitKey]", "DimUnit[UnitCode]", "DimUnit[UnitTypeDescription]", ...monthEndArgs({ ...f, property: property ?? f.property })];
     return `EVALUATE
 FILTER (
     SUMMARIZECOLUMNS (
@@ -544,10 +544,10 @@ ORDER BY DimUnit[UnitCode]`;
 }
 
 /**
- * The expiring leases of one property. The lease list is read without the month filter (a lease's rows are
+ * The expiring leases of one property, or of every property in the filters (null). The lease list is read without the month filter (a lease's rows are
  * dated by event month); the month is then applied to the measures, which decide what counts as expiring.
  */
-export function voLeasesQuery(f: KwFilters, property: string): string {
+export function voLeasesQuery(f: KwFilters, property: string | null): string {
     if (!f.month) throw new Error("voLeasesQuery needs a month");
     const month = `TREATAS ( { ${daxDate(f.month)} }, DimMonth[MonthDate] )`;
     const at = (m: string) => `CALCULATE ( ${m}, ${month} )`;
@@ -556,9 +556,11 @@ FILTER (
     ADDCOLUMNS (
         CALCULATETABLE (
             SUMMARIZE ( FactLeaseActivity, DimUnit[UnitKey], DimLease[LeaseKey], DimLease[LeaseType], DimLease[LeaseStartDate], DimLease[LeaseEndDate] ),
-            ${filterArgs({ ...f, property }, { month: false }).join(",\n            ")},
-            DimLease[LeaseEndDate] >= ${daxDate(f.month)},
-            DimLease[LeaseEndDate] <= EOMONTH ( ${daxDate(f.month)}, 3 )
+            ${[
+                ...filterArgs({ ...f, property: property ?? f.property }, { month: false }),
+                `DimLease[LeaseEndDate] >= ${daxDate(f.month)}`,
+                `DimLease[LeaseEndDate] <= EOMONTH ( ${daxDate(f.month)}, 3 )`,
+            ].join(",\n            ")}
         ),
         "Expiring", ${at("[Leases expiring (3 months)]")},
         "Renewed", ${at("[Expiring leases renewed]")},

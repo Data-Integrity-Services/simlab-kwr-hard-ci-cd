@@ -51,6 +51,8 @@ export function readRisk(t: TableLike | undefined, codeCol: string, nameCol: str
 
 export interface Totals extends Omit<RiskRow, "code" | "name"> {
     expiring: number | null;
+    /** The expiring leases by renewal status. */
+    counts: Record<RenewalStatus, number | null>;
     renewalSecured: number | null;
     renewalNote: string | null;
     monthToMonth: number | null;
@@ -62,6 +64,7 @@ export function readTotals(t: TableLike | undefined): Totals | undefined {
     return {
         ...riskValues(t, row),
         expiring: num(t, row, "Expiring"),
+        counts: { Renewed: num(t, row, "Renewed"), "Not renewed": num(t, row, "NotRenewed"), "Not known yet": num(t, row, "NotKnown") },
         renewalSecured: num(t, row, "RenewalSecured"),
         renewalNote: text(t, row, "RenewalNote"),
         monthToMonth: num(t, row, "MonthToMonth"),
@@ -112,6 +115,8 @@ export function readExpiring(t: TableLike | undefined, month: string | null): Ex
 
 export interface LeaseRow {
     key: string;
+    /** Property code, only when the leases of several properties were asked for. */
+    property: string | null;
     unit: string;
     unitType: string;
     leaseStart: string | null;
@@ -133,7 +138,7 @@ export function readLeases(units: TableLike | undefined, leases: TableLike | und
     const uk = columnIndex(units, "UnitKey"), uc = columnIndex(units, "UnitCode"), ut = columnIndex(units, "UnitTypeDescription");
     const out = units.rows.flatMap((u): LeaseRow[] => {
         const atRisk = (num(units, u, "AtRisk") ?? 0) > 0;
-        const base = { unit: String(u[uc]), unitType: String(u[ut] ?? ""), onNotice: (num(units, u, "Notice") ?? 0) > 0, atRisk };
+        const base = { property: text(units, u, "PropertyCode"), unit: String(u[uc]), unitType: String(u[ut] ?? ""), onNotice: (num(units, u, "Notice") ?? 0) > 0, atRisk };
         const rent = atRisk ? num(units, u, "Rent") : null;
         const own = byUnit.get(String(u[uk])) ?? [];
         if (own.length === 0) return [{ ...base, key: `u${String(u[uk])}`, leaseStart: null, leaseEnd: null, renewal: null, rent }];

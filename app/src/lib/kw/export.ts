@@ -21,6 +21,13 @@ export interface ExportTable {
     monthly?: boolean;
 }
 
+/** One sheet of a file with several. */
+export interface ExportSheet {
+    name: string;
+    title: string;
+    table: ExportTable;
+}
+
 export const exportTable = <T>(columns: ExportColumn<T>[], rows: T[], monthly = false): ExportTable => ({
     columns: columns.map(({ label, kind = "text" }) => ({ label, kind })),
     rows: rows.map((r) => columns.map((c) => c.value(r))),

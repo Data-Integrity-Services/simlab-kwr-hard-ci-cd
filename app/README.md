@@ -24,10 +24,12 @@ Notes:
   It has no last year, so the app does not ask for one. Financials start in Dec 2023, occupancy and leasing in Dec 2024.
 - Each page shows only the filters it uses (`PAGE_FILTERS` in `constants.ts`): all four on Dashboard, Income statement,
   Occupancy and Leasing; no Property on Property comparison and Data trust; no Period on Trend, Arrears, Data trust and
-  Vacancy outlook. A hidden filter keeps its value for the next page.
+  Vacancy outlook; no Month on Vacancy outlook, which always uses the reporting month (IMP-69). A hidden filter keeps its value for the next page.
 - "Export" on every chart and table card saves CSV or Excel of what the card shows, from the data already loaded: no extra
   query, so RLS applies. Line 1 has the filters, line 2 the column names, then unrounded numbers. The file name is
   `page_portfolio_period_month`, without the period on pages that have none, and with `Monthly` for charts of single months.
+- "Export to Excel" on Vacancy outlook (IMP-69) saves the whole page: a sheet per chart and one with the leases of every
+  property in the filters, each with a total row from the model. The leases are asked for on the click, as the signed-in user.
 - R-8 reads the trust snapshot (`log.usp_trust_snapshot` in WH_Config, through LH_Gold shortcuts; model v5).
   The status is worked out in the model when the page loads; the snapshot is only as fresh as its last run.
 - Vacancy outlook reads model v6. Colours use On notice % only (red above 7%, amber above 5.5%).
