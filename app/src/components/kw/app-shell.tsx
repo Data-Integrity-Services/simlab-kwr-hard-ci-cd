@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { BarChart3, Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, Wallet } from "lucide-react";
+import { BarChart3, Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
 import {
     Sidebar,
     SidebarContent,
@@ -15,19 +15,23 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_COMMIT, APP_ENV, APP_ENV_CHECK, APP_VERSION, dataAgentOn } from "@/lib/kw/env";
-import { useFilters, type PageId } from "@/lib/kw/filters";
+import { BrandMark } from "@/components/kw/brand-mark";
+import { BRAND } from "@/lib/kw/brand";
+import { PAGE_TITLE, type PageId } from "@/lib/kw/constants";
+import { useFilters } from "@/lib/kw/filters";
 import { cn } from "@/lib/utils";
 
-const PAGES: { id: PageId; title: string; icon: typeof LayoutDashboard }[] = [
-    { id: "R1", title: "Portfolio dashboard", icon: LayoutDashboard },
-    { id: "R2", title: "Income statement", icon: TableProperties },
-    { id: "R3", title: "Property comparison", icon: Building2 },
-    { id: "R4", title: "Trend", icon: LineChart },
-    { id: "R5", title: "Occupancy", icon: Home },
-    { id: "R6", title: "Leasing and trade-out", icon: KeyRound },
-    { id: "R7", title: "Arrears", icon: Wallet },
-    { id: "R8", title: "Data trust", icon: ShieldCheck },
-    { id: "ASK", title: "Ask the data", icon: MessageSquare },
+const PAGES: { id: PageId; icon: typeof LayoutDashboard }[] = [
+    { id: "R1", icon: LayoutDashboard },
+    { id: "R2", icon: TableProperties },
+    { id: "R3", icon: Building2 },
+    { id: "R4", icon: LineChart },
+    { id: "R5", icon: Home },
+    { id: "R6", icon: KeyRound },
+    { id: "R7", icon: Wallet },
+    { id: "R8", icon: ShieldCheck },
+    { id: "VO", icon: TrendingDown },
+    { id: "ASK", icon: MessageSquare },
 ];
 
 /** DEV, TEST and UNKNOWN get a coloured stripe; PROD shows the version only in the sidebar footer. */
@@ -62,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const { page, setPage } = useFilters();
     const pages = dataAgentOn ? PAGES : PAGES.filter((p) => p.id !== "ASK");
     useEffect(() => {
-        document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}KW Portfolio`;
+        document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}${BRAND.name}`;
     }, []);
     return (
         <TooltipProvider>
@@ -79,9 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                             APP_ENV === "UNKNOWN" && "border-r-4 border-r-env-unknown",
                         )}
                     >
-                        <SidebarHeader className="px-4 py-5">
-                            <div className="text-base font-semibold text-white">KW Portfolio</div>
-                            <div className="text-xs text-sidebar-foreground/70">SimLab · Data Integrity Services</div>
+                        <SidebarHeader className="px-4 py-5 group-data-[collapsible=icon]:px-2.5">
+                            <BrandMark />
                         </SidebarHeader>
                         <SidebarContent>
                             <SidebarGroup>
@@ -91,11 +94,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                                             <SidebarMenuItem key={p.id}>
                                                 <SidebarMenuButton
                                                     isActive={page === p.id}
-                                                    tooltip={p.title}
+                                                    tooltip={PAGE_TITLE[p.id]}
                                                     onClick={() => setPage(p.id)}
                                                 >
                                                     <p.icon />
-                                                    <span>{p.title}</span>
+                                                    <span>{PAGE_TITLE[p.id]}</span>
                                                 </SidebarMenuButton>
                                             </SidebarMenuItem>
                                         ))}

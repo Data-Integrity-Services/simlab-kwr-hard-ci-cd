@@ -313,6 +313,32 @@ table FactUnitOccupancy
 		displayFolder: Vacancy outlook
 		lineageTag: 13712b37-ca22-417d-a6d0-1dfe11985714
 
+	/// BR-12: Physical occupancy % from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Physical occupancy % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Physical occupancy %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\ITD
+		lineageTag: d6d7eb90-02c6-43bd-b88d-ee6047aebf05
+
+	/// BR-12: Leased % from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Leased % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Leased %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\ITD
+		lineageTag: 26067440-55c9-4eab-821f-1c9a1ece0c76
+
 	column PortfolioKey
 		dataType: int64
 		isHidden

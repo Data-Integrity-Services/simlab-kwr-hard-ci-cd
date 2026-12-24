@@ -1,4 +1,125 @@
-# KW Portfolio app: progress (2026-12-18)
+# Handover: KW Portfolio app and SM_KW_Portfolio
+
+State on 24 Dec 2026. Model v8 is merged to `dev` (PR #52). The app branch is replayed on that `dev`
+and checked, but **not pushed yet**: it exists only on the Mac it was made on.
+
+## Done today
+
+| What | Where | State |
+|---|---|---|
+| Model v8: 39 new measures (32 ITD, 6 NOI margin vs last year, `[DQ rule results]`), 266 in total | SM_KW_Portfolio in SIMLAB-KWR-HARD-T01-DEV | Live; checked against SQL on LH_Gold, all equal |
+| Model v8 for Git, additions only | `feature/model-v8`, 1 commit | Merged to `dev` in PR #52 (`ab66dfb`) |
+| ITD, hidden filters, export, IMP-69 | `feature/app-itd-export` | Replayed on `origin/dev` `ab66dfb`; ready to push |
+| App at commit `4c5bab2` (before the replay; same code as `778b654`) | DEV app, https://broad-lake-d3f4c362b3-centralus.webapp.fabricapps.net | Deployed by hand with `rayfin up` |
+
+### Commits
+
+`feature/model-v8`
+- `9edea6d` SM_KW_Portfolio v8 (merged)
+
+`feature/app-itd-export`, newest last, IDs after the replay
+- `7e6024d` ITD next to MTD / YTD / T12, NOI margin vs last year
+- `fd2764e` Each page shows only the filters it uses
+- `52fa1c9` CSV and Excel export on every chart and table card
+- `6c9e790` NOI margin change that rounds to zero is neutral; README
+- `2c9246a` IMP-69: Vacancy outlook always uses the reporting month
+- `778b654` IMP-69: Export to Excel for the whole Vacancy outlook page (deployed as `4c5bab2`)
+- `99e3fc6` Handover: this file
+- then the commit that updates this file after the replay
+
+Below these are 26 older app commits (`1ac1cc8` to `4013058`) that are not on GitHub either.
+The head before the replay was `322fc9c` (local only).
+
+### Checked
+- After the replay: typecheck, lint (0 errors, 6 warnings), 336 tests (1 skipped) and the build pass.
+- After the replay: nothing outside `app/` differs from `dev`, the branch adds no TEST IDs, and `app/` equals the version before it
+  except for the empty `app/.gitkeep`, which `dev` does not have.
+- All 9 pages (before the replay, at `63efb09`; Vacancy outlook again at `4c5bab2`) with live DEV data at 1280, 1440 and 1920 px, in a local test copy: no page errors, no sideways scrolling.
+- Every CSV export equals its Excel twin. The totals in the Vacancy outlook file equal the page.
+
+### Not checked yet: the deployed app, after sign-in
+- [ ] The banner shows `4c5bab2` (until the app PR is merged and deployed).
+- [ ] Dashboard, all portfolios, Oct 2026, ITD: revenue $599.3M, NOI $367.8M.
+- [ ] Exports download at the app link **and inside the Fabric portal** (the portal's frame may block downloads).
+- [ ] The first page loads in under 3 s.
+
+## What is left
+
+1. ~~Ticket numbers~~: the `IMP-xx` and `IMP-yy` placeholders are gone from the commit messages. The ITD and export commits carry no IMP number.
+2. ~~Push and PR for the model~~: merged in PR #52.
+3. **RLS filter gap in live DEV (security).** `dev` limits the role `Dynamic_Portfolio_RLS` to the user's own row in
+   `UserPortfolioAccess`; the live DEV model did not have that filter
+   when this was written (not checked again after PR #52). It comes in when DEV takes the Git version of the model.
+4. ~~Replay the app on `origin/dev`~~: done on `ab66dfb`. If `dev` moves on, rebase again; do not merge `test`-based branches,
+   which would bring TEST workspace IDs into `fabric/`.
+5. **Push and PR for the app.** Until it is merged, any push to `dev` that changes `app/` deploys the older app over this one.
+   **Merging it deploys to DEV automatically.** A person deployed last, so that run may need the repository variable
+   `RAYFIN_ALLOW_TAKEOVER=true`. Agree it with Ali, and remove it afterwards.
+6. **29 npm vulnerabilities** (2 critical, 9 high, 16 moderate, 2 low), all but one in development tools. The critical ones are
+   `vite` (its development server, so do not expose `npm run dev` to a network) and `cross-spawn`.
+   On a copy, `npm audit fix` left 13 (6 high, 7 moderate) and no critical ones; the checks were not run on that result.
+
+## Next commands
+
+Steps 1 (ticket numbers), 2 (model PR) and 4 (replay) are done. Not run yet: the push of the app branch, the DEV panel,
+and the npm checks after `npm audit fix`. Run from the repo root, Node 22 (`. ~/.nvm/nvm.sh`).
+
+### 3. Model from Git into DEV: DEV workspace, Source control
+- Look through the list of incoming changes first: an update can cover more items than the model.
+- For the conflict on SM_KW_Portfolio take the **Git (incoming)** version. Never tick the app item `kw-portfolio-app`.
+- Check that the filter is live (read-only, from the `fabric-tools` folder, after `az login`):
+```sh
+python3 scripts/backup_kwr_model.py model_backup/SM_KW_Portfolio_after_git
+grep "tablePermission UserPortfolioAccess" model_backup/SM_KW_Portfolio_after_git/definition/roles/Dynamic_Portfolio_RLS.tmdl
+```
+- It must print one line and the backup must report 29 parts. Also check that the role still has its members.
+
+### 4. Only if `dev` has moved past `ab66dfb`: replay again
+```sh
+git fetch origin
+git diff --stat ab66dfb origin/dev -- app         # must print nothing; anything else: stop and look
+git switch feature/app-itd-export
+git rebase --no-update-refs --onto origin/dev ab66dfb
+git diff --name-only origin/dev HEAD | grep -v '^app/'   # must print nothing
+```
+Then run the npm checks again. If the rebase stops on a conflict: `git rebase --abort`, nothing is lost.
+
+### 5. App PR
+```sh
+git push -u origin feature/app-itd-export
+```
+PR: https://github.com/Data-Integrity-Services/simlab-kwr-hard-ci-cd/compare/dev...feature/app-itd-export?expand=1
+
+### 6. npm vulnerabilities, on their own branch after the app PR
+```sh
+git fetch origin && git switch -c feature/npm-audit origin/dev
+cd app && npm ci && npm audit fix
+npm run typecheck && npm run lint && npm test && npm run build:ci
+```
+
+### Deploying to DEV by hand again, if needed
+```sh
+cd app
+node scripts/use-env.mjs dev
+npx rayfin up --workspace-id e1d71b26-153a-4bee-b3dc-268e88b35967 --dry-run
+npx rayfin up --workspace-id e1d71b26-153a-4bee-b3dc-268e88b35967   # stop if it asks to take over the identity
+git restore rayfin/rayfin.yml
+```
+
+## Good to know
+- **Do not push tags.** `backup/before-noreply` is local only and holds the commits with the old author address.
+- `stash@{0}` (W1 incident SQL, LH_Gold shortcuts) is from before this work and was left alone.
+- Model backups are in `fabric-tools/model_backup`: `SM_KW_Portfolio_2026-12-24_before_v8` (the way back) and `_after_v8`.
+- Reporting months differ: with all portfolios it is Oct 2026, for Cascade (D) Dec 2026. Vacancy outlook follows that (BR-11).
+- Financials start in Dec 2023, occupancy and leasing in Dec 2024, so ITD covers fewer months on those two pages.
+
+---
+
+# History: 17 to 22 December 2026
+
+The earlier progress notes, unchanged. Where they differ from the handover above, the handover is current.
+
+## KW Portfolio app: progress (2026-12-18)
 
 Nothing is running. Model v4 and the matching app build are live in DEV.
 R-8: the team decided T1 to T5. The build plan, with every write W1 to W8, is in `app_plan.md` 12.8 to 12.12.
@@ -33,6 +154,20 @@ R-8 progress (details in `app_plan.md` 12.13):
   - BI-05: pass.
   - BI-06: R-2 to R-4 pass (max 1.75 to 2.11 s cold). R-1 fails: 3.3 to 3.4 s cold, and 14.3 s on the first query of the day.
 - **Next:** speed up R-1 cold start (KPI query waits for the reporting month), then re-time R-1.
+- **2026-12-22: IMP-33 Vacancy outlook** (branch `feature/imp-33-vacancy-outlook`, from `feature/app-test`; not committed).
+  - Model v6 is live in DEV (185 measures, folder "Vacancy outlook"; no refresh was needed). Backup:
+    `model_backup\SM_KW_Portfolio_2026-12-22_before_v6`. Checked against SQL for Jun, Oct and Dec 2026.
+  - Page: `src/pages/vacancy-outlook.tsx`, `src/lib/kw/vacancy.ts`, 6 queries in `dax.ts`. Look-ahead = 3 calendar months.
+    Colours use On notice % only: red above 7%, amber above 5.5%.
+  - Checked in a local browser with live DEV data (Oct and Dec 2026, all portfolios and Harbor, bar click to leases).
+  - Back-test evidence: `screenshots/IMP-33/IMP-33_evidence.md`.
+  - Reporting month: Ridgeline Oct 2026, the other three Dec 2026 (all portfolios = Oct). Renewals are known to
+    Dec 2026, so for those three alone Renewal secured % shows "not known yet".
+  - Also fixed (`src/lib/kw/names.ts`): blank portfolios are hidden in the filters; properties with the same name
+    show as "Name (code)" on R-3 (chart and table) and in the vacancy ranking.
+  - RLS was not tested by impersonating a role.
+  - **Deployed to DEV** with `rayfin up` (with your yes) and checked live; `rayfin.yml` restored.
+  - **Next:** commit and open a PR (your call).
 - Committing: WH_Config's .gitignore hides the 3 new log files (`git add -f`).
 Nothing has been committed or pushed: the clone is on `feature/app-setup` (from `dev`, head
 `136998d`), and its push URL is turned off. All files are saved on disk.
@@ -188,3 +323,47 @@ Nothing has been committed or pushed: the clone is on `feature/app-setup` (from 
    - For Sam: the `refresh_info` / `gold_refresh` drift and its empty row.
 2. Still open: commit `app/` on `feature/app-setup` and open a PR to `dev` (your call). Answer R4: who commits
    the model from the DEV workspace (it's now v4 there, uncommitted).
+
+## UI feedback (branch `feature/app-ui-feedback`, started 2026-12-22)
+
+1. Code structure: done. Pages only compose; parts are in `src/components/kw/<page>/`, constants in `src/lib/kw/constants.ts`. No visual change (all 9 pages compared at 1440 px).
+2. No subheaders: done. The how-to-read text is in an (i) tooltip next to each title (hover, keyboard focus or tap).
+3. Full sizing: done. Checked at 1280, 1440 and 1920 px with visible scrollbars: no cut-off columns, no empty strip at the bottom.
+4. More visual: done. Charts first, tables below. Income statement has a revenue to NOI waterfall, variance bars per line, and the same period last year (shadcn chart, Recharts).
+   - Last year (BI-03): model v7 measures `<name> LY`, `change vs LY` and `change % vs LY` for MTD, YTD and T12 (42 new measures, sent to DEV 2026-12-22, checked against SQL). The app calculates none of it. They are blank when the data (from Dec 2023) does not cover the whole period last year.
+   - Properties that share a name now show their code in the Occupancy, Leasing and Arrears tables too.
+5. Branding slot: done. Name, logo slot and brand colours are in `src/lib/kw/brand.ts`; text wordmark "KW Portfolio" for now.
+6. Property counts on the Portfolio dashboard and Trend use the model measure `[Properties reporting]` (BI-03).
+
+## Final app work (same branch, 2026-12-22)
+
+Every number still comes from model measures (BI-03); the values did not change.
+
+1. Polish: done. Text under titles moved to an (i) on each card; compact KPI cards in one row; "vs last year" on the Dashboard cards (not on NOI margin: the model has no last-year measure for it); the statement table fits from 1280 px; Vacancy outlook and Arrears texts.
+2. Charts: done. All charts are shadcn charts (Recharts) with one style in `src/lib/kw/chart-style.ts`; the Vega visuals are gone. New: bubble chart (Property comparison), gauges and the property by month heatmap (Occupancy), donut with tenants toggle (Arrears), shaded preliminary months.
+   - One new query: `r5HeatmapQuery`, `[Physical occupancy %]` by property and month.
+3. Load time: measured before the deploy with a production build and live DEV queries through a test relay (5 runs). Back to a page: 0.1 to 0.2 s. First visit: 0.9 to 2.7 s, but Dashboard and Occupancy went up to 3.5 s in some runs. An empty query already takes about 0.65 s there, so it was measured again live (below).
+
+**Deployed to DEV 2026-12-22** (build `c31b744`, `rayfin.yml` restored). Live load time at 1440 x 900, All portfolios, Oct 2026, YTD, until the page is complete:
+
+| Page | Cold 1 | Cold 2 | Cold 3 | Max cold | Max warm |
+|---|---|---|---|---|---|
+| Portfolio dashboard | 2.89 s | 2.79 s | 2.74 s | 2.89 s | 0.09 s |
+| Income statement | 1.97 s | 1.66 s | 1.83 s | 1.97 s | 0.16 s |
+| Property comparison | 1.82 s | 1.43 s | 1.43 s | 1.82 s | 0.17 s |
+| Trend | 1.44 s | 1.76 s | 1.61 s | 1.76 s | 0.10 s |
+| Occupancy | 1.45 s | 1.61 s | 1.60 s | 1.61 s | 0.17 s |
+| Leasing and trade-out | 2.26 s | 1.50 s | 1.48 s | 2.26 s | 0.21 s |
+| Arrears | 1.43 s | 1.89 s | 2.12 s | 2.12 s | 0.12 s |
+| Data trust | 1.41 s | 2.18 s | 1.32 s | 2.18 s | 0.06 s |
+| Vacancy outlook | 2.50 s | 1.89 s | 1.71 s | 2.50 s | 0.14 s |
+
+- Method as IMP-32 (reload, sign in, clock starts when the app shell shows; other pages from the click, after the Dashboard loaded). Differences: one reload per run for all pages, and the clock stops when the whole page is loaded, not at the first result.
+- Model warm-up, counted apart: 16.1 s for the first query after the Gold refresh of 14:14 UTC, and 11.2 s in one more run a few minutes later. In between, Fabric cancelled an Arrears query ("database was evicted to balance the CPU load").
+
+**Found live:**
+- Fixed, not deployed: a click in a ranking (`rank-bars.tsx`, Vacancy outlook and Property comparison) opened the last hovered row. Each row now has its own click strip.
+- Fixed, not deployed: a failed query stayed on screen until the app was reloaded. Errors are no longer cached (`main.tsx`); `useKwQuery` retries once after 1 s, then the error card shows "Try again", which runs only the failed queries.
+- Data: after the load of 2026-12-22 Gold has no December "Expiring" rows for Harbor (portfolio A). `[_Renewal known to]` is still Dec 2026 (from the other portfolios), so Harbor's December leases count as not renewed. Vacancy risk went from 15.1% to 16.1% and renewal secured from 52.1% to 43.6%. The model equals SQL.
+
+**To do in the next model update (v8):** Data trust adds `[DQ errors] + [DQ warnings] + [DQ information]` in the app's query (`r8IssuesQuery`). Add one model measure for the total and use that instead (BI-03). In the same update: a last-year measure for NOI margin, for "vs last year" on the Dashboard card.

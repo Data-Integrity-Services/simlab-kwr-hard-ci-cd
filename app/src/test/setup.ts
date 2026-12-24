@@ -23,3 +23,10 @@ if (typeof window !== "undefined" && !window.matchMedia) {
         }),
     });
 }
+
+// jsdom has no layout, so it has no ResizeObserver; Radix popups and Recharts need one to mount.
+globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+};

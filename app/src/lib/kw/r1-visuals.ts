@@ -1,11 +1,6 @@
-import type { VisualizationSpec } from "@microsoft/fabric-visuals";
-import type { DataTable } from "@microsoft/fabric-visuals-core";
-import { SPARK_SPEC, actualVsBudgetSpec, actualVsBudgetTable, sparkTable as sparkPoints } from "@/lib/kw/charts";
 import { columnIndex, monthKey, numberOrNull, type TableLike } from "@/lib/kw/dax";
 
-/** R-1 data shaping on top of the shared charts in charts.ts. */
-
-export { SPARK_SPEC };
+/** R-1 data shaping (pure, unit tested). */
 
 export interface TrendRow {
     month: string;
@@ -34,18 +29,4 @@ export function readTrend(t: TableLike | undefined): TrendRow[] {
             preliminary: row[s] === "Preliminary",
         }))
         .filter((x) => x.month !== "");
-}
-
-export function sparkTable(rows: TrendRow[], pick: (r: TrendRow) => number | null, label: string): DataTable {
-    return sparkPoints(rows.map((r) => ({ month: r.month, value: pick(r), preliminary: r.preliminary })), label);
-}
-
-export const TREND_SPEC: VisualizationSpec = actualVsBudgetSpec("NOI", "NOI budget", "NOI");
-
-export function trendTable(rows: TrendRow[]): DataTable {
-    return actualVsBudgetTable(
-        rows.map((r) => ({ month: r.month, actual: r.noi, budget: r.noiBudget, preliminary: r.preliminary })),
-        "NOI",
-        "NOI budget",
-    );
 }

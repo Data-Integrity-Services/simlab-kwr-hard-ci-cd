@@ -1,9 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import type { InteractionEvent } from "@microsoft/fabric-visuals-core";
-import { actualVsBudgetSpec, actualVsBudgetTable, varianceBarSpec, varianceBarTable } from "./charts";
-import { clickedCode, rankProperties, readProperties } from "./comparison";
+import { rankProperties, readProperties } from "./comparison";
 import { favourable, readLines, readNoi, readSections } from "./statement";
 
 // Synthetic numbers only (no model data).
@@ -57,46 +54,5 @@ describe("R-3 ranking and drill", () => {
         const rows = readProperties(t);
         expect(rankProperties(rows, "worst").map((r) => r.code)).toEqual(["P3", "P1", "P2", "P4"]);
         expect(rankProperties(rows, "best").map((r) => r.code)).toEqual(["P2", "P1", "P3", "P4"]);
-    });
-    it("reads the property code from a bar click", () => {
-        const events: InteractionEvent[] = [
-            { action: "select", selections: [{ predicates: [{ type: "set", fieldId: "code", values: [{ kind: "value", value: "P3" }] }] }] },
-        ];
-        expect(clickedCode(events)).toBe("P3");
-        expect(clickedCode([{ action: "clear" }])).toBeNull();
-    });
-    it("renders the variance bars without errors", async () => {
-        const rows = rankProperties(readProperties(t), "worst");
-        const result = await renderVisualToSvg(varianceBarSpec(rows.map((r) => r.name)), {
-            data: varianceBarTable(rows.map((r) => ({ code: r.code, name: r.name, variance: r.noiVariance }))),
-            width: 600,
-            height: 260,
-        });
-        expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(result.renderedDataMarkCount).toBeGreaterThan(0);
-    });
-});
-
-describe("actual vs budget chart (R-1, R-4)", () => {
-    const points = Array.from({ length: 24 }, (_, i) => {
-        const d = new Date(Date.UTC(2024, 10 + i, 1));
-        return { month: d.toISOString().slice(0, 10), actual: 100 + i, budget: 98 + i, preliminary: i >= 22 };
-    });
-    it("joins the dashed part to the last closed month", () => {
-        const t = actualVsBudgetTable(points, "NOI T12", "NOI budget T12");
-        // 24 points x 2 series + 1 joining point per series
-        expect(t.rows).toHaveLength(50);
-        const joins = t.rows.filter((r) => r[3] === "Preliminary" && r[4] === "Closed");
-        expect(joins).toHaveLength(2);
-        expect(joins[0][0]).toBe(points[21].month);
-    });
-    it("renders without errors", async () => {
-        const result = await renderVisualToSvg(actualVsBudgetSpec("NOI T12", "NOI budget T12", "NOI"), {
-            data: actualVsBudgetTable(points, "NOI T12", "NOI budget T12"),
-            width: 900,
-            height: 320,
-        });
-        expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(result.renderedDataMarkCount).toBeGreaterThan(0);
     });
 });

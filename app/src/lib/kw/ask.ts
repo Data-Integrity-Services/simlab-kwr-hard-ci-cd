@@ -1,19 +1,8 @@
 import { isFabricDataAgentError, type DataAgentErrorCode, type DataAgentHistoryTurn } from "@microsoft/rayfin-connector-fabric-dataagent";
 import { formatMonth, formatPercent } from "@/lib/kw/format";
+import type { Option } from "@/lib/kw/names";
 
 export const MAX_HISTORY_TURNS = 6;
-
-export const PAGE_TITLES: Record<string, string> = {
-    R1: "Portfolio dashboard",
-    R2: "Income statement",
-    R3: "Property comparison",
-    R4: "Trend",
-    R5: "Occupancy",
-    R6: "Leasing and trade-out",
-    R7: "Arrears",
-    R8: "Data trust",
-    ASK: "Ask the data",
-};
 
 export interface AskContext {
     page: string;
@@ -35,12 +24,7 @@ export interface AskMessage {
     deepLinkUrl?: string;
 }
 
-export interface FilterOption {
-    value: string;
-    label: string;
-}
-
-export function formatOption(code: string | null, options: readonly FilterOption[], fallback?: string): string | undefined {
+export function formatOption(code: string | null, options: readonly Option[], fallback?: string): string | undefined {
     if (!code) return fallback;
     const found = options.find((o) => o.value === code);
     return found ? `${found.label} (${found.value})` : code;

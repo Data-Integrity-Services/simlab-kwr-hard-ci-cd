@@ -1,9 +1,8 @@
 import { columnIndex, numberOrNull, type TableLike } from "@/lib/kw/dax";
+import type { TrustEffect, TrustStatus } from "@/lib/kw/constants";
 import { isPlaceholderCode } from "@/lib/kw/operations";
 
 /** Pure readers and formatting for R-8 Data trust (unit tested). */
-
-export type TrustStatus = "Green" | "Amber" | "Red";
 
 export interface TrustRow {
     code: string;
@@ -33,7 +32,7 @@ export interface IssueRow {
     rule: string;
     check: string;
     entity: string;
-    effect: "Failed" | "Warning" | "Info";
+    effect: TrustEffect;
     message: string;
     failedRows: number | null;
     checkedRows: number | null;
@@ -129,15 +128,3 @@ export function formatAge(hours: number | null): string {
     if (hours < 48) return `${hours.toFixed(1)} h ago`;
     return `${(hours / 24).toFixed(1)} days ago`;
 }
-
-export const STATUS_TONE: Record<TrustStatus, string> = {
-    Green: "bg-favourable text-white",
-    Amber: "bg-caution text-white",
-    Red: "bg-unfavourable text-white",
-};
-
-export const EFFECT_TONE: Record<IssueRow["effect"], string> = {
-    Failed: "border-unfavourable text-unfavourable",
-    Warning: "border-caution text-caution",
-    Info: "border-dis-border text-dis-muted-text",
-};

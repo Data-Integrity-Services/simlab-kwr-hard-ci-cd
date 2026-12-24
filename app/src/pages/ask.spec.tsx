@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { AskInput, DataAgentAnswer } from "@microsoft/rayfin-connector-fabric-dataagent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { KwFilters } from "@/lib/kw/dax";
 import { suggestedQuestions } from "@/lib/kw/ask";
 import { Ask } from "@/pages/ask";
@@ -81,7 +82,11 @@ describe("Ask page", () => {
             isError: false,
         });
 
-        const { rerender } = render(<Ask />);
+        const { rerender } = render(
+            <TooltipProvider>
+                <Ask />
+            </TooltipProvider>,
+        );
         sendQuestion("What is NOI?");
 
         expect(await screen.findByText("NOI is $12.4M YTD.")).toBeInTheDocument();
@@ -106,7 +111,11 @@ describe("Ask page", () => {
             expect(capturedSignal?.aborted).toBe(false);
 
             mockFilterState.filters = { ...mockFilterState.filters, ...change };
-            rerender(<Ask />);
+            rerender(
+                <TooltipProvider>
+                    <Ask />
+                </TooltipProvider>,
+            );
 
             expect(capturedSignal?.aborted).toBe(true);
             expect(screen.queryByText("NOI is $12.4M YTD.")).not.toBeInTheDocument();

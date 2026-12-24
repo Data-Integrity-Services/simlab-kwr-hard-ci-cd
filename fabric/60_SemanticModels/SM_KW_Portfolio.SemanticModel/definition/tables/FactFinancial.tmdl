@@ -1417,6 +1417,371 @@ table FactFinancial
 		displayFolder: Financial\Last year\T12
 		lineageTag: c1ccbf04-95ba-4d27-9a07-b0aba057312e
 
+	/// BR-12: Actual from the first month with actuals to the anchor month (inception to date).
+	measure 'Actual ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Actual], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 5c717caf-f93f-488c-be94-e14bc8e2977d
+
+	/// BR-12: Budget from the first month with actuals to the anchor month (inception to date).
+	measure 'Budget ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 88d961b2-e6b4-4e68-a4e5-57652ea491ec
+
+	/// BR-12: Variance from the first month with actuals to the anchor month (inception to date).
+	measure 'Variance ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 2241b55c-ed13-4617-a3c8-725734ab2b19
+
+	/// BR-12: Total revenue from the first month with actuals to the anchor month (inception to date).
+	measure 'Total revenue ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total revenue], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 72c5406c-07f4-4eae-93b3-c945232004d6
+
+	/// BR-12: Total revenue budget from the first month with actuals to the anchor month (inception to date).
+	measure 'Total revenue budget ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total revenue budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 9d96fdf2-7f0c-4f69-b208-69ef815d5b6a
+
+	/// BR-12: Total revenue variance from the first month with actuals to the anchor month (inception to date).
+	measure 'Total revenue variance ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total revenue variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: b1320a6e-ec89-41d5-8903-c6ed0fb09d82
+
+	/// BR-12: Total operating expenses from the first month with actuals to the anchor month (inception to date).
+	measure 'Total operating expenses ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total operating expenses], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 91fe89e6-19ca-4dcf-ad75-f60b56e55e7c
+
+	/// BR-12: Total operating expenses budget from the first month with actuals to the anchor month (inception to date).
+	measure 'Total operating expenses budget ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total operating expenses budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 4808fa18-472c-414b-bc32-254835e76360
+
+	/// BR-12: Total operating expenses variance from the first month with actuals to the anchor month (inception to date).
+	measure 'Total operating expenses variance ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total operating expenses variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: a987109c-b11a-485f-8fe1-812efc902819
+
+	/// BR-12: NOI from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 3b9526c1-cdc6-4bb7-9410-6f80ca86adca
+
+	/// BR-12: NOI budget from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI budget ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 299a48d3-b135-4ea0-b28f-0765eed1d668
+
+	/// BR-12: NOI variance from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI variance ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI variance], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Financial\ITD
+		lineageTag: 1ab17d84-7335-40e6-a04c-ee58a4bc8882
+
+	/// BR-12: Variance % from the first month with actuals to the anchor month (inception to date).
+	measure 'Variance % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\ITD
+		lineageTag: aaaa8c7e-f5a7-4b84-97e3-7cb32dc3cdee
+
+	/// BR-12: Total revenue variance % from the first month with actuals to the anchor month (inception to date).
+	measure 'Total revenue variance % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total revenue variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\ITD
+		lineageTag: 1d2af553-0afd-4e0f-96f2-979b812c3977
+
+	/// BR-12: Total operating expenses variance % from the first month with actuals to the anchor month (inception to date).
+	measure 'Total operating expenses variance % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total operating expenses variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\ITD
+		lineageTag: 52d3597e-132b-41a9-b9b3-fb45ea8e2656
+
+	/// BR-12: NOI variance % from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI variance % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI variance %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\ITD
+		lineageTag: f33cf65c-029a-4d3c-96d5-7e97ddb27419
+
+	/// BR-12: NOI margin from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI margin ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\ITD
+		lineageTag: df262061-c837-4399-bcba-343b2319e677
+
+	/// BR-12: NOI margin budget from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI margin budget ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI margin budget], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\ITD
+		lineageTag: b6f5c043-6bc3-4927-9344-a7dea18554d2
+
+	/// BR-12: Favourable flag from the first month with actuals to the anchor month (inception to date).
+	measure 'Favourable flag ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\ITD
+		lineageTag: 70183079-0636-4ac2-90c3-7239143b5aac
+
+	/// BR-12: Total revenue favourable flag from the first month with actuals to the anchor month (inception to date).
+	measure 'Total revenue favourable flag ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total revenue favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\ITD
+		lineageTag: 6865d681-1165-4381-938a-6a08ebfd784b
+
+	/// BR-12: Total operating expenses favourable flag from the first month with actuals to the anchor month (inception to date).
+	measure 'Total operating expenses favourable flag ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Total operating expenses favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\ITD
+		lineageTag: 5bbc409d-bdd2-4d6f-8100-ec8996387a93
+
+	/// BR-12: NOI favourable flag from the first month with actuals to the anchor month (inception to date).
+	measure 'NOI favourable flag ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [NOI favourable flag], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0
+		displayFolder: Financial\ITD
+		lineageTag: f745a0a1-230a-4766-9ca7-eced601b4ec1
+
+	/// BR-12: Unmapped amount from the first month with actuals to the anchor month (inception to date).
+	measure 'Unmapped amount ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Unmapped amount], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: #,0.00
+		displayFolder: Data trust
+		lineageTag: 1b4bbc0d-b721-4cb3-9161-b446de052d2c
+
+	/// BR-12: NOI margin over the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'NOI margin LY MTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -12 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete MTD] = 1,
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 271cdac3-ee3c-4c88-a432-e92224ecba0a
+
+	/// NOI margin MTD minus the same period last year, as a difference between two percentages (percentage points).
+	measure 'NOI margin change vs LY MTD' =
+			VAR _ly = [NOI margin LY MTD]
+			RETURN IF ( NOT ISBLANK ( _ly ), [NOI margin MTD] - _ly )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\MTD
+		lineageTag: 86237416-9f6f-4b47-a504-81a3dd3163fe
+
+	/// BR-12: NOI margin over January to the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'NOI margin LY YTD' =
+			VAR _a = [_Anchor month]
+			VAR _s = DATE ( YEAR ( _a ) - 1, 1, 1 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete YTD] = 1,
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 3fa33a80-694a-47fa-b6bf-6e0ee21f4e84
+
+	/// NOI margin YTD minus the same period last year, as a difference between two percentages (percentage points).
+	measure 'NOI margin change vs LY YTD' =
+			VAR _ly = [NOI margin LY YTD]
+			RETURN IF ( NOT ISBLANK ( _ly ), [NOI margin YTD] - _ly )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\YTD
+		lineageTag: 4d26ec80-ee10-4ea4-96ec-7fc00615443f
+
+	/// BR-12: NOI margin over the 12 months ending with the anchor month, one year earlier. Blank when last year's period is not complete.
+	measure 'NOI margin LY T12' =
+			VAR _a = [_Anchor month]
+			VAR _s = EDATE ( _a, -23 )
+			VAR _e = EDATE ( _a, -12 )
+			RETURN
+			    IF (
+			        [_LY complete T12] = 1,
+			        CALCULATE ( [NOI margin], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _s && DimMonth[MonthDate] <= _e )
+			    )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\T12
+		lineageTag: 3f3bb1d0-1ef4-4c55-a29d-4eea166403ba
+
+	/// NOI margin T12 minus the same period last year, as a difference between two percentages (percentage points).
+	measure 'NOI margin change vs LY T12' =
+			VAR _ly = [NOI margin LY T12]
+			RETURN IF ( NOT ISBLANK ( _ly ), [NOI margin T12] - _ly )
+		formatString: 0.0%
+		displayFolder: Financial\Last year\T12
+		lineageTag: e34b4f1b-1eaa-4f6c-bf0c-fc287b47f39e
+
 	column PortfolioKey
 		dataType: int64
 		isHidden

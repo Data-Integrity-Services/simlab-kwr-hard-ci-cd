@@ -1,8 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { BUCKET_BAR_SPEC, SPARK_SPEC, bucketBarTable, multiLineSpec, multiLineTable, propertyCountChanges, sparkTable } from "./charts";
-import { isPlaceholderCode, readByName, readMonths, readRow, sortBy } from "./operations";
+import { isPlaceholderCode, propertyCountChanges, readByName, readMonths, readRow, sortBy } from "./operations";
 
 // Synthetic numbers only (no model data).
 const cols = (names: string[]) => names.map((name) => ({ name }));
@@ -11,23 +9,6 @@ const months = (n: number, prelimFrom = n) =>
         const d = new Date(Date.UTC(2025, 9 + i, 1));
         return { month: d.toISOString().slice(0, 10), preliminary: i >= prelimFrom };
     });
-const svgTexts = (svg: string) => (svg.match(/<text[^>]*>[^<]*<\/text>/g) ?? []).map((t) => t.replace(/<[^>]+>/g, ""));
-
-describe("KPI sparkline", () => {
-    it("draws the line only: no axis labels, titles or any other text", async () => {
-        const pts = months(13, 11).map((m, i) => ({ ...m, value: 100 + i }));
-        const r = await renderVisualToSvg(SPARK_SPEC, { data: sparkTable(pts, "NOI"), width: 240, height: 70 });
-        expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(svgTexts(r.svg)).toEqual([]);
-        expect(r.renderedDataMarkCount).toBeGreaterThan(0);
-    });
-    it("marks preliminary months and joins them to the last closed month", () => {
-        const pts = months(13, 11).map((m, i) => ({ ...m, value: 100 + i }));
-        const t = sparkTable(pts, "NOI");
-        expect(t.rows).toHaveLength(14);
-        expect(t.rows.filter((r) => r[3] === "Preliminary")).toHaveLength(2);
-    });
-});
 
 describe("property count changes", () => {
     it("finds the month inactive properties stop reporting", () => {
@@ -59,25 +40,9 @@ describe("R-5 to R-7 readers", () => {
     });
 });
 
-describe("R-5 to R-7 charts render", () => {
-    it("multi-line percentages", async () => {
-        const labels = ["Physical occupancy %", "Leased %"];
-        const pts = months(13, 12).map((m, i) => ({ ...m, values: { [labels[0]]: 0.95 + i / 1000, [labels[1]]: 0.93 + i / 1000 } }));
-        const r = await renderVisualToSvg(
-            multiLineSpec(labels.map((label, i) => ({ label, colour: i ? "#2a6fdb" : "#22406e" })), "Share"),
-            { data: multiLineTable(pts, labels), width: 800, height: 300 },
-        );
-        expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(r.renderedDataMarkCount).toBeGreaterThan(0);
-    });
-    it("arrears by age bucket, current vs former", async () => {
-        const data = bucketBarTable([
-            { tenants: "Current tenants", buckets: [400, 70, 12, 3] },
-            { tenants: "Former tenants", buckets: [48, 70, 62, 25] },
-        ]);
-        expect(data.rows).toHaveLength(8);
-        const r = await renderVisualToSvg(BUCKET_BAR_SPEC, { data, width: 600, height: 320 });
-        expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(r.renderedDataMarkCount).toBe(8);
+describe("charts by name (UI feedback step 4)", () => {
+    it("keeps two properties with the same name apart", () => {
+        const t = { columns: [{ name: "PropertyCode" }, { name: "PropertyName" }, { name: "V" }], rows: [["p1", "Westlake", 1], ["p2", "Westlake", 2], ["p3", "Elm", 3]] };
+        expect(readByName(t, "PropertyCode", "PropertyName", ["V"] as const).map((r) => r.name)).toEqual(["Westlake (p1)", "Westlake (p2)", "Elm"]);
     });
 });

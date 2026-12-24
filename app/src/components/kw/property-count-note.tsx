@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import { propertyCountChanges } from "@/lib/kw/charts";
+import { propertyCountChanges } from "@/lib/kw/operations";
 import { formatMonth } from "@/lib/kw/format";
 
 /**

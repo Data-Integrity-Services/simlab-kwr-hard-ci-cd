@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FabricDataAgentError, type DataAgentErrorCode } from "@microsoft/rayfin-connector-fabric-dataagent";
+import { PAGE_TITLE } from "@/lib/kw/constants";
 import {
     askErrorMessage,
     buildQuestion,
     formatKpiValue,
     formatOption,
     MAX_HISTORY_TURNS,
-    PAGE_TITLES,
     safeHttpsUrl,
     suggestedQuestions,
     toHistory,
@@ -16,8 +16,8 @@ import {
 describe("ask helpers", () => {
     it("exposes page titles and history turn limit", () => {
         expect(MAX_HISTORY_TURNS).toBe(6);
-        expect(PAGE_TITLES.R1).toBe("Portfolio dashboard");
-        expect(PAGE_TITLES.ASK).toBe("Ask the data");
+        expect(PAGE_TITLE.R1).toBe("Portfolio dashboard");
+        expect(PAGE_TITLE.ASK).toBe("Ask the data");
     });
 
     it("formats filter options with label and code or falls back", () => {
