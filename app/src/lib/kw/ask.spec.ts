@@ -39,6 +39,7 @@ describe("ask helpers", () => {
         expect(formatKpiValue("$71.2M")).toBe("$71.2M");
         expect(formatKpiValue(0.6134, "0.0%")).toBe("61.3%");
         expect(formatKpiValue(-0.0003, "0.0%")).toBe("0.0%");
+        expect(formatKpiValue(-0.2, "#,0")).toBe("0");
         expect(formatKpiValue(1234.6, "#,0")).toBe("1,235");
         expect(formatKpiValue(42)).toBe("42");
     });
@@ -125,6 +126,11 @@ describe("ask helpers", () => {
             { role: "user", content: "Q4" },
             { role: "assistant", content: "A4" },
         ]);
+        expect(toHistory(messages, 3)).toEqual([
+            { role: "user", content: "Q4" },
+            { role: "assistant", content: "A4" },
+        ]);
+        expect(toHistory(messages, 1)).toEqual([]);
         expect(toHistory(messages, 0)).toEqual([]);
     });
 
@@ -189,8 +195,11 @@ describe("ask helpers", () => {
 
     it("allows only https URLs in safeHttpsUrl", () => {
         expect(safeHttpsUrl("https://app.fabric.microsoft.com/groups/1")).toBe("https://app.fabric.microsoft.com/groups/1");
+        expect(safeHttpsUrl(" https://app.fabric.microsoft.com/x ")).toBe("https://app.fabric.microsoft.com/x");
         expect(safeHttpsUrl("http://app.fabric.microsoft.com")).toBeUndefined();
         expect(safeHttpsUrl("javascript:alert(1)")).toBeUndefined();
+        expect(safeHttpsUrl("https:foo")).toBeUndefined();
+        expect(safeHttpsUrl("https://user:pass@app.fabric.microsoft.com/x")).toBeUndefined();
         expect(safeHttpsUrl("not-a-url")).toBeUndefined();
         expect(safeHttpsUrl(undefined)).toBeUndefined();
     });
