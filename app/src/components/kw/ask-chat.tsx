@@ -174,18 +174,19 @@ export function AskChat({
                     <textarea
                         ref={inputRef}
                         aria-label="Ask a question"
-                        rows={2}
+                        rows={1}
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         onKeyDown={onKeyDown}
                         placeholder="Ask a question about the data…"
-                        className="min-w-0 flex-1 resize-none rounded-lg border border-input bg-white px-3 py-2 text-sm text-foreground placeholder:text-dis-muted-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-input bg-white px-3 py-2.5 text-sm text-foreground placeholder:text-dis-muted-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     <div className="flex items-center gap-1.5">
                         {messages.length > 0 && !isAsking && (
                             <Button
                                 type="button"
                                 variant="ghost"
+                                className="h-11"
                                 onClick={() => {
                                     reset();
                                     inputRef.current?.focus();
@@ -198,6 +199,7 @@ export function AskChat({
                             <Button
                                 type="button"
                                 variant="outline"
+                                className="h-11 px-5"
                                 onClick={() => {
                                     stop();
                                     inputRef.current?.focus();
@@ -206,7 +208,7 @@ export function AskChat({
                                 Stop
                             </Button>
                         ) : (
-                            <Button type="submit" disabled={disabled || !draft.trim()}>
+                            <Button type="submit" className="h-11 px-5" disabled={disabled || !draft.trim()}>
                                 Send
                             </Button>
                         )}
