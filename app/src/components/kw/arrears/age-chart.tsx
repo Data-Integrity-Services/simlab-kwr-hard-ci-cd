@@ -17,7 +17,7 @@ import { formatAmount, formatMoneyShort } from "@/lib/kw/format";
 const SHORT: Record<string, string> = { [TENANT_LABEL.current]: "Current", [TENANT_LABEL.former]: "Former" };
 const tip = (p: AgePart) => ({ title: p.bucket, note: "past due", rows: [{ label: "Arrears", value: formatAmount(p.amount), colour: p.colour }] });
 const COLUMNS: ExportColumn<Pick<AgePart, "bucket" | "amount">>[] = [{ label: "Days past due", value: (p) => p.bucket }, { label: "Arrears", kind: "amount", value: (p) => p.amount }];
-const HELP = "Days past due at the selected month end. Darker is older. Choose current or former tenants to see their mix.";
+const HELP = "Days past due at the selected month end. Yellow is up to 30 days; for the rest, darker is older. Choose current or former tenants to see their mix.";
 
 /** Donut of arrears by days past due, for all, current or former tenants. Every amount and the total come from the model. */
 export function ArrearsAgeChart({ tenants, allTenants, loading }: { tenants: TenantRow[]; allTenants: TenantRow | undefined; loading: boolean }) {

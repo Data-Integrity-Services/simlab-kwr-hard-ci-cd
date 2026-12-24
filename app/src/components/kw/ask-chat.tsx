@@ -208,7 +208,7 @@ export function AskChat({
                                 Stop
                             </Button>
                         ) : (
-                            <Button type="submit" className="h-11 px-5" disabled={disabled || !draft.trim()}>
+                            <Button type="submit" className="h-11 bg-[var(--brand-yellow)] px-5 text-dis-navy hover:bg-[var(--brand-yellow)]/85" disabled={disabled || !draft.trim()}>
                                 Send
                             </Button>
                         )}

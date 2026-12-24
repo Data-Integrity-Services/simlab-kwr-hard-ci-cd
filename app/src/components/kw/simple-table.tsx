@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AskTablePreview } from "@/components/kw/ask-table-preview";
 import { CardActions } from "@/components/kw/card-actions";
 import { CardHeading } from "@/components/kw/card-heading";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
@@ -48,33 +49,36 @@ export function SimpleTable<T>({
                 {c.render ? c.render(row) : displayValue(c.value(row), c.kind)}
             </TableCell>
         ));
+    const table = (
+        <Table aria-label={title}>
+            <TableHeader className="sticky top-0 z-[1] bg-white shadow-[0_1px_0_var(--color-dis-border)]">
+                <TableRow>
+                    {columns.map((c) => (
+                        <TableHead key={c.key} className={cn("align-bottom whitespace-normal", numeric(c) && "text-right")}>
+                            {c.label}
+                        </TableHead>
+                    ))}
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {rows.map((r) => (
+                    <TableRow key={rowKey(r)}>{cells(r)}</TableRow>
+                ))}
+                {footer && <TableRow className="border-t-2 border-dis-navy/30">{cells(footer, true)}</TableRow>}
+            </TableBody>
+        </Table>
+    );
     return (
         <Card className="gap-2 py-4">
             <CardHeader className="px-4">
                 <CardHeading title={title} help={help} />
                 <CardAction>
-                    <CardActions title={title} help={help} kind="table" data={tableData} period={period} ask={ask} loading={loading} error={error} empty={rows.length === 0} />
+                    <CardActions title={title} help={help} kind="table" data={tableData} preview={<AskTablePreview>{table}</AskTablePreview>} period={period} ask={ask} loading={loading} error={error} empty={rows.length === 0} />
                 </CardAction>
             </CardHeader>
             {/* one scroll area (not the inner one of Table), so the header stays in view and a scrollbar is never out of sight */}
             <CardContent className="max-h-[520px] overflow-auto px-0 [&_[data-slot=table-container]]:overflow-visible [&_:is(td,th):first-child]:pl-4 [&_:is(td,th):last-child]:pr-4">
-                <Table>
-                    <TableHeader className="sticky top-0 z-[1] bg-white shadow-[0_1px_0_var(--color-dis-border)]">
-                        <TableRow>
-                            {columns.map((c) => (
-                                <TableHead key={c.key} className={cn("align-bottom whitespace-normal", numeric(c) && "text-right")}>
-                                    {c.label}
-                                </TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.map((r) => (
-                            <TableRow key={rowKey(r)}>{cells(r)}</TableRow>
-                        ))}
-                        {footer && <TableRow className="border-t-2 border-dis-navy/30">{cells(footer, true)}</TableRow>}
-                    </TableBody>
-                </Table>
+                {table}
             </CardContent>
         </Card>
     );

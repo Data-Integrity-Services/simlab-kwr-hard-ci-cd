@@ -67,7 +67,7 @@ export interface AgePart {
 
 /** Donut parts for one group of tenants: the model amount per age bucket, darker = older. */
 export const ageParts = (values: Record<(typeof BUCKET_KEYS)[number], number | null>): AgePart[] =>
-    BUCKET_KEYS.map((k, i) => ({ bucket: `${AGE_BUCKETS[i]} days`, amount: values[k], colour: shade((i + 1) / BUCKET_KEYS.length) }));
+    BUCKET_KEYS.map((k, i) => ({ bucket: `${AGE_BUCKETS[i]} days`, amount: values[k], colour: i === 0 ? COLOURS.second : shade((i + 1) / BUCKET_KEYS.length) }));
 
 /** Data trust: the limit that the hours since the last load have passed. */
 export const loadAgeBand = (hours: number) => LOAD_AGE_SERIES[hours > LOAD_AGE_RED ? 2 : hours > LOAD_AGE_AMBER ? 1 : 0];

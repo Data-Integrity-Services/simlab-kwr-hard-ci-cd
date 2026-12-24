@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
 import { AskDialog } from "@/components/kw/ask-dialog";
-import { AskTablePreview } from "@/components/kw/ask-table-preview";
 import { useAskContext } from "@/hooks/use-ask-context";
 import { formatExportTable } from "@/lib/kw/ask";
 import { dataAgentOn } from "@/lib/kw/env";
@@ -64,7 +63,7 @@ function AskButtonControl({ title, help, kind, data, preview, period, month }: A
                 title={title}
                 context={context}
                 triggerRef={triggerRef}
-                preview={preview ?? (table && <AskTablePreview table={table} title={title} />)}
+                preview={preview}
             />
         </>
     );

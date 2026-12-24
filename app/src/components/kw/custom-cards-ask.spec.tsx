@@ -176,7 +176,7 @@ describe("custom cards Ask AI integration", () => {
         const prompt = await sendQuestion(dialog, "Explain arrears");
         expect(prompt).toContain("Page: Arrears");
         expect(prompt).toContain("Period: Month end");
-        expect(prompt).toContain("About: Days past due at the selected month end. Darker is older. Choose current or former tenants to see their mix.");
+        expect(prompt).toContain("About: Days past due at the selected month end. Yellow is up to 30 days; for the rest, darker is older. Choose current or former tenants to see their mix.");
         expect(prompt).toContain("Days past due | Arrears");
         expect(prompt).toContain("0-30 days | $100,000.00");
         expect(prompt).toContain("Total arrears | $150,000.00");
@@ -257,6 +257,9 @@ describe("custom cards Ask AI integration", () => {
         expectCleanDialog(dialog, "Statement");
         const rows = within(dialog).getByRole("table", { name: "Statement" });
         expect(within(rows).getAllByText("Gross rent").length).toBeGreaterThan(0);
+        expect(within(rows).getAllByText("$5,000.00")[0]).toHaveClass("text-favourable");
+        expect(within(rows).getByText("4100 · Base rent")).toBeInTheDocument();
+        expect(within(rows).queryByRole("button")).toBeNull();
 
         const prompt = await sendQuestion(dialog, "Explain revenue");
         expect(prompt).toContain("Page: Income statement");
@@ -288,6 +291,8 @@ describe("custom cards Ask AI integration", () => {
         expectCleanDialog(dialog, "By property");
         const rows = within(dialog).getByRole("table", { name: "By property" });
         expect(within(rows).getByText("Oak")).toBeInTheDocument();
+        expect(within(rows).getByText("$5,000.00")).toHaveClass("text-favourable");
+        expect(within(rows).queryByRole("link")).toBeNull();
 
         const prompt = await sendQuestion(dialog, "Which property is worst?");
         expect(prompt).toContain("Page: Property comparison");

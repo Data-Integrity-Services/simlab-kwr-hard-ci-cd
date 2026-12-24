@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AskTablePreview } from "@/components/kw/ask-table-preview";
 import { AskButton } from "@/components/kw/ask-button";
 import type { PageId } from "@/lib/kw/constants";
 import type { KwFilters } from "@/lib/kw/dax";
@@ -135,6 +136,18 @@ describe("AskButton", () => {
                 title="Property summary"
                 kind="table"
                 data={data}
+                preview={
+                    <AskTablePreview>
+                        <table aria-label="Property summary">
+                            <tbody>
+                                <tr>
+                                    <td>Property 2</td>
+                                    <td>$2,000.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </AskTablePreview>
+                }
             />,
         );
 

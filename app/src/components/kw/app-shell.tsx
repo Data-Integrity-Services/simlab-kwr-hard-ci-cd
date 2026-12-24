@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { BarChart3, Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
+import { Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
 import {
     Sidebar,
     SidebarContent,
@@ -29,12 +29,32 @@ const PAGES: { id: PageId; icon: typeof LayoutDashboard }[] = [
     { id: "R5", icon: Home },
     { id: "R6", icon: KeyRound },
     { id: "R7", icon: Wallet },
-    { id: "R8", icon: ShieldCheck },
     { id: "VO", icon: TrendingDown },
+];
+
+/** At the bottom of the sidebar. */
+const BOTTOM_PAGES: typeof PAGES = [
+    { id: "R8", icon: ShieldCheck },
     { id: "ASK", icon: MessageSquare },
 ];
 
-/** DEV, TEST and UNKNOWN get a coloured stripe; PROD shows the version only in the sidebar footer. */
+function PageMenu({ pages }: { pages: typeof PAGES }) {
+    const { page, setPage } = useFilters();
+    return (
+        <SidebarMenu>
+            {pages.map((p) => (
+                <SidebarMenuItem key={p.id}>
+                    <SidebarMenuButton isActive={page === p.id} tooltip={PAGE_TITLE[p.id]} onClick={() => setPage(p.id)}>
+                        <p.icon />
+                        <span>{PAGE_TITLE[p.id]}</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
+    );
+}
+
+/** DEV, TEST and UNKNOWN get a coloured stripe with the version; PROD has none. */
 export function EnvBanner() {
     if (APP_ENV === "PROD") return null;
     return (
@@ -63,8 +83,6 @@ export function EnvBanner() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-    const { page, setPage } = useFilters();
-    const pages = dataAgentOn ? PAGES : PAGES.filter((p) => p.id !== "ASK");
     useEffect(() => {
         document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}${BRAND.name}`;
     }, []);
@@ -89,30 +107,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <SidebarContent>
                             <SidebarGroup>
                                 <SidebarGroupContent>
-                                    <SidebarMenu>
-                                        {pages.map((p) => (
-                                            <SidebarMenuItem key={p.id}>
-                                                <SidebarMenuButton
-                                                    isActive={page === p.id}
-                                                    tooltip={PAGE_TITLE[p.id]}
-                                                    onClick={() => setPage(p.id)}
-                                                >
-                                                    <p.icon />
-                                                    <span>{PAGE_TITLE[p.id]}</span>
-                                                </SidebarMenuButton>
-                                            </SidebarMenuItem>
-                                        ))}
-                                    </SidebarMenu>
+                                    <PageMenu pages={PAGES} />
                                 </SidebarGroupContent>
                             </SidebarGroup>
                         </SidebarContent>
-                        <SidebarFooter className="px-4 py-3 text-xs text-sidebar-foreground/70">
-                            <div className="flex items-center gap-2">
-                                <BarChart3 className="size-3.5" aria-hidden />
-                                <span>
-                                    {APP_ENV} · v{APP_VERSION} ({APP_COMMIT})
-                                </span>
-                            </div>
+                        <SidebarFooter className="pb-4">
+                            <PageMenu pages={dataAgentOn ? BOTTOM_PAGES : BOTTOM_PAGES.filter((p) => p.id !== "ASK")} />
                         </SidebarFooter>
                     </Sidebar>
                     <SidebarInset className="min-h-0 overflow-auto bg-dis-page">{children}</SidebarInset>
