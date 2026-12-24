@@ -3,7 +3,7 @@ import {
     columnIndex, daxDate, daxString, filterArgs, monthKey, periodMeasure,
     r1Query, r2AccountsQuery, r2LinesQuery, r2NoiQuery, r2SectionsQuery, r3Query, r4Query,
     reportingMonthQuery, type KwFilters, r5ByPropertyQuery, r5ByUnitTypeQuery, r5TotalsQuery,
-    r5TrendQuery, r6ByPropertyQuery, r6TotalsQuery, r6TrendQuery, r7ByPropertyQuery, r7ByTenantQuery, r7TotalsQuery,
+    r5TrendQuery, r6ByPropertyQuery, r6TotalsQuery, r6TrendQuery, r7ByPropertyQuery, r7ByTenantQuery, r7TotalsQuery, r8IssuesQuery,
 } from "./dax";
 
 const base: KwFilters = { portfolio: null, property: null, month: "2026-10-01", period: "YTD" };
@@ -61,6 +61,32 @@ describe("R-1 query", () => {
         expect(q).toContain('CALCULATE ( [NOI T12], TREATAS ( { "C" }, DimPortfolio[PortfolioCode] ), TREATAS ( { DATE ( 2026, 10, 1 ) }, DimMonth[MonthDate] ) )');
         expect(q).toContain('"kpi_noi", _k_noi');
         expect(q).toContain('"NOI", [NOI]');
+    });
+});
+
+describe("ITD (inception to date, model v8)", () => {
+    const itd: KwFilters = { ...base, period: "ITD" };
+    it("every page with a period uses the ITD measures, and only the month as anchor", () => {
+        const expected: [string, string][] = [
+            [r1Query(itd), "[NOI margin budget ITD]"], [r2LinesQuery(itd), "[Actual ITD]"], [r2SectionsQuery(itd), "[Total revenue variance % ITD]"], [r2NoiQuery(itd), "[Unmapped amount ITD]"],
+            [r3Query(itd), "[NOI variance ITD]"], [r5TotalsQuery(itd), "[Leased % ITD]"], [r5ByUnitTypeQuery(itd), "[Physical occupancy % ITD]"], [r6ByPropertyQuery(itd), "[Trade-out % (blended) ITD]"],
+        ];
+        for (const [q, m] of expected) {
+            expect(q).toContain(m);
+            expect(q).not.toMatch(/ (MTD|YTD|T12)\]/);
+        }
+    });
+    it("the dashboard leaves out last year for ITD and asks for it, NOI margin too, otherwise", () => {
+        expect(r1Query(itd)).not.toMatch(/ LY|kpi_\w*Ly/);
+        expect(r1Query(base)).toContain("[NOI margin LY YTD]");
+        expect(r1Query(base)).toContain("[NOI margin change vs LY YTD]");
+    });
+    it("the filters read where ITD starts from the model", () => {
+        expect(reportingMonthQuery(itd)).toContain('"First month", [First month with actuals]');
+    });
+    it("Data trust counts rule results with one model measure (BI-03)", () => {
+        expect(r8IssuesQuery(base)).toContain('"Results", [DQ rule results]');
+        expect(r8IssuesQuery(base)).not.toMatch(/\] \+ \[/);
     });
 });
 

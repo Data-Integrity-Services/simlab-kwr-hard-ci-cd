@@ -16,7 +16,7 @@ export function useIncomeStatement() {
     const noi = useMemo(() => readNoi(noiQ.table), [noiQ.table]);
     const prior = filters.month ? priorPeriod(filters.month, filters.period) : null;
     return {
-        /** First and last month of the same period last year. */
+        /** First and last month of the same period last year; null for ITD. */
         prior,
         /** False when the model has no complete period last year (LY measures are blank); the comparison is then left out. */
         hasPrior: noi !== undefined && noi.prior !== null,

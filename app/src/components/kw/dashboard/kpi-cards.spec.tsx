@@ -12,7 +12,7 @@ const VALUES: Partial<Record<keyof typeof R1_KPI_MEASURES, number>> = {
     revenue: 174.4e6, revenueBudget: 172.1e6, revenueVariance: 2.3e6, revenueVariancePct: 0.014, revenueFavourable: 1,
     opex: 67.6e6, opexBudget: 67.7e6, opexVariance: -0.1e6, opexVariancePct: -0.002, opexFavourable: 1,
     noi: 106.8e6, noiBudget: 104.4e6, noiVariance: 2.4e6, noiVariancePct: 0.024, noiFavourable: 1, noiMargin: 0.613, noiMarginBudget: 0.606,
-    revenueLy: 172.1e6, revenueLyChange: 2.3e6, revenueLyChangePct: 0.013, opexLy: 66.6e6, opexLyChange: 0.9e6, opexLyChangePct: 0.014, noiLy: 105.5e6, noiLyChange: 1.3e6, noiLyChangePct: 0.0125,
+    revenueLy: 172.1e6, revenueLyChange: 2.3e6, revenueLyChangePct: 0.013, opexLy: 66.6e6, opexLyChange: 0.9e6, opexLyChangePct: 0.014, noiLy: 105.5e6, noiLyChange: 1.3e6, noiLyChangePct: 0.0125, noiMarginLy: 0.609, noiMarginLyChange: 0.004,
 };
 const table = (keep: (k: string) => boolean) => {
     const keys = Object.keys(R1_KPI_MEASURES).filter(keep) as (keyof typeof R1_KPI_MEASURES)[];
@@ -27,7 +27,8 @@ describe("dashboard KPI cards", () => {
     });
     it("shows the change against budget and last year; more expense is red", () => {
         show(() => true);
-        expect(screen.getAllByText(/vs last year/)).toHaveLength(3);
+        expect(screen.getAllByText(/vs last year/)).toHaveLength(4);
+        expect(screen.getByText("NOI margin").closest("[data-kpi]")!.textContent).toContain("▲ +0.4 ptsvs last year 60.9%");
         const opex = screen.getByText("Total operating expenses").closest("[data-kpi]")!;
         expect(opex.textContent).toContain("▲ +1.4%+$900.0K vs last year");
         expect(opex.querySelector(".text-unfavourable")?.textContent).toBe("▲ +1.4%");

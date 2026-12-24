@@ -62,15 +62,16 @@ const priorLabel = (p: { start: string; end: string }) => (p.start === p.end ? f
 
 export function LastYearChart({ lines, noi, prior, hasPrior, isLoading }: IncomeStatementData) {
     const bars = useMemo(() => differenceBars(lines, "prior"), [lines]);
-    const label = prior ? priorLabel(prior) : "";
+    const against = prior ? `Against ${priorLabel(prior)}.` : "Inception to date starts with the first month of data.";
+    const missing = prior ? `No complete period last year${noi?.firstMonth ? `: the data starts in ${formatMonth(noi.firstMonth)}` : ""}.` : "Inception to date has no earlier period to compare with.";
     return (
         <DifferenceChart
             title="Change from the same period last year"
-            help={hasPrior ? `Against ${label}. NOI ${signed(noi?.change)} (${formatChangePercent(noi?.changePct)}).` : `Against ${label}.`}
+            help={hasPrior ? `${against} NOI ${signed(noi?.change)} (${formatChangePercent(noi?.changePct)}).` : against}
             baseLabel="Last year"
             bars={bars}
             loading={isLoading}
-            message={hasPrior ? undefined : `No complete period last year${noi?.firstMonth ? `: the data starts in ${formatMonth(noi.firstMonth)}` : ""}.`}
+            message={hasPrior ? undefined : missing}
         />
     );
 }

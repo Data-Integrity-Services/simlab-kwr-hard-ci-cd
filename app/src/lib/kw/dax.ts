@@ -6,11 +6,14 @@
  * query as the signed-in user, and the model's RLS roles decide what that user sees.
  * These filters are only the user's own choices.
  *
- * Only model measures are used (names from model_plan.md, v3).
+ * Only model measures are used (BI-03, model v8).
  */
 
-export type Period = "MTD" | "YTD" | "T12";
-export const PERIODS: readonly Period[] = ["MTD", "YTD", "T12"];
+export type Period = "MTD" | "YTD" | "T12" | "ITD";
+export const PERIODS: readonly Period[] = ["MTD", "YTD", "T12", "ITD"];
+
+/** ITD (inception to date) starts at the first month with actuals, so it has no earlier period and the model has no LY measures for it. */
+export const hasLastYear = (period: Period): boolean => period !== "ITD";
 
 export interface KwFilters {
     /** DimPortfolio[PortfolioCode], or null for all the user may see. */
@@ -85,9 +88,9 @@ FILTER (
 )
 ORDER BY DimMonth[MonthDate] DESC`;
 
-/** BR-11: the default month = [Reporting month] for the current portfolio/property, no month filter. */
+/** BR-11: the default month = [Reporting month] for the current portfolio/property, no month filter. Also where ITD starts. */
 export function reportingMonthQuery(f: KwFilters): string {
-    return `EVALUATE\n${withFilters(`ROW ( "Reporting month", [Reporting month] )`, filterArgs(f, { month: false }))}`;
+    return `EVALUATE\n${withFilters(`ROW ( "Reporting month", [Reporting month], "First month", [First month with actuals] )`, filterArgs(f, { month: false }))}`;
 }
 
 // ---------------------------------------------------------------- R-1 Portfolio dashboard
@@ -120,9 +123,13 @@ export const R1_KPI_MEASURES = {
     noiLyChangePct: "NOI change % vs LY",
     noiMargin: "NOI margin",
     noiMarginBudget: "NOI margin budget",
+    noiMarginLy: "NOI margin LY",
+    noiMarginLyChange: "NOI margin change vs LY",
     unmapped: "Unmapped amount",
 } as const;
 export type R1KpiKey = keyof typeof R1_KPI_MEASURES;
+/** Last-year columns: not asked for when the period has no last year, and blank when last year is not complete. */
+export const isLastYearKey = (key: string): boolean => key.includes("Ly");
 
 /**
  * R-1 in one query: the 13-month trend (chart and sparklines) with the KPI values as constant columns.
@@ -134,12 +141,13 @@ export function r1Query(f: KwFilters, months = 13): string {
     const ctx = filterArgs(f, { month: false });
     const anchor = f.month ? daxDate(f.month) : `CALCULATE ( [Reporting month]${ctx.map((a) => `, ${a}`).join("")} )`;
     const kpiCtx = filterArgs(f, { month: true }); // the month filter only when picked
-    const vars = Object.entries(R1_KPI_MEASURES).map(
+    const kpis = Object.entries(R1_KPI_MEASURES).filter(([key]) => hasLastYear(f.period) || !isLastYearKey(key));
+    const vars = kpis.map(
         ([key, m]) => `    VAR _k_${key} = CALCULATE ( ${periodMeasure(m, f.period)}${kpiCtx.map((a) => `, ${a}`).join("")} )`,
     );
     const status = `CALCULATE ( [Period status]${ctx.map((a) => `, ${a}`).join("")}, TREATAS ( { _a }, DimMonth[MonthDate] ) )`;
     const window = `FILTER ( ALL ( DimMonth[MonthDate] ), DimMonth[MonthDate] > EDATE ( _a, -${months} ) && DimMonth[MonthDate] <= _a )`;
-    const kpiCols = Object.keys(R1_KPI_MEASURES).map((key) => `"kpi_${key}", _k_${key}`);
+    const kpiCols = kpis.map(([key]) => `"kpi_${key}", _k_${key}`);
     return `DEFINE
     VAR _a = ${anchor}
 ${vars.join("\n")}
@@ -175,16 +183,20 @@ export type Section = (typeof SECTIONS)[number];
 
 /**
  * Amounts for one subject, all from model measures. Last year (LY, model v7) is the same period one year
- * earlier; the model leaves LY and the change blank when the data does not cover that whole period.
+ * earlier; the model leaves LY and the change blank when the data does not cover that whole period. ITD has no last year.
  */
 const amounts = (subject: string, p: Period, budget: { budget: string; variance: string; variancePct: string }) =>
     `"Actual", ${periodMeasure(subject, p)},
     "Budget", ${periodMeasure(budget.budget, p)},
     "Variance", ${periodMeasure(budget.variance, p)},
-    "VariancePct", ${periodMeasure(budget.variancePct, p)},
+    "VariancePct", ${periodMeasure(budget.variancePct, p)}${
+        hasLastYear(p)
+            ? `,
     "Prior", ${periodMeasure(`${subject} LY`, p)},
     "Change", ${periodMeasure(`${subject} change vs LY`, p)},
-    "ChangePct", ${periodMeasure(`${subject} change % vs LY`, p)}`;
+    "ChangePct", ${periodMeasure(`${subject} change % vs LY`, p)}`
+            : ""
+    }`;
 
 const pMeasures = (f: KwFilters) => amounts("Actual", f.period, { budget: "Budget", variance: "Variance", variancePct: "Variance %" });
 
@@ -454,7 +466,7 @@ SUMMARIZECOLUMNS (
         "DataQualityIssue[trust_effect]",
         "DataQualityIssue[message]",
         ...trustArgs(f),
-        `"Results", [DQ errors] + [DQ warnings] + [DQ information]`,
+        `"Results", [DQ rule results]`,
         `"FailedRows", [DQ failed rows]`,
         `"CheckedRows", [DQ checked rows]`,
     ].join(",\n    ")}

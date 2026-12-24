@@ -55,6 +55,9 @@ export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | un
                                 text={`vs budget ${formatPercent(k.noiMarginBudget)}`}
                             />
                         )}
+                        {k.noiMarginLyChange !== null && (
+                            <ChangeLine change={formatPoints(k.noiMarginLyChange)} flag={k.noiMarginLyChange >= 0 ? 1 : -1} text={`vs last year ${formatPercent(k.noiMarginLy)}`} />
+                        )}
                     </Kpi>
                 </>
             )}

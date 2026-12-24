@@ -8,9 +8,17 @@ import { formatMonth } from "@/lib/kw/format";
 
 const ALL = "__all__";
 
+/** Shown when the pointer is on a period tab. */
+const PERIOD_HELP: Record<Period, string> = {
+    MTD: "Month to date: the selected month",
+    YTD: "Year to date: January to the selected month",
+    T12: "Trailing 12 months, ending with the selected month",
+    ITD: "Inception to date: the first month with actuals to the selected month",
+};
+
 /** Shared filters shown on every page (app_plan.md section 5). */
 export function FilterBar() {
-    const { filters, reportingMonth, portfolios, properties, months, setPortfolio, setProperty, setMonth, setPeriod, page } =
+    const { filters, reportingMonth, firstMonth, portfolios, properties, months, setPortfolio, setProperty, setMonth, setPeriod, page } =
         useFilters();
     // R-3 compares all properties; R-4 shows months and R-7 month-end balances, not a period.
     const propertyOff = page === "R3" || page === "R8"; // R-8 is per portfolio
@@ -74,7 +82,7 @@ export function FilterBar() {
                 <Tabs value={filters.period} onValueChange={(v) => setPeriod(v as Period)}>
                     <TabsList>
                         {PERIODS.map((p) => (
-                            <TabsTrigger key={p} value={p} disabled={periodOff}>
+                            <TabsTrigger key={p} value={p} disabled={periodOff} title={PERIOD_HELP[p]}>
                                 {p}
                             </TabsTrigger>
                         ))}
@@ -82,6 +90,7 @@ export function FilterBar() {
                 </Tabs>
             </Field>
             <div className="mb-1.5 ml-auto flex items-center gap-2 text-xs text-dis-muted-text">
+                {!periodOff && filters.period === "ITD" && firstMonth && <span>ITD from {formatMonth(firstMonth)}</span>}
                 {reportingMonth && filters.month !== reportingMonth && <span>Reporting month: {formatMonth(reportingMonth)}</span>}
                 {preliminary && (
                     <Badge className="bg-env-dev text-white" title="This month is after the reporting month (BR-11)">

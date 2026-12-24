@@ -1,4 +1,4 @@
-import { SECTIONS, columnIndex, monthKey, numberOrNull, optional, type Period, type Section, type TableLike } from "@/lib/kw/dax";
+import { SECTIONS, columnIndex, hasLastYear, monthKey, numberOrNull, optional, type Period, type Section, type TableLike } from "@/lib/kw/dax";
 
 /** Shaping of the R-2 income statement rows (kept pure so it can be unit tested). */
 
@@ -103,8 +103,9 @@ export function readNoi(t: TableLike | undefined): NoiRow | undefined {
     };
 }
 
-/** First and last month of the same period last year. */
-export function priorPeriod(month: string, period: Period): { start: string; end: string } {
+/** First and last month of the same period last year; null for ITD, which has none. */
+export function priorPeriod(month: string, period: Period): { start: string; end: string } | null {
+    if (!hasLastYear(period)) return null;
     const [y, m] = month.split("-").map(Number);
     const key = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex, 1)).toISOString().slice(0, 10);
     const end = key(y - 1, m - 1);

@@ -4,6 +4,7 @@ import {
     columnIndex,
     monthKey,
     monthsQuery,
+    optional,
     portfoliosQuery,
     propertiesQuery,
     reportingMonthQuery,
@@ -18,6 +19,8 @@ interface FiltersContextValue {
     filters: KwFilters;
     /** [Reporting month] for the current portfolio/property (BR-11), yyyy-mm-01. */
     reportingMonth: string | null;
+    /** [First month with actuals] for the current portfolio/property, where ITD starts. */
+    firstMonth: string | null;
     /** The month the user picked, or null while the app follows the reporting month (R-1 sends no month filter then). */
     pickedMonth: string | null;
     portfolios: Option[];
@@ -60,10 +63,10 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const base: KwFilters = { portfolio, property, month: null, period };
     const rep = useKwQuery(reportingMonthQuery(base));
 
-    const reportingMonth = useMemo(
-        () => (rep.table?.rows[0] ? monthKey(rep.table.rows[0][columnIndex(rep.table, "Reporting month")]) : null),
-        [rep.table],
-    );
+    const [reportingMonth, firstMonth] = useMemo(() => {
+        const row = rep.table?.rows[0];
+        return row ? [monthKey(row[columnIndex(rep.table!, "Reporting month")]), monthKey(optional(rep.table!, row, "First month"))] : [null, null];
+    }, [rep.table]);
 
     const portfolios = useMemo(() => readPortfolioOptions(pf.table), [pf.table]);
 
@@ -122,6 +125,7 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const value: FiltersContextValue = {
         filters: { portfolio, property, month, period },
         reportingMonth,
+        firstMonth,
         pickedMonth,
         portfolios,
         properties,

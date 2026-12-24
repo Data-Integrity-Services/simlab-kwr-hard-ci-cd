@@ -23,6 +23,14 @@ describe("same period last year", () => {
             }
     });
 
+    it("asks for no last year for ITD: the model has no such measures", () => {
+        for (const q of queries({ ...base, period: "ITD" })) {
+            expect(q).toMatch(/\[(Actual|NOI) ITD\]/);
+            expect(q).not.toMatch(/ LY ITD\]|vs LY/);
+        }
+        expect(priorPeriod("2026-10-01", "ITD")).toBeNull();
+    });
+
     it("gives the window for each period, over a year end too", () => {
         expect(priorPeriod("2026-10-01", "MTD")).toEqual({ start: "2025-10-01", end: "2025-10-01" });
         expect(priorPeriod("2026-10-01", "YTD")).toEqual({ start: "2025-01-01", end: "2025-10-01" });

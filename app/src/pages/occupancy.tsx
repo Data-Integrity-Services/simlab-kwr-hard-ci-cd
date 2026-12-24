@@ -16,7 +16,7 @@ export function Occupancy() {
         <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R5}
-                help="Residential units only (BR-16/17). Physical occupancy = occupied unit-days ÷ total unit-days; Leased % = leased unit-days ÷ total unit-days, over the period."
+                help="Residential units only (BR-16/17). Physical occupancy = occupied unit-days ÷ total unit-days; Leased % = leased unit-days ÷ total unit-days, over the period. For ITD, the data can start later than the financials: only months with occupancy data count."
             />
             {error && <ErrorCard message={error} />}
             <OccupancyKpiCards totals={totals} />

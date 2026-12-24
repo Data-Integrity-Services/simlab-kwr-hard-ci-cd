@@ -15,7 +15,7 @@ export function Leasing() {
         <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R6}
-                help="Trade-out % = average new effective rent ÷ average previous effective rent − 1, using in-band leases only (BR-18). Leases outside the band are band exceptions and are left out of trade-out %."
+                help="Trade-out % = average new effective rent ÷ average previous effective rent − 1, using in-band leases only (BR-18). Leases outside the band are band exceptions and are left out of trade-out %. For ITD, the data can start later than the financials: only months with leasing data count."
             />
             {error && <ErrorCard message={error} />}
             <LeasingKpiCards totals={totals} />
