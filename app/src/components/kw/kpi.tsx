@@ -60,21 +60,27 @@ function KpiOverlayBody({ title, value, note, visual, gauge, children }: Pick<Kp
             {note && <p>{note}</p>}
         </div>
     );
-    if (gauge) {
+    if (gauge || !visual) {
         return (
-            <div className="grid gap-2">
-                <Gauge value={gauge.value} label={title} large />
+            <div className="grid justify-items-center gap-3 py-4 text-center">
+                {gauge ? (
+                    <div className="w-full">
+                        <Gauge value={gauge.value} label={title} large />
+                    </div>
+                ) : (
+                    <p className={cn("font-numeric leading-none font-bold text-foreground", value.length > 9 ? "text-5xl" : "text-8xl")}>{value}</p>
+                )}
                 {details}
             </div>
         );
     }
     return (
-        <div className="flex items-center gap-8">
-            <div className="grid shrink-0 gap-2">
-                <p className="font-numeric text-4xl leading-11 font-bold text-foreground">{value}</p>
+        <div className="flex items-center gap-8 py-2">
+            <div className="grid shrink-0 gap-3">
+                <p className="font-numeric text-6xl leading-none font-bold text-foreground">{value}</p>
                 {details}
             </div>
-            {visual && <div className="h-44 min-w-0 flex-1">{visual}</div>}
+            <div className="h-44 min-w-0 flex-1">{visual}</div>
         </div>
     );
 }
