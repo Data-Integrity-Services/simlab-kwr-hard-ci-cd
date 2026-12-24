@@ -10,6 +10,7 @@ import { Occupancy } from "@/pages/occupancy";
 import { Leasing } from "@/pages/leasing";
 import { Arrears } from "@/pages/arrears";
 import { DataTrust } from "@/pages/data-trust";
+import { Ask } from "@/pages/ask";
 
 /** KW Portfolio app: shared filters + pages R-1 to R-8 (app_plan.md). */
 function App() {
@@ -40,6 +41,7 @@ function Page() {
             {page === "R6" && <Leasing />}
             {page === "R7" && <Arrears />}
             {page === "R8" && <DataTrust />}
+            {page === "ASK" && <Ask />}
         </>
     );
 }

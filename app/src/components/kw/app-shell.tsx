@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { BarChart3, Building2, Home, KeyRound, LayoutDashboard, LineChart, ShieldCheck, TableProperties, Wallet } from "lucide-react";
+import { BarChart3, Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, Wallet } from "lucide-react";
 import {
     Sidebar,
     SidebarContent,
@@ -27,6 +27,7 @@ const PAGES: { id: PageId; title: string; icon: typeof LayoutDashboard }[] = [
     { id: "R6", title: "Leasing and trade-out", icon: KeyRound },
     { id: "R7", title: "Arrears", icon: Wallet },
     { id: "R8", title: "Data trust", icon: ShieldCheck },
+    { id: "ASK", title: "Ask the data", icon: MessageSquare },
 ];
 
 /** DEV, TEST and UNKNOWN get a coloured stripe; PROD shows the version only in the sidebar footer. */

@@ -19,7 +19,7 @@ export interface PropertyOption extends Option {
     portfolio: string;
 }
 
-export type PageId = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8";
+export type PageId = "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8" | "ASK";
 
 interface FiltersContextValue {
     filters: KwFilters;
