@@ -1,0 +1,68 @@
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { MessageSquare } from "lucide-react";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { AskChat } from "@/components/kw/ask-chat";
+import type { AskContext } from "@/lib/kw/ask";
+
+export function AskCard({
+    title,
+    context,
+    children,
+}: {
+    title: string;
+    context: AskContext;
+    children: ReactNode;
+}) {
+    const [open, setOpen] = useState(false);
+
+    const onTriggerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpen(true);
+        }
+    };
+
+    // Keep the trigger and Dialog as siblings so portal events never bubble back to the trigger.
+    return (
+        <>
+            <div
+                role="button"
+                tabIndex={0}
+                aria-label={`Open ${title} and ask about it`}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                onClick={() => setOpen(true)}
+                onKeyDown={onTriggerKeyDown}
+                className="group relative h-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+                {children}
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-2.5 right-2.5 flex items-center gap-1 rounded-md border border-dis-border bg-white/95 px-2 py-0.5 text-xs font-medium text-dis-navy opacity-0 shadow-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                    <MessageSquare className="size-3" />
+                    Ask
+                </span>
+            </div>
+
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent className="flex max-h-[90svh] max-w-2xl flex-col gap-4 overflow-hidden bg-dis-page p-5">
+                    <DialogHeader className="shrink-0 pr-8">
+                        <DialogTitle className="text-base font-semibold text-dis-navy">{title}</DialogTitle>
+                        <DialogDescription className="sr-only">
+                            Ask the data agent about {title}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="shrink-0">{children}</div>
+                    {open && <AskChat context={context} className="min-h-0 flex-1" />}
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
