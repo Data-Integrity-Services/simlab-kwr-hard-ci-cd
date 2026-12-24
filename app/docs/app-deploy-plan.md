@@ -41,6 +41,10 @@ so Bind ids can't fix it and TEST signs in against DEV. The only fix is to **bui
   whatever `--env-file` says.
 - Banner (`src/lib/kw/env.ts`): label from `RAYFIN_PUBLIC_APP_ENV`. The workspace id is only a check:
   unknown id, missing label or label/workspace mismatch shows a red **UNKNOWN** stripe, never DEV.
+- Data agent (`KW_DATA_AGENT_ID`, `RAYFIN_PUBLIC_DATA_AGENT`): TEST and PROD start with the data agent off
+  and a placeholder id. To switch the data agent on in TEST or PROD, set `KW_DATA_AGENT_ID` to the
+  published data agent's item id and `RAYFIN_PUBLIC_DATA_AGENT=on` in `rayfin/environments/<env>.vars`.
+  Then run `node scripts/use-env.mjs <env>` and deploy as usual.
 
 ## (a) `.github/workflows/app-deploy.yml`
 
