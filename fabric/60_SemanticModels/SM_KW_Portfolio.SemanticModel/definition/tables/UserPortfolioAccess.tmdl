@@ -1,0 +1,68 @@
+/// RBAC mapping table for dynamic portfolio RLS (BI-02, A6); hidden from report users via OLS.
+table UserPortfolioAccess
+	isHidden
+	lineageTag: 73b39611-0eb1-49a3-ab64-aa278fbdf0fe
+	sourceLineageTag: [cfg].[user_portfolio_access]
+
+	column user_principal_name
+		dataType: string
+		lineageTag: 9de38fe0-ad4a-4306-9010-082480fb8cef
+		sourceLineageTag: user_principal_name
+		summarizeBy: none
+		sourceColumn: user_principal_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column role_name
+		dataType: string
+		lineageTag: 2cd09fea-c12c-43ed-be09-e7ed88b917cb
+		sourceLineageTag: role_name
+		summarizeBy: none
+		sourceColumn: role_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column portfolio_id
+		dataType: string
+		lineageTag: c296488b-6e21-4f45-a965-118235c6a196
+		sourceLineageTag: portfolio_id
+		summarizeBy: none
+		sourceColumn: portfolio_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8476ec37-9008-4fb9-b5eb-8decf57ce57c
+		sourceLineageTag: is_active
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	column granted_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6db5a025-436a-41f6-89d6-771a77dbd1eb
+		sourceLineageTag: granted_utc
+		summarizeBy: none
+		sourceColumn: granted_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column notes
+		dataType: string
+		lineageTag: 3fd13efc-ad3e-4f50-8445-1ed3f93437f3
+		sourceLineageTag: notes
+		summarizeBy: none
+		sourceColumn: notes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition UserPortfolioAccess = entity
+		mode: directLake
+		source
+			entityName: user_portfolio_access
+			schemaName: cfg
+			expressionSource: 'DirectLake - LH_Gold'

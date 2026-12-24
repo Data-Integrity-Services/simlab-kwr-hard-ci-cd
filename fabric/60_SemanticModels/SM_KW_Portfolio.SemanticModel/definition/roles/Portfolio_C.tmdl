@@ -21,5 +21,8 @@ role Portfolio_C
 
 	tablePermission Incident = [portfolio_id] = "C"
 
+	tablePermission UserPortfolioAccess
+		metadataPermission: none
+
 	annotation PBI_Id = 5195ada48d3c4900aef170f44a60f13a
 
