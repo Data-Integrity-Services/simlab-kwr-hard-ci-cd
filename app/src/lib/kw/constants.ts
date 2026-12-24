@@ -43,7 +43,7 @@ export const PAGE_FILTERS: Record<PageId, readonly FilterId[]> = {
     R6: ["portfolio", "property", "month", "period"],
     R7: ["portfolio", "property", "month"], // balances at month end
     R8: ["portfolio", "month"], // per portfolio, as of now; the month is for the unmapped amount
-    VO: ["portfolio", "property", "month"], // the 3 months after the selected month
+    VO: ["portfolio", "property"], // always the 3 months after the reporting month (IMP-69)
 };
 
 export interface SeriesDef {

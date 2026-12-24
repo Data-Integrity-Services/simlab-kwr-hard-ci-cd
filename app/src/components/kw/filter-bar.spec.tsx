@@ -23,7 +23,7 @@ describe("filter bar", () => {
     it.each<[PageId, string[]]>([
         ["R1", ["Portfolio", "Property", "Month", "Period"]], ["R2", ["Portfolio", "Property", "Month", "Period"]], ["R3", ["Portfolio", "Month", "Period"]],
         ["R4", ["Portfolio", "Property", "Month"]], ["R5", ["Portfolio", "Property", "Month", "Period"]], ["R6", ["Portfolio", "Property", "Month", "Period"]],
-        ["R7", ["Portfolio", "Property", "Month"]], ["R8", ["Portfolio", "Month"]], ["VO", ["Portfolio", "Property", "Month"]],
+        ["R7", ["Portfolio", "Property", "Month"]], ["R8", ["Portfolio", "Month"]], ["VO", ["Portfolio", "Property"]],
     ])("page %s shows only the filters it uses", (page, expected) => {
         show(page);
         expect(shown()).toEqual(expected);
@@ -32,6 +32,10 @@ describe("filter bar", () => {
         show("R1", "ITD");
         expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["MTD", "YTD", "T12", "ITD"]);
         expect(screen.getByText("ITD from Dec 2023")).toBeTruthy();
+    });
+    it("names the reporting month where the Month filter is hidden", () => {
+        show("VO");
+        expect(screen.getByText("Reporting month: Oct 2026")).toBeTruthy();
     });
     it("does not mention ITD on a page without a period", () => {
         show("R7", "ITD");

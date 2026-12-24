@@ -19,7 +19,7 @@ export function useVacancyOutlook() {
     const expiring = useMemo(() => readExpiring(monthQ.table, filters.month), [monthQ.table, filters.month]);
     const ahead = filters.month ? monthsAfter(filters.month) : [];
     return {
-        /** "Nov 2026 to Jan 2027": the 3 calendar months after the month chosen. */
+        /** "Nov 2026 to Jan 2027": the 3 calendar months after the reporting month. */
         range: ahead.length ? `${formatMonth(ahead[0])} to ${formatMonth(ahead[2])}` : "",
         totals: { value: totals, error: totalsQ.error },
         properties: { rows: properties, isLoading: propQ.isLoading || !on, error: propQ.error },

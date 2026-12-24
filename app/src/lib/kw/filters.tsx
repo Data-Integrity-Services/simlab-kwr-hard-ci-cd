@@ -83,8 +83,8 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
             .map((k) => ({ value: k, label: formatMonth(k) }));
     }, [mo.table]);
 
-    // A month the user picked stays; otherwise follow the reporting month.
-    const month = pickedMonth ?? reportingMonth;
+    // A month the user picked stays; otherwise follow the reporting month. A page without the Month filter always uses the reporting month.
+    const month = (PAGE_FILTERS[page].includes("month") ? pickedMonth : null) ?? reportingMonth;
 
     const setPortfolio = useCallback((code: string | null) => {
         setPortfolioState(code);

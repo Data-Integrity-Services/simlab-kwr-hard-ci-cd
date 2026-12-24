@@ -63,21 +63,23 @@ export function FilterBar() {
                     </Select>
                 </Field>
             )}
-            <Field label="Month">
-                <Select value={filters.month ?? undefined} onValueChange={setMonth} disabled={!filters.month}>
-                    <SelectTrigger className="w-52" aria-label="Month">
-                        <SelectValue placeholder="Loading…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {months.map((m) => (
-                            <SelectItem key={m.value} value={m.value}>
-                                {m.label}
-                                {m.value === reportingMonth ? " (reporting)" : ""}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
+            {uses("month") && (
+                <Field label="Month">
+                    <Select value={filters.month ?? undefined} onValueChange={setMonth} disabled={!filters.month}>
+                        <SelectTrigger className="w-52" aria-label="Month">
+                            <SelectValue placeholder="Loading…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map((m) => (
+                                <SelectItem key={m.value} value={m.value}>
+                                    {m.label}
+                                    {m.value === reportingMonth ? " (reporting)" : ""}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+            )}
             {uses("period") && (
                 <Field label="Period">
                     <Tabs value={filters.period} onValueChange={(v) => setPeriod(v as Period)}>
@@ -93,7 +95,7 @@ export function FilterBar() {
             )}
             <div className="mb-1.5 ml-auto flex items-center gap-2 text-xs text-dis-muted-text">
                 {uses("period") && filters.period === "ITD" && firstMonth && <span>ITD from {formatMonth(firstMonth)}</span>}
-                {reportingMonth && filters.month !== reportingMonth && <span>Reporting month: {formatMonth(reportingMonth)}</span>}
+                {reportingMonth && (filters.month !== reportingMonth || !uses("month")) && <span>Reporting month: {formatMonth(reportingMonth)}</span>}
                 {preliminary && (
                     <Badge className="bg-env-dev text-white" title="This month is after the reporting month (BR-11)">
                         Preliminary
