@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AskAnswer } from "@/components/kw/ask-answer";
 import { useAsk } from "@/hooks/use-ask";
 import { safeHttpsUrl, suggestedQuestions, type AskContext } from "@/lib/kw/ask";
 import { cn } from "@/lib/utils";
@@ -97,7 +98,7 @@ export function AskChat({
                                     : "border-dis-border bg-white text-foreground",
                             )}
                         >
-                            <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                            {msg.isError ? <p className="whitespace-pre-wrap break-words">{msg.text}</p> : <AskAnswer text={msg.text} />}
                             {retryQuestion !== undefined && (
                                 <div className="mt-2">
                                     <Button

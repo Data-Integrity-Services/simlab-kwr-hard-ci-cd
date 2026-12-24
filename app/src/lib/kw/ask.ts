@@ -140,7 +140,7 @@ export function suggestedQuestions(context: AskContext): string[] {
         return [
             `What is driving ${context.metric} in this view?`,
             `Which properties contribute most to ${context.metric}?`,
-            `How does ${context.metric} compare with budget and the prior period?`,
+            `How has ${context.metric} changed over the last 12 months?`,
         ];
     }
     return [
