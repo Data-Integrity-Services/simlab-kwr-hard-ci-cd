@@ -31,24 +31,32 @@ function Legend({ items, className }: { items: LegendItem[]; className?: string 
     );
 }
 
+/** Height of a card around its chart: title, legend and padding. */
+const CARD_FRAME = 110;
+
+/** The chart in the pop-up. A long one (a bar per property) keeps its height and scrolls. */
 function ChartOverlayBody({
     legend,
     config,
     title,
+    minHeight,
     children,
 }: {
     legend?: LegendItem[];
     config: ChartConfig;
     title: string;
+    minHeight: number;
     children: ReactElement;
 }) {
     return (
         <>
             {legend && <Legend items={legend} className="px-0" />}
-            <div className="relative min-h-0 flex-1">
-                <ChartContainer config={config} role="figure" aria-label={title} className="absolute inset-0 aspect-auto [&_g]:outline-none">
-                    {children}
-                </ChartContainer>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <div className="relative flex-1" style={{ minHeight: minHeight > 400 ? minHeight - CARD_FRAME : 0 }}>
+                    <ChartContainer config={config} role="figure" aria-label={title} className="absolute inset-0 aspect-auto [&_g]:outline-none">
+                        {children}
+                    </ChartContainer>
+                </div>
             </div>
         </>
     );
@@ -101,7 +109,7 @@ export function ChartPanel({
                             period={period}
                             ask={ask}
                             preview={
-                                <ChartOverlayBody legend={legend} config={config} title={title}>
+                                <ChartOverlayBody legend={legend} config={config} title={title} minHeight={minHeight}>
                                     {children}
                                 </ChartOverlayBody>
                             }
