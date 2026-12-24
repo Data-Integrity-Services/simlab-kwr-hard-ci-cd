@@ -30,14 +30,13 @@ interface KpiProps {
     children?: ReactNode;
 }
 
-function KpiCardBody({ title, value, period, note, help, visual, gauge, children }: KpiProps) {
+function KpiCardBody({ title, value, note, help, visual, gauge, children }: KpiProps) {
     return (
         <>
             <h2 className="flex items-start gap-1 text-[13px] leading-[18px] font-semibold text-dis-navy">
                 <span className="min-w-0">{title}</span>
                 {help && <InfoTip label={`About: ${title}`} text={help} small />}
             </h2>
-            {period && <p className="-mt-1 text-xs text-dis-muted-text">{period}</p>}
             {gauge ? (
                 <Gauge value={gauge.value} label={title} />
             ) : (
@@ -138,7 +137,7 @@ function KpiWithAsk(props: KpiProps) {
     );
 }
 
-/** A compact KPI card. `value` is formatted text. `period` only when it is not the period in the filter bar. */
+/** A compact KPI card. `value` is formatted text. `period` (only for the AI) when it is not the period in the filter bar. */
 export function Kpi(props: KpiProps) {
     if (!dataAgentOn) {
         return (

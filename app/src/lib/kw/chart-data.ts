@@ -25,7 +25,7 @@ export interface ChartSeries<K extends string = string> {
 export type NoiKey = "actual" | "budget";
 export const NOI_SERIES: ChartSeries<NoiKey>[] = [
     { key: "actual", label: "NOI", colour: COLOURS.actual, kind: "area" },
-    { key: "budget", label: "NOI budget", colour: COLOURS.budget, kind: "dashed" },
+    { key: "budget", label: "NOI budget", colour: COLOURS.second, kind: "dashed" },
 ];
 
 /** Monthly NOI against budget (Dashboard and Trend). */
