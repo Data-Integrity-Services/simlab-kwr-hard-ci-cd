@@ -24,12 +24,12 @@ export const BRAND = {
         "navy-mid": "#22406e",
         "sidebar-line": "#16315a",
         "sidebar-text": "#e3ecf6",
-        /** Links, focus rings, second chart series. */
+        /** Links and focus rings. */
         accent: "#2a6fdb",
-        /** Third chart blue. */
-        "blue-mid": "#4674b5",
-        /** Budget and comparison series. */
-        "blue-light": "#9fb3d1",
+        /** Second chart series; the same yellow as the DEV bar. */
+        yellow: "#f59e0b",
+        /** Budget, comparison and "not known" series. */
+        grey: "#7b8594",
         "muted-text": "#5b6b82",
         page: "#f4f6f9",
         line: "#e3e8ef",

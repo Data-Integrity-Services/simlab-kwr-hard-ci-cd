@@ -12,7 +12,7 @@ export function Gauge({ value, label }: { value: number | null | undefined; labe
             <ChartContainer config={{}} className="aspect-auto size-full">
                 <RadialBarChart data={[{ share }]} cx="50%" cy="100%" innerRadius={62} outerRadius={78} startAngle={180} endAngle={0} margin={{ left: 0, right: 0, top: 0, bottom: 2 }}>
                     <PolarAngleAxis type="number" domain={[0, 1]} tick={false} axisLine={false} />
-                    <RadialBar dataKey="share" background cornerRadius={8} fill={COLOURS.accent} {...ANIMATION} />
+                    <RadialBar dataKey="share" background cornerRadius={8} fill={COLOURS.actual} {...ANIMATION} />
                 </RadialBarChart>
             </ChartContainer>
             <p className="absolute inset-x-0 bottom-0 text-center font-numeric text-[26px] leading-8 font-bold text-foreground">{formatPercent(value)}</p>

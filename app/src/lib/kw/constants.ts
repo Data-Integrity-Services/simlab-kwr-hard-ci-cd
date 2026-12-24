@@ -5,16 +5,14 @@ import type { Section } from "@/lib/kw/dax";
 
 // ---------------------------------------------------------------- colours
 
-/** Chart colours. Hex values, so tints can be calculated from them; the brand ones come from brand.ts. */
+/** Chart colours: navy, yellow and grey; green and red only for good and bad. Hex values, so tints can be calculated from them; the brand ones come from brand.ts. */
 export const COLOURS = {
     actual: BRAND.colours["navy-mid"],
-    budget: BRAND.colours["blue-light"],
-    accent: BRAND.colours.accent,
+    second: BRAND.colours.yellow,
+    budget: BRAND.colours.grey,
     favourable: "#1b7f3b",
     unfavourable: "#c0392b",
-    amber: "#d98e04",
-    notRenewed: BRAND.colours["blue-mid"],
-    notKnown: "#6b7584",
+    notKnown: BRAND.colours.grey,
 } as const;
 
 // ---------------------------------------------------------------- pages
@@ -116,11 +114,11 @@ export const AMBER_ABOVE = 0.055;
 export type Band = "red" | "amber" | "none";
 export const BANDS: Band[] = ["red", "amber", "none"];
 export const BAND_LABEL: Record<Band, string> = { red: "above 7%", amber: "5.5% to 7%", none: "5.5% or less" };
-export const BAND_COLOUR: Record<Band, string> = { red: COLOURS.unfavourable, amber: COLOURS.amber, none: COLOURS.actual };
+export const BAND_COLOUR: Record<Band, string> = { red: COLOURS.second, amber: COLOURS.actual, none: COLOURS.notKnown };
 
 export const RENEWAL_STATUS = ["Renewed", "Not renewed", "Not known yet"] as const;
 export type RenewalStatus = (typeof RENEWAL_STATUS)[number];
-export const RENEWAL_COLOUR: Record<RenewalStatus, string> = { Renewed: COLOURS.actual, "Not renewed": COLOURS.notRenewed, "Not known yet": COLOURS.notKnown };
+export const RENEWAL_COLOUR: Record<RenewalStatus, string> = { Renewed: COLOURS.actual, "Not renewed": COLOURS.second, "Not known yet": COLOURS.notKnown };
 
 
 /** R-8 limits on hours since the last successful load (same as TRUST_RULE_HELP). */
@@ -128,6 +126,6 @@ export const LOAD_AGE_AMBER = 26;
 export const LOAD_AGE_RED = 50;
 export const LOAD_AGE_SERIES: SeriesDef[] = [
     { label: "26 h or less", colour: COLOURS.favourable },
-    { label: "over 26 h", colour: COLOURS.amber },
+    { label: "over 26 h", colour: COLOURS.second },
     { label: "over 50 h", colour: COLOURS.unfavourable },
 ];

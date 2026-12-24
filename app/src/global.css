@@ -206,11 +206,11 @@ body,
   --color-dis-page: var(--brand-page);
   --color-dis-border: var(--brand-line);
   --color-dis-actual: var(--brand-navy-mid);
-  --color-dis-budget: var(--brand-blue-light);
+  --color-dis-budget: var(--brand-grey);
   --color-favourable: #1b7f3b;
   --color-unfavourable: #c0392b;
   --color-caution: #b45309; /* R-8 Amber status (readable on white) */
-  --color-env-dev: #f59e0b;
+  --color-env-dev: var(--brand-yellow);
   --color-env-test: #7c3aed;
   --color-env-unknown: #b91c1c; /* label and workspace don't agree */
 
