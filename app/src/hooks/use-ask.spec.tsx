@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import {
     FabricDataAgentError,
@@ -7,6 +7,7 @@ import {
     type DataAgentProgress,
 } from "@microsoft/rayfin-connector-fabric-dataagent";
 import { useAsk } from "@/hooks/use-ask";
+import { clearThread, getThread } from "@/lib/kw/ask-store";
 import type { AskContext } from "@/lib/kw/ask";
 
 const mockClientAsk = vi.hoisted(() => vi.fn());
@@ -29,6 +30,15 @@ const baseContext: AskContext = {
     period: "YTD",
     metric: "NOI",
     value: "$12.4M",
+};
+
+/** The store is shared by the whole file, so every test gets its own chat key and clears it afterwards. */
+let keySeq = 0;
+const usedKeys: string[] = [];
+const freshKey = (): string => {
+    const key = `use-ask-spec|${++keySeq}`;
+    usedKeys.push(key);
+    return key;
 };
 
 function makeAnswer(text: string, overrides: Partial<DataAgentAnswer> = {}): DataAgentAnswer {
@@ -55,7 +65,12 @@ describe("useAsk", () => {
         vi.clearAllMocks();
     });
 
+    afterEach(() => {
+        usedKeys.splice(0).forEach(clearThread);
+    });
+
     it("uses the default kwagent connector, updates progress, and stores user text", async () => {
+        const key = freshKey();
         const deferred = createDeferred<DataAgentAnswer>();
         let capturedInput: AskInput | undefined;
         mockClientAsk.mockImplementation((input: AskInput) => {
@@ -63,7 +78,7 @@ describe("useAsk", () => {
             return deferred.promise;
         });
 
-        const { result } = renderHook(() => useAsk(baseContext));
+        const { result } = renderHook(() => useAsk(key, baseContext));
 
         let sendPromise!: Promise<void>;
         act(() => {
@@ -73,9 +88,7 @@ describe("useAsk", () => {
         expect(mockClientAsk).toHaveBeenCalledTimes(1);
         expect(result.current.isAsking).toBe(true);
         expect(result.current.status).toBe("Asking the data agent…");
-        expect(result.current.messages).toEqual([
-            { id: "1", role: "user", text: "Why did NOI increase?" },
-        ]);
+        expect(result.current.messages).toMatchObject([{ role: "user", text: "Why did NOI increase?" }]);
         expect(capturedInput?.question).toContain("Page: Portfolio dashboard");
         expect(capturedInput?.question).toContain("Question: Why did NOI increase?");
         expect(capturedInput?.history).toEqual([]);
@@ -108,10 +121,9 @@ describe("useAsk", () => {
 
         expect(result.current.isAsking).toBe(false);
         expect(result.current.status).toBeNull();
-        expect(result.current.messages).toEqual([
-            { id: "1", role: "user", text: "Why did NOI increase?" },
+        expect(result.current.messages).toMatchObject([
+            { role: "user", text: "Why did NOI increase?" },
             {
-                id: "2",
                 role: "assistant",
                 text: "Rent growth drove the gain.",
                 deepLinkUrl: "https://app.fabric.microsoft.com/r/1",
@@ -120,9 +132,10 @@ describe("useAsk", () => {
     });
 
     it("enforces one question at a time and ignores blank input", async () => {
+        const key = freshKey();
         const deferred = createDeferred<DataAgentAnswer>();
         const askFn = vi.fn().mockReturnValue(deferred.promise);
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         await act(async () => {
             await result.current.send("   ");
@@ -147,13 +160,14 @@ describe("useAsk", () => {
     });
 
     it("caps history sent to the agent at 6 earlier turns after 4 successful turns", async () => {
+        const key = freshKey();
         const inputs: AskInput[] = [];
         const askFn = vi.fn(async (input: AskInput) => {
             inputs.push(input);
             return makeAnswer(`Answer ${inputs.length}`);
         });
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         for (let i = 1; i <= 5; i += 1) {
             await act(async () => {
@@ -172,6 +186,7 @@ describe("useAsk", () => {
     });
 
     it("marks rejected and isError turns as failed, allows retry, and excludes them from history", async () => {
+        const key = freshKey();
         const askFn = vi
             .fn()
             .mockRejectedValueOnce(new FabricDataAgentError("DATA_AGENT_TIMEOUT", "RAW_TIMEOUT_DETAIL"))
@@ -179,7 +194,7 @@ describe("useAsk", () => {
             .mockResolvedValueOnce(makeAnswer("Successful answer"))
             .mockResolvedValueOnce(makeAnswer("Follow-up answer"));
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         await act(async () => {
             await result.current.send("Q1");
@@ -214,6 +229,7 @@ describe("useAsk", () => {
     });
 
     it("aborts on stop(), marks the question failed, and ignores a late answer", async () => {
+        const key = freshKey();
         const deferred = createDeferred<DataAgentAnswer>();
         let capturedSignal: AbortSignal | undefined;
         const askFn = vi.fn((input: AskInput) => {
@@ -221,7 +237,7 @@ describe("useAsk", () => {
             return deferred.promise;
         });
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         act(() => {
             result.current.stop();
@@ -241,9 +257,9 @@ describe("useAsk", () => {
         expect(capturedSignal?.aborted).toBe(true);
         expect(result.current.isAsking).toBe(false);
         expect(result.current.status).toBeNull();
-        expect(result.current.messages).toEqual([
-            { id: "1", role: "user", text: "Pending question", failed: true },
-            { id: "2", role: "assistant", text: "Stopped.", isError: true },
+        expect(result.current.messages).toMatchObject([
+            { role: "user", text: "Pending question", failed: true },
+            { role: "assistant", text: "Stopped.", isError: true },
         ]);
 
         await act(async () => {
@@ -255,6 +271,7 @@ describe("useAsk", () => {
     });
 
     it("aborts on reset(), clears messages, and ignores a late answer", async () => {
+        const key = freshKey();
         const deferred = createDeferred<DataAgentAnswer>();
         let capturedSignal: AbortSignal | undefined;
         const askFn = vi.fn((input: AskInput) => {
@@ -262,7 +279,7 @@ describe("useAsk", () => {
             return deferred.promise;
         });
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         let sendPromise!: Promise<void>;
         act(() => {
@@ -286,7 +303,8 @@ describe("useAsk", () => {
         expect(result.current.messages).toEqual([]);
     });
 
-    it("aborts on unmount and ignores late settlement without throwing", async () => {
+    it("keeps the chat running after unmount: the late answer is stored and marked unread", async () => {
+        const key = freshKey();
         const deferred = createDeferred<DataAgentAnswer>();
         let capturedSignal: AbortSignal | undefined;
         const askFn = vi.fn((input: AskInput) => {
@@ -294,7 +312,7 @@ describe("useAsk", () => {
             return deferred.promise;
         });
 
-        const { result, unmount } = renderHook(() => useAsk(baseContext, askFn));
+        const { result, unmount } = renderHook(() => useAsk(key, baseContext, askFn));
 
         let sendPromise!: Promise<void>;
         act(() => {
@@ -302,15 +320,57 @@ describe("useAsk", () => {
         });
 
         unmount();
-        expect(capturedSignal?.aborted).toBe(true);
+        expect(capturedSignal?.aborted).toBe(false);
 
         await act(async () => {
             deferred.resolve(makeAnswer("Late answer after unmount"));
             await sendPromise;
         });
+
+        expect(getThread(key)).toMatchObject({
+            isAsking: false,
+            unread: true,
+            messages: [
+                { role: "user", text: "Unmount question" },
+                { role: "assistant", text: "Late answer after unmount" },
+            ],
+        });
+    });
+
+    it("keeps the chat when the filters change: a new context does not abort or clear it", async () => {
+        const key = freshKey();
+        const deferred = createDeferred<DataAgentAnswer>();
+        let capturedSignal: AbortSignal | undefined;
+        const askFn = vi.fn((input: AskInput) => {
+            capturedSignal = input.signal;
+            return deferred.promise;
+        });
+
+        const { result, rerender } = renderHook(({ context }) => useAsk(key, context, askFn), {
+            initialProps: { context: baseContext },
+        });
+
+        let sendPromise!: Promise<void>;
+        act(() => {
+            sendPromise = result.current.send("Before the filter change");
+        });
+
+        rerender({ context: { ...baseContext, month: "2026-11-01" } });
+        expect(capturedSignal?.aborted).toBe(false);
+        expect(result.current.isAsking).toBe(true);
+
+        await act(async () => {
+            deferred.resolve(makeAnswer("Answer for October"));
+            await sendPromise;
+        });
+        expect(result.current.messages).toMatchObject([
+            { role: "user", text: "Before the filter change" },
+            { role: "assistant", text: "Answer for October" },
+        ]);
     });
 
     it("ignores late progress, resolve, and reject from a stopped run after a new send()", async () => {
+        const key = freshKey();
         const deferred1 = createDeferred<DataAgentAnswer>();
         const deferred2 = createDeferred<DataAgentAnswer>();
         const deferred3 = createDeferred<DataAgentAnswer>();
@@ -335,7 +395,7 @@ describe("useAsk", () => {
                 return deferred4.promise;
             });
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         let send1!: Promise<void>;
         act(() => {
@@ -369,10 +429,10 @@ describe("useAsk", () => {
         });
         expect(result.current.isAsking).toBe(true);
         expect(result.current.status).toBe("Asking the data agent…");
-        expect(result.current.messages).toEqual([
-            { id: "1", role: "user", text: "Run 1", failed: true },
-            { id: "2", role: "assistant", text: "Stopped.", isError: true },
-            { id: "3", role: "user", text: "Run 2" },
+        expect(result.current.messages).toMatchObject([
+            { role: "user", text: "Run 1", failed: true },
+            { role: "assistant", text: "Stopped.", isError: true },
+            { role: "user", text: "Run 2" },
         ]);
 
         await act(async () => {
@@ -381,11 +441,7 @@ describe("useAsk", () => {
         });
         expect(result.current.isAsking).toBe(false);
         expect(result.current.status).toBeNull();
-        expect(result.current.messages[3]).toEqual({
-            id: "4",
-            role: "assistant",
-            text: "Fresh answer 2",
-        });
+        expect(result.current.messages[3]).toMatchObject({ role: "assistant", text: "Fresh answer 2" });
 
         let send3!: Promise<void>;
         act(() => {
@@ -425,24 +481,19 @@ describe("useAsk", () => {
         });
         expect(result.current.isAsking).toBe(false);
         expect(result.current.status).toBeNull();
-        expect(result.current.messages[7]).toEqual({
-            id: "8",
-            role: "assistant",
-            text: "Fresh answer 4",
-        });
+        expect(result.current.messages[7]).toMatchObject({ role: "assistant", text: "Fresh answer 4" });
     });
 
-    it("ignores late rejection after stop(), reset(), and unmount", async () => {
+    it("ignores late rejection after stop() and reset()", async () => {
+        const key = freshKey();
         const stoppedDeferred = createDeferred<DataAgentAnswer>();
         const resetDeferred = createDeferred<DataAgentAnswer>();
-        const unmountDeferred = createDeferred<DataAgentAnswer>();
         const askFn = vi
             .fn()
             .mockReturnValueOnce(stoppedDeferred.promise)
-            .mockReturnValueOnce(resetDeferred.promise)
-            .mockReturnValueOnce(unmountDeferred.promise);
+            .mockReturnValueOnce(resetDeferred.promise);
 
-        const { result, unmount } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         let sendStopped!: Promise<void>;
         act(() => {
@@ -457,9 +508,9 @@ describe("useAsk", () => {
         });
         expect(result.current.isAsking).toBe(false);
         expect(result.current.status).toBeNull();
-        expect(result.current.messages).toEqual([
-            { id: "1", role: "user", text: "Stopped question", failed: true },
-            { id: "2", role: "assistant", text: "Stopped.", isError: true },
+        expect(result.current.messages).toMatchObject([
+            { role: "user", text: "Stopped question", failed: true },
+            { role: "assistant", text: "Stopped.", isError: true },
         ]);
 
         let sendReset!: Promise<void>;
@@ -476,31 +527,21 @@ describe("useAsk", () => {
         expect(result.current.isAsking).toBe(false);
         expect(result.current.status).toBeNull();
         expect(result.current.messages).toEqual([]);
-
-        let sendUnmount!: Promise<void>;
-        act(() => {
-            sendUnmount = result.current.send("Unmount question");
-        });
-        unmount();
-        await act(async () => {
-            unmountDeferred.reject(new FabricDataAgentError("DATA_AGENT_TASK_CANCELLED", "cancelled"));
-            await sendUnmount;
-        });
     });
 
     it("falls back when answer.text is whitespace-only for normal and error replies", async () => {
+        const key = freshKey();
         const askFn = vi
             .fn()
             .mockResolvedValueOnce(makeAnswer("   \n\t  "))
             .mockResolvedValueOnce(makeAnswer("   ", { isError: true }));
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         await act(async () => {
             await result.current.send("Q1");
         });
-        expect(result.current.messages[1]).toEqual({
-            id: "2",
+        expect(result.current.messages[1]).toMatchObject({
             role: "assistant",
             text: "No answer was returned.",
         });
@@ -509,8 +550,7 @@ describe("useAsk", () => {
             await result.current.send("Q2");
         });
         expect(result.current.messages[2]).toMatchObject({ role: "user", text: "Q2", failed: true });
-        expect(result.current.messages[3]).toEqual({
-            id: "4",
+        expect(result.current.messages[3]).toMatchObject({
             role: "assistant",
             text: "The data agent could not answer that question. Please try again.",
             isError: true,
@@ -518,6 +558,7 @@ describe("useAsk", () => {
     });
 
     it("maps progress statuses without statusMessage", async () => {
+        const key = freshKey();
         const deferred = createDeferred<DataAgentAnswer>();
         let capturedInput: AskInput | undefined;
         const askFn = vi.fn((input: AskInput) => {
@@ -525,7 +566,7 @@ describe("useAsk", () => {
             return deferred.promise;
         });
 
-        const { result } = renderHook(() => useAsk(baseContext, askFn));
+        const { result } = renderHook(() => useAsk(key, baseContext, askFn));
 
         let sendPromise!: Promise<void>;
         act(() => {

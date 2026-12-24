@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FabricDataAgentError, type AskInput, type DataAgentAnswer } from "@microsoft/rayfin-connector-fabric-dataagent";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskChat } from "@/components/kw/ask-chat";
 import { suggestedQuestions, type AskContext } from "@/lib/kw/ask";
+import { clearThread } from "@/lib/kw/ask-store";
 
 const mockAsk = vi.hoisted(() => vi.fn());
 
@@ -15,6 +16,15 @@ vi.mock("@/lib/rayfin-client", () => ({
         },
     }),
 }));
+
+/** The store is shared by the file: each render gets its own chat key, cleared after the test. */
+let keySeq = 0;
+const usedKeys: string[] = [];
+const freshKey = (): string => {
+    const key = `ask-chat-spec|${++keySeq}`;
+    usedKeys.push(key);
+    return key;
+};
 
 const context: AskContext = {
     page: "Portfolio dashboard",
@@ -47,8 +57,12 @@ describe("AskChat", () => {
         vi.clearAllMocks();
     });
 
+    afterEach(() => {
+        usedKeys.splice(0).forEach(clearThread);
+    });
+
     it("renders 3 suggested questions when empty, the AI note, and an aria-live polite log", () => {
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
 
         const log = screen.getByRole("log", { name: "Conversation" });
         expect(log).toHaveAttribute("aria-live", "polite");
@@ -61,7 +75,7 @@ describe("AskChat", () => {
 
     it("sends when clicking a suggestion or pressing Enter, and ignores Shift+Enter", async () => {
         mockAsk.mockResolvedValue(makeAnswer("Occupancy is 94.2%."));
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
 
         const firstSuggestion = suggestedQuestions(context)[0];
         fireEvent.click(screen.getByRole("button", { name: firstSuggestion }));
@@ -93,7 +107,7 @@ describe("AskChat", () => {
             return deferred.promise;
         });
 
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
 
         const input = screen.getByRole("textbox", { name: "Ask a question" });
         fireEvent.change(input, { target: { value: "Why did NOI move?" } });
@@ -130,7 +144,7 @@ describe("AskChat", () => {
             makeAnswer(payload, { deepLinkUrl: "https://app.fabric.microsoft.com/groups/1/agents/2" }),
         );
 
-        const { container } = render(<AskChat context={context} />);
+        const { container } = render(<AskChat chatKey={freshKey()} context={context} />);
         const input = screen.getByRole("textbox", { name: "Ask a question" });
         fireEvent.change(input, { target: { value: "Test HTML safety" } });
         fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -150,7 +164,7 @@ describe("AskChat", () => {
             .mockRejectedValueOnce(new Error("boom"))
             .mockResolvedValueOnce(makeAnswer("Recovered answer."));
 
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
 
         const input = screen.getByRole("textbox", { name: "Ask a question" });
         fireEvent.change(input, { target: { value: "Retry me" } });
@@ -176,7 +190,7 @@ describe("AskChat", () => {
             .mockResolvedValueOnce(makeAnswer("Retried answer."))
             .mockReturnValueOnce(deferred.promise);
 
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
 
         const input = screen.getByRole("textbox", { name: "Ask a question" });
         const suggestions = suggestedQuestions(context);
@@ -231,7 +245,7 @@ describe("AskChat", () => {
                 }),
             );
 
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
         const input = screen.getByRole("textbox", { name: "Ask a question" });
         const send = screen.getByRole("button", { name: "Send" });
 
@@ -258,7 +272,7 @@ describe("AskChat", () => {
             }),
         );
 
-        render(<AskChat context={context} />);
+        render(<AskChat chatKey={freshKey()} context={context} />);
         const input = screen.getByRole("textbox", { name: "Ask a question" });
         fireEvent.change(input, { target: { value: "Restricted question" } });
         fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -272,9 +286,8 @@ describe("AskChat", () => {
 
     it("disables suggestions, Send, and Enter when disabled and displays disabledMessage", async () => {
         mockAsk.mockResolvedValueOnce(makeAnswer("Ready now."));
-        const { rerender } = render(
-            <AskChat context={context} disabled disabledMessage="Loading reporting month…" />,
-        );
+        const chatKey = freshKey();
+        const { rerender } = render(<AskChat chatKey={chatKey} context={context} disabled disabledMessage="Loading reporting month…" />);
 
         expect(screen.getByRole("status")).toHaveTextContent("Loading reporting month…");
         for (const q of suggestedQuestions(context)) {
@@ -289,7 +302,7 @@ describe("AskChat", () => {
         fireEvent.keyDown(input, { key: "Enter", shiftKey: false });
         expect(mockAsk).not.toHaveBeenCalled();
 
-        rerender(<AskChat context={context} disabled={false} disabledMessage="Loading reporting month…" />);
+        rerender(<AskChat chatKey={chatKey} context={context} disabled={false} disabledMessage="Loading reporting month…" />);
         expect(screen.queryByText("Loading reporting month…")).not.toBeInTheDocument();
         const send = screen.getByRole("button", { name: "Send" });
         expect(send).toBeEnabled();

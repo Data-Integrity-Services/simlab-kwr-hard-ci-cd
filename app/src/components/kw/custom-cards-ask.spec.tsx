@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ArrearsAgeChart } from "@/components/kw/arrears/age-chart";
 import type { TenantRow } from "@/components/kw/arrears/data";
 import type { IncomeStatementData } from "@/components/kw/income-statement/data";
@@ -12,6 +12,7 @@ import type { PropertyRow } from "@/lib/kw/comparison";
 import { TENANT_LABEL, type PageId } from "@/lib/kw/constants";
 import type { KwFilters } from "@/lib/kw/dax";
 import { NO_AMOUNTS } from "@/lib/kw/statement";
+import { clearThread, getChats } from "@/lib/kw/ask-store";
 
 const mockAsk = vi.hoisted(() => vi.fn());
 const mockDrillToProperty = vi.hoisted(() => vi.fn());
@@ -144,6 +145,10 @@ afterAll(() => {
 });
 
 describe("custom cards Ask AI integration", () => {
+    afterEach(() => {
+        getChats().forEach((ch) => clearThread(ch.key));
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         envState.dataAgentOn = true;
@@ -161,7 +166,7 @@ describe("custom cards Ask AI integration", () => {
         fireEvent.click(askBtn);
 
         const dialog = screen.getByRole("dialog");
-        expect(dialog).toHaveClass("max-w-5xl");
+        expect(dialog).toHaveClass("max-w-6xl");
         expectCleanDialog(dialog, "Arrears by age, All tenants");
         expect(within(dialog).queryByRole("tablist")).toBeNull();
         expect(within(dialog).getByRole("figure", { name: "Arrears by age, All tenants" })).toBeInTheDocument();
@@ -196,7 +201,7 @@ describe("custom cards Ask AI integration", () => {
         fireEvent.click(askBtn);
 
         const dialog = screen.getByRole("dialog");
-        expect(dialog).toHaveClass("max-w-5xl");
+        expect(dialog).toHaveClass("max-w-6xl");
         expectCleanDialog(dialog, "Physical occupancy % by property and month");
         expect(within(dialog).getByText("90.0%")).toBeInTheDocument();
         expect(within(dialog).getByText("96.0%")).toBeInTheDocument();
@@ -248,9 +253,10 @@ describe("custom cards Ask AI integration", () => {
         fireEvent.click(askBtn);
 
         const dialog = screen.getByRole("dialog");
-        expect(dialog).toHaveClass("max-w-2xl");
+        expect(dialog).toHaveClass("max-w-6xl");
         expectCleanDialog(dialog, "Statement");
-        expect(within(dialog).queryByRole("table")).toBeNull();
+        const rows = within(dialog).getByRole("table", { name: "Statement" });
+        expect(within(rows).getAllByText("Gross rent").length).toBeGreaterThan(0);
 
         const prompt = await sendQuestion(dialog, "Explain revenue");
         expect(prompt).toContain("Page: Income statement");
@@ -278,9 +284,10 @@ describe("custom cards Ask AI integration", () => {
         fireEvent.click(askBtn);
 
         const dialog = screen.getByRole("dialog");
-        expect(dialog).toHaveClass("max-w-2xl");
+        expect(dialog).toHaveClass("max-w-6xl");
         expectCleanDialog(dialog, "By property");
-        expect(within(dialog).queryByRole("table")).toBeNull();
+        const rows = within(dialog).getByRole("table", { name: "By property" });
+        expect(within(rows).getByText("Oak")).toBeInTheDocument();
 
         const prompt = await sendQuestion(dialog, "Which property is worst?");
         expect(prompt).toContain("Page: Property comparison");

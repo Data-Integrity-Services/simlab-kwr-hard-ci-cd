@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { AskInput, DataAgentAnswer } from "@microsoft/rayfin-connector-fabric-dataagent";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { PageId } from "@/lib/kw/constants";
 import type { KwFilters } from "@/lib/kw/dax";
-import { suggestedQuestions } from "@/lib/kw/ask";
+import { buildQuestion, suggestedQuestions, type AskContext } from "@/lib/kw/ask";
+import { ask, clearThread, getChats, openChat, rememberCard, threadKey } from "@/lib/kw/ask-store";
 import { Ask } from "@/pages/ask";
 
 const mockAsk = vi.hoisted(() => vi.fn());
@@ -51,6 +52,10 @@ function createDeferred<T>() {
     return { promise, resolve };
 }
 
+function makeAnswer(text: string): DataAgentAnswer {
+    return { text, content: [{ type: "text", text }], isError: false };
+}
+
 function sendQuestion(text: string) {
     const input = screen.getByRole("textbox", { name: "Ask a question" });
     fireEvent.change(input, { target: { value: text } });
@@ -68,6 +73,25 @@ function expectSuggestionsVisible() {
     }
 }
 
+function renderAsk() {
+    return render(
+        <TooltipProvider>
+            <Ask />
+        </TooltipProvider>,
+    );
+}
+
+const cardContext: AskContext = {
+    page: "Portfolio dashboard",
+    pageId: "R1",
+    kind: "kpi",
+    metric: "NOI",
+    value: "$12.4M",
+    portfolio: "Core Residential (CORE)",
+    month: "2026-10-01",
+    period: "YTD",
+};
+
 describe("Ask page", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -83,30 +107,23 @@ describe("Ask page", () => {
         };
     });
 
-    it("sends a question, renders the answer, and resets and aborts when any filter changes", async () => {
-        mockAsk.mockResolvedValueOnce({
-            text: "NOI is $12.4M YTD.",
-            content: [{ type: "text", text: "NOI is $12.4M YTD." }],
-            isError: false,
-        });
+    afterEach(() => {
+        getChats().forEach((c) => clearThread(c.key));
+        openChat("chat|0");
+    });
 
-        const { rerender } = render(
-            <TooltipProvider>
-                <Ask />
-            </TooltipProvider>,
-        );
+    it("keeps the chat running when a filter changes and notes which filters the answers are for", async () => {
+        mockAsk.mockResolvedValueOnce(makeAnswer("NOI is $12.4M YTD."));
+
+        const { rerender } = renderAsk();
         sendQuestion("What is NOI?");
 
         expect(await screen.findByText("NOI is $12.4M YTD.")).toBeInTheDocument();
         expect(mockAsk.mock.calls[0][0].question).toContain("Portfolio: Core Residential (CORE)");
 
-        const changes: Array<Partial<KwFilters>> = [
-            { portfolio: "VAL" },
-            { property: "P02" },
-            { month: "2026-11-01" },
-            { period: "MTD" },
-        ];
+        const changes: Array<Partial<KwFilters>> = [{ portfolio: "VAL" }, { property: "P02" }, { month: "2026-11-01" }, { period: "MTD" }];
 
+        let asked = 0;
         for (const change of changes) {
             const deferred = createDeferred<DataAgentAnswer>();
             let capturedSignal: AbortSignal | undefined;
@@ -116,6 +133,7 @@ describe("Ask page", () => {
             });
 
             sendQuestion("Pending question");
+            asked += 1;
             expect(capturedSignal?.aborted).toBe(false);
 
             mockFilterState.filters = { ...mockFilterState.filters, ...change };
@@ -125,15 +143,16 @@ describe("Ask page", () => {
                 </TooltipProvider>,
             );
 
-            expect(capturedSignal?.aborted).toBe(true);
-            expect(screen.queryByText("NOI is $12.4M YTD.")).not.toBeInTheDocument();
-            expect(screen.queryByText("Pending question")).not.toBeInTheDocument();
-            expectSuggestionsVisible();
+            expect(capturedSignal?.aborted).toBe(false);
+            expect(screen.getByText("NOI is $12.4M YTD.")).toBeInTheDocument();
+            expect(screen.getAllByText("Pending question")).toHaveLength(asked);
+            expect(screen.getByText(/^The answers above are for /)).toBeInTheDocument();
 
             await act(async () => {
-                deferred.resolve({ text: "Late", content: [{ type: "text", text: "Late" }], isError: false });
+                deferred.resolve(makeAnswer(`Late for ${Object.keys(change)[0]}`));
                 await deferred.promise;
             });
+            expect(await screen.findByText(`Late for ${Object.keys(change)[0]}`)).toBeInTheDocument();
         }
     });
 
@@ -147,11 +166,7 @@ describe("Ask page", () => {
         mockFilterState.reportingMonth = null;
         mockFilterState.listsError = undefined;
 
-        const { rerender } = render(
-            <TooltipProvider>
-                <Ask />
-            </TooltipProvider>,
-        );
+        const { rerender } = renderAsk();
 
         expect(screen.getByRole("status")).toHaveTextContent("Loading reporting month…");
         const starter = suggestedQuestions({
@@ -171,11 +186,7 @@ describe("Ask page", () => {
         fireEvent.keyDown(input, { key: "Enter", shiftKey: false });
         expect(mockAsk).not.toHaveBeenCalled();
 
-        mockAsk.mockResolvedValueOnce({
-            text: "NOI is $12.4M YTD.",
-            content: [{ type: "text", text: "NOI is $12.4M YTD." }],
-            isError: false,
-        });
+        mockAsk.mockResolvedValueOnce(makeAnswer("NOI is $12.4M YTD."));
         mockFilterState.filters = { ...mockFilterState.filters, month: "2026-10-01" };
         mockFilterState.reportingMonth = "2026-10-01";
         rerender(
@@ -194,30 +205,60 @@ describe("Ask page", () => {
     });
 
     it("renders a title-only Ask the data heading without a How to read button or subtitle", () => {
-        render(
-            <TooltipProvider>
-                <Ask />
-            </TooltipProvider>,
-        );
+        renderAsk();
 
         const heading = screen.getByRole("heading", { level: 1, name: "Ask the data" });
-        const header = heading.closest("header");
-        expect(header).not.toBeNull();
-        expect(header?.textContent).toBe("Ask the data");
-        expect(heading.nextElementSibling).toBeNull();
+        expect(heading.textContent).toBe("Ask the data");
         expect(screen.queryByRole("button", { name: /How to read/i })).toBeNull();
         expect(screen.queryByText(/Ask questions in plain language/i)).toBeNull();
     });
 
     it("D2: fills remaining height with flex-1 and min-h-0 without a fixed viewport height", () => {
-        const { container } = render(
-            <TooltipProvider>
-                <Ask />
-            </TooltipProvider>,
-        );
+        const { container } = renderAsk();
         const root = container.firstElementChild as HTMLElement;
         expect(root).toHaveClass("flex", "min-h-0", "flex-1", "flex-col", "px-6", "py-4");
         expect(root.className).not.toContain("h-[calc(100svh-8rem)]");
         expect(root.className).not.toContain("min-h-[30rem]");
+    });
+
+    it("lists a card chat in Last chats and continues it there with the card's own context", async () => {
+        const cardKey = threadKey(cardContext);
+        rememberCard(cardKey, { title: "NOI card", context: cardContext });
+        mockAsk.mockResolvedValueOnce(makeAnswer("NOI rose 4%."));
+        await ask(cardKey, "Why did NOI rise?", cardContext, mockAsk);
+
+        renderAsk();
+        const list = screen.getByRole("list", { name: "Last chats" });
+        fireEvent.click(within(list).getByRole("button", { name: /NOI card/ }));
+
+        expect(screen.getByRole("heading", { level: 2, name: "NOI card" })).toBeInTheDocument();
+        expect(await screen.findByText("NOI rose 4%.")).toBeInTheDocument();
+
+        mockAsk.mockResolvedValueOnce(makeAnswer("Mostly rent."));
+        sendQuestion("Which part of it?");
+        expect(await screen.findByText("Mostly rent.")).toBeInTheDocument();
+
+        const followUp = mockAsk.mock.calls[1][0];
+        expect(followUp.question).toBe(buildQuestion("Which part of it?", cardContext));
+        expect(followUp.question).toContain("Metric: NOI");
+        expect(followUp.question).toContain("Displayed value: $12.4M");
+        expect(followUp.history).toEqual([
+            { role: "user", content: "Why did NOI rise?" },
+            { role: "assistant", content: "NOI rose 4%." },
+        ]);
+    });
+
+    it("New chat starts an empty chat and keeps the old one in Last chats", async () => {
+        mockAsk.mockResolvedValueOnce(makeAnswer("Occupancy is 94%."));
+        renderAsk();
+        sendQuestion("What is occupancy?");
+        expect(await screen.findByText("Occupancy is 94%.")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+
+        expectSuggestionsVisible();
+        expect(screen.queryByText("Occupancy is 94%.")).not.toBeInTheDocument();
+        const list = screen.getByRole("list", { name: "Last chats" });
+        expect(within(list).getByText("What is occupancy?")).toBeInTheDocument();
     });
 });

@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskButton } from "@/components/kw/ask-button";
 import type { PageId } from "@/lib/kw/constants";
 import type { KwFilters } from "@/lib/kw/dax";
 import type { ExportTable } from "@/lib/kw/export";
+import { clearThread, getChats } from "@/lib/kw/ask-store";
 
 const mockAsk = vi.hoisted(() => vi.fn());
 const envState = vi.hoisted(() => ({ dataAgentOn: true }));
@@ -57,6 +58,10 @@ function makeTable(rowCount: number): ExportTable {
 }
 
 describe("AskButton", () => {
+    afterEach(() => {
+        getChats().forEach((c) => clearThread(c.key));
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         envState.dataAgentOn = true;
@@ -69,7 +74,7 @@ describe("AskButton", () => {
         };
     });
 
-    it("opens a wide max-w-5xl dialog with preview, capped rows, and 3 suggestions for chart cards", async () => {
+    it("opens a max-w-6xl dialog with preview, capped rows, and 3 suggestions for chart cards", async () => {
         const data = vi.fn(() => makeTable(35));
         mockAsk.mockResolvedValueOnce({
             text: "NOI grew 4%.",
@@ -95,7 +100,7 @@ describe("AskButton", () => {
 
         expect(data).toHaveBeenCalledTimes(1);
         const dialog = screen.getByRole("dialog");
-        expect(dialog).toHaveClass("max-w-5xl");
+        expect(dialog).toHaveClass("max-w-6xl");
         expect(dialog.className).toContain("bg-white");
         expect(within(dialog).getByTestId("chart-preview")).toBeInTheDocument();
         expect(within(dialog).getAllByText("NOI vs budget")).toHaveLength(1);
@@ -117,7 +122,7 @@ describe("AskButton", () => {
         expect(sentPrompt).toContain("... (showing 30 of 35 rows; 5 more omitted)");
     });
 
-    it("opens a max-w-2xl dialog without preview for table cards and sends rows from data()", async () => {
+    it("opens a max-w-6xl dialog that shows the rows of a table card and sends them from data()", async () => {
         const data = vi.fn(() => makeTable(2));
         mockAsk.mockResolvedValueOnce({
             text: "Top property is Property 2.",
@@ -130,7 +135,6 @@ describe("AskButton", () => {
                 title="Property summary"
                 kind="table"
                 data={data}
-                preview={<div data-testid="ignored-preview">Should not render</div>}
             />,
         );
 
@@ -139,9 +143,11 @@ describe("AskButton", () => {
         fireEvent.click(trigger);
 
         const dialog = screen.getByRole("dialog");
-        expect(dialog).toHaveClass("max-w-2xl");
+        expect(dialog).toHaveClass("max-w-6xl");
         expect(dialog.className).toContain("bg-white");
-        expect(within(dialog).queryByTestId("ignored-preview")).not.toBeInTheDocument();
+        const rows = within(dialog).getByRole("table", { name: "Property summary" });
+        expect(within(rows).getByText("Property 2")).toBeInTheDocument();
+        expect(within(rows).getByText("$2,000.00")).toBeInTheDocument();
         expect(within(dialog).getAllByText("Property summary")).toHaveLength(1);
         expect(dialog.querySelector("[data-slot='card']")).toBeNull();
         expect(within(dialog).queryByRole("button", { name: /Export/i })).toBeNull();
