@@ -11,7 +11,7 @@ import {
     type KwFilters,
     type Period,
 } from "@/lib/kw/dax";
-import type { PageId } from "@/lib/kw/constants";
+import { PAGE_FILTERS, type PageId } from "@/lib/kw/constants";
 import { readPortfolioOptions, readPropertyOptions, type Option, type PropertyOption } from "@/lib/kw/names";
 
 
@@ -60,7 +60,8 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     const pf = useKwQuery(portfoliosQuery());
     const pr = useKwQuery(propertiesQuery());
     const mo = useKwQuery(monthsQuery());
-    const base: KwFilters = { portfolio, property, month: null, period };
+    // A property chosen on another page must not move the month here while its filter is hidden.
+    const base: KwFilters = { portfolio, property: PAGE_FILTERS[page].includes("property") ? property : null, month: null, period };
     const rep = useKwQuery(reportingMonthQuery(base));
 
     const [reportingMonth, firstMonth] = useMemo(() => {

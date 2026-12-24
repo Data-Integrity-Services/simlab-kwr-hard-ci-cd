@@ -3,7 +3,7 @@ import { Kpi, KpiRow } from "@/components/kw/kpi";
 import { TENANT_LABEL } from "@/lib/kw/constants";
 import { formatAmount, formatCount, formatMoneyShort } from "@/lib/kw/format";
 
-/** Balances, so each card says "at month end" (the period tabs do not apply). */
+/** Balances, so each card says "at month end". */
 const AT = "at month end";
 
 export function ArrearsKpiCards({ totals: t }: { totals: ArrearsTotals }) {

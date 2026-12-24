@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PAGE_FILTERS, type FilterId } from "@/lib/kw/constants";
 import { PERIODS, type Period } from "@/lib/kw/dax";
 import { useFilters } from "@/lib/kw/filters";
 import { formatMonth } from "@/lib/kw/format";
@@ -16,13 +17,11 @@ const PERIOD_HELP: Record<Period, string> = {
     ITD: "Inception to date: the first month with actuals to the selected month",
 };
 
-/** Shared filters shown on every page (app_plan.md section 5). */
+/** Shared filters (app_plan.md section 5). Each page shows only the ones it uses; the others keep their value. */
 export function FilterBar() {
     const { filters, reportingMonth, firstMonth, portfolios, properties, months, setPortfolio, setProperty, setMonth, setPeriod, page } =
         useFilters();
-    // R-3 compares all properties; R-4 shows months and R-7 month-end balances, not a period.
-    const propertyOff = page === "R3" || page === "R8"; // R-8 is per portfolio
-    const periodOff = page === "R4" || page === "R7" || page === "R8" || page === "VO"; // R-7 month end; R-8 is "now"; IMP-33 looks ahead
+    const uses = (f: FilterId) => PAGE_FILTERS[page].includes(f);
     const visibleProperties = filters.portfolio ? properties.filter((p) => p.portfolio === filters.portfolio) : properties;
     const preliminary = !!(filters.month && reportingMonth && filters.month > reportingMonth);
 
@@ -44,25 +43,26 @@ export function FilterBar() {
                     </SelectContent>
                 </Select>
             </Field>
-            <Field label="Property">
-                <Select
-                    value={propertyOff ? ALL : (filters.property ?? ALL)}
-                    onValueChange={(v) => setProperty(v === ALL ? null : v)}
-                    disabled={propertyOff}
-                >
-                    <SelectTrigger className="w-60" aria-label="Property">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={ALL}>All properties</SelectItem>
-                        {visibleProperties.map((p) => (
-                            <SelectItem key={p.value} value={p.value}>
-                                {p.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
+            {uses("property") && (
+                <Field label="Property">
+                    <Select
+                        value={filters.property ?? ALL}
+                        onValueChange={(v) => setProperty(v === ALL ? null : v)}
+                    >
+                        <SelectTrigger className="w-60" aria-label="Property">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL}>All properties</SelectItem>
+                            {visibleProperties.map((p) => (
+                                <SelectItem key={p.value} value={p.value}>
+                                    {p.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+            )}
             <Field label="Month">
                 <Select value={filters.month ?? undefined} onValueChange={setMonth} disabled={!filters.month}>
                     <SelectTrigger className="w-52" aria-label="Month">
@@ -78,19 +78,21 @@ export function FilterBar() {
                     </SelectContent>
                 </Select>
             </Field>
-            <Field label="Period">
-                <Tabs value={filters.period} onValueChange={(v) => setPeriod(v as Period)}>
-                    <TabsList>
-                        {PERIODS.map((p) => (
-                            <TabsTrigger key={p} value={p} disabled={periodOff} title={PERIOD_HELP[p]}>
-                                {p}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
-            </Field>
+            {uses("period") && (
+                <Field label="Period">
+                    <Tabs value={filters.period} onValueChange={(v) => setPeriod(v as Period)}>
+                        <TabsList>
+                            {PERIODS.map((p) => (
+                                <TabsTrigger key={p} value={p} title={PERIOD_HELP[p]}>
+                                    {p}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                    </Tabs>
+                </Field>
+            )}
             <div className="mb-1.5 ml-auto flex items-center gap-2 text-xs text-dis-muted-text">
-                {!periodOff && filters.period === "ITD" && firstMonth && <span>ITD from {formatMonth(firstMonth)}</span>}
+                {uses("period") && filters.period === "ITD" && firstMonth && <span>ITD from {formatMonth(firstMonth)}</span>}
                 {reportingMonth && filters.month !== reportingMonth && <span>Reporting month: {formatMonth(reportingMonth)}</span>}
                 {preliminary && (
                     <Badge className="bg-env-dev text-white" title="This month is after the reporting month (BR-11)">

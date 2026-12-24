@@ -381,7 +381,7 @@ const BUCKET_COLS = [
     `"BOver90", [Arrears over 90 days]`,
 ];
 
-/** Month end = the selected month; the period tabs do not apply. */
+/** Month end = the selected month; no period. */
 const monthEndArgs = (f: KwFilters): string[] => filterArgs(f, { month: true });
 
 export const r7TotalsQuery = (f: KwFilters): string =>

@@ -6,14 +6,14 @@ import { useNoiTrend } from "@/components/kw/trend/data";
 import { MonthlyNoiChart, TrailingNoiChart } from "@/components/kw/trend/noi-charts";
 import { PAGE_TITLE, TREND_MONTHS } from "@/lib/kw/constants";
 
-/** R-4 Trend: 24 months ending at the selected month. Uses portfolio, property and month; not the period tabs. */
+/** R-4 Trend: 24 months ending at the selected month. */
 export function Trend() {
     const { rows, isLoading, error } = useNoiTrend();
     return (
         <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R4}
-                help={`NOI against budget for the ${TREND_MONTHS} months up to the selected month. The period tabs do not apply here. Shaded months are preliminary (after the reporting month).`}
+                help={`NOI against budget for the ${TREND_MONTHS} months up to the selected month. Shaded months are preliminary (after the reporting month).`}
             />
             {error && <ErrorCard message={error} />}
             <TrailingNoiChart rows={rows} loading={isLoading} />

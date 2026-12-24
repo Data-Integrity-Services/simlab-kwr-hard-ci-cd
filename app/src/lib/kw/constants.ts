@@ -32,6 +32,20 @@ export const PAGE_TITLE = {
 } as const;
 export type PageId = keyof typeof PAGE_TITLE;
 
+export type FilterId = "portfolio" | "property" | "month" | "period";
+/** The filters each page uses; the filter bar hides the others. */
+export const PAGE_FILTERS: Record<PageId, readonly FilterId[]> = {
+    R1: ["portfolio", "property", "month", "period"],
+    R2: ["portfolio", "property", "month", "period"],
+    R3: ["portfolio", "month", "period"], // compares all properties
+    R4: ["portfolio", "property", "month"], // the months up to the selected month
+    R5: ["portfolio", "property", "month", "period"],
+    R6: ["portfolio", "property", "month", "period"],
+    R7: ["portfolio", "property", "month"], // balances at month end
+    R8: ["portfolio", "month"], // per portfolio, as of now; the month is for the unmapped amount
+    VO: ["portfolio", "property", "month"], // the 3 months after the selected month
+};
+
 export interface SeriesDef {
     label: string;
     colour: string;

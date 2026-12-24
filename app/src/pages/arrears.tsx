@@ -8,14 +8,14 @@ import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { PAGE_TITLE } from "@/lib/kw/constants";
 
-/** R-7 Arrears (BR-19): balances at the selected month end; the period tabs do not apply. */
+/** R-7 Arrears (BR-19): balances at the selected month end. */
 export function Arrears() {
     const { totals, tenants, allTenants, properties, propertiesLoading, tenantsLoading, error } = useArrears();
     return (
         <PageBody>
             <PageHeader
                 title={PAGE_TITLE.R7}
-                help="Unpaid balances at the selected month end (BR-19), never summed over months; the period tabs do not apply. Prepays (credit balances) are shown separately and are not netted against arrears."
+                help="Unpaid balances at the selected month end (BR-19), never summed over months. Prepays (credit balances) are shown separately and are not netted against arrears."
             />
             {error && <ErrorCard message={error} />}
             <ArrearsKpiCards totals={totals} />
