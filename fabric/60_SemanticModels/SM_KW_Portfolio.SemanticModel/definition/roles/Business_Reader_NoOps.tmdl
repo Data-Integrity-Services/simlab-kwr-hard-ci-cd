@@ -1,0 +1,13 @@
+role Business_Reader_NoOps
+	modelPermission: read
+
+	tablePermission DataQualityIssue
+		metadataPermission: none
+
+	tablePermission Incident
+		metadataPermission: none
+
+	tablePermission UserPortfolioAccess
+		metadataPermission: none
+
+	annotation PBI_Id = f16efa4ae17847a99c522f0b935027cb

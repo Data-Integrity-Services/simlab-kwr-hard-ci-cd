@@ -1,0 +1,126 @@
+role Dynamic_Portfolio_RLS
+	modelPermission: read
+
+	tablePermission UserPortfolioAccess = LOWER([user_principal_name]) = LOWER(USERPRINCIPALNAME())
+
+	tablePermission DimPortfolio =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission DimProperty =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission DimUnit =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission DimLease =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission DimAccount =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission DimBook =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission DimChargeCode =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [PortfolioCode])
+				)
+			) > 0
+
+	tablePermission PortfolioTrust =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [portfolio_id])
+				)
+			) > 0
+
+	tablePermission DataQualityIssue =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [portfolio_id])
+				)
+			) > 0
+
+	tablePermission Incident =
+			VAR _upn = LOWER(USERPRINCIPALNAME())
+			RETURN
+			COUNTROWS(
+				FILTER(
+					UserPortfolioAccess,
+					LOWER(UserPortfolioAccess[user_principal_name]) = _upn
+						&& UserPortfolioAccess[is_active] = TRUE()
+						&& (UserPortfolioAccess[portfolio_id] = "ALL" || UserPortfolioAccess[portfolio_id] = [portfolio_id])
+				)
+			) > 0
+
+	annotation PBI_Id = bc5419976ef4455c9dc6231286fbe39e

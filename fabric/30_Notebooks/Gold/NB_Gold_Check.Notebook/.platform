@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Gold_Check",
+    "description": "Gold load: runs the active Silver and Gold rules on staging before the publish"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "171af498-17f8-bd6e-4af2-c2ee0a1ceeef"
+  }
+}

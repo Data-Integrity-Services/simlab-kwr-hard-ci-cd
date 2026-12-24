@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Gold_Common",
+    "description": "Gold load: helper code shared by NB_Gold_Build, NB_Gold_Check and NB_Gold_Publish (loaded with %run)"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "118ba23f-9610-922e-4604-29445d785662"
+  }
+}
