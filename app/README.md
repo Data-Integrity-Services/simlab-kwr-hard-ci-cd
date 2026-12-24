@@ -17,9 +17,17 @@ A React data app for the KW portfolio scenario. It reads the semantic model
 | Vacancy outlook (IMP-33): vacancy risk %, units and rent at risk, renewals secured for the 3 calendar months after the reporting month; by property (click for its leases), month and unit type | built |
 
 Notes:
-- Every number on R-1 to R-7 comes from a model measure (BI-03, model v4): R-5 and R-6 use the
-  MTD/YTD/T12 versions of the occupancy and leasing measures, R-7 the four age-bucket measures.
+- Every number on R-1 to R-7 comes from a model measure (BI-03, model v8): R-5 and R-6 use the
+  MTD/YTD/T12/ITD versions of the occupancy and leasing measures, R-7 the four age-bucket measures.
   Queries only filter (portfolio, property, month); they define no measures of their own.
+- ITD (inception to date) runs from the model's `[First month with actuals]` to the selected month (needs model v8).
+  It has no last year, so the app does not ask for one. Financials start in Dec 2023, occupancy and leasing in Dec 2024.
+- Each page shows only the filters it uses (`PAGE_FILTERS` in `constants.ts`): all four on Dashboard, Income statement,
+  Occupancy and Leasing; no Property on Property comparison and Data trust; no Period on Trend, Arrears, Data trust and
+  Vacancy outlook. A hidden filter keeps its value for the next page.
+- "Export" on every chart and table card saves CSV or Excel of what the card shows, from the data already loaded: no extra
+  query, so RLS applies. Line 1 has the filters, line 2 the column names, then unrounded numbers. The file name is
+  `page_portfolio_period_month`, without the period on pages that have none, and with `Monthly` for charts of single months.
 - R-8 reads the trust snapshot (`log.usp_trust_snapshot` in WH_Config, through LH_Gold shortcuts; model v5).
   The status is worked out in the model when the page loads; the snapshot is only as fresh as its last run.
 - Vacancy outlook reads model v6. Colours use On notice % only (red above 7%, amber above 5.5%).
@@ -92,7 +100,8 @@ result, and `src/components/kw/chart-render.spec.tsx` draws the shared charts.
 |---|---|
 | `rayfin/rayfin.yml` | App definition: Fabric auth, static hosting, the `kwmodel` connector (delegated) |
 | `src/lib/kw/dax.ts` | All DAX: shared filters (`TREATAS`), filter lists, R-1 queries. Only model measures are used |
-| `src/lib/kw/filters.tsx` | Shared filters: portfolio, property, month (defaults to `[Reporting month]`) and period MTD/YTD/T12 |
+| `src/lib/kw/filters.tsx` | Shared filters: portfolio, property, month (defaults to `[Reporting month]`) and period MTD/YTD/T12/ITD |
+| `src/lib/kw/export.ts`, `export-xlsx.ts` | Export: file name, filter line, CSV and Excel. The Excel part and its library (`write-excel-file`) load only when used |
 | `src/lib/kw/env.ts` | Environment banner: DEV amber, TEST purple, UNKNOWN red, PROD none. Label from `RAYFIN_PUBLIC_APP_ENV`; the workspace id is only a check (unknown or mismatched = UNKNOWN) |
 | `src/lib/kw/r1-visuals.ts` | R-1 data shaping |
 | `src/lib/kw/brand.ts` | Brand: name, logo slot and colours. The only file to change for a rebrand |

@@ -17,12 +17,15 @@ function ChangeLine({ change, flag, text }: { change: string; flag: number | nul
     return (
         <p className="flex flex-wrap gap-x-1.5">
             <span className={cn("font-semibold tabular-nums", flag === 1 ? "text-favourable" : flag === -1 ? "text-unfavourable" : "text-dis-muted-text")}>
-                {change.startsWith("-") ? "▼" : "▲"} {change}
+                {change.startsWith("-") ? "▼ " : change.startsWith("+") ? "▲ " : ""}{change}
             </span>
             <span>{text}</span>
         </p>
     );
 }
+
+/** A margin change that shows as 0.0 pts is neither good nor bad. */
+const pointsFlag = (diff: number) => (formatPoints(diff) === "0.0 pts" ? 0 : diff > 0 ? 1 : -1);
 
 /** Revenue, opex, NOI (change against budget and last year, sparkline) and NOI margin. */
 export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | undefined; trend: TrendRow[] }) {
@@ -51,12 +54,12 @@ export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | un
                         {k.noiMargin !== null && k.noiMarginBudget !== null && (
                             <ChangeLine
                                 change={formatPoints(k.noiMargin - k.noiMarginBudget)}
-                                flag={k.noiMargin - k.noiMarginBudget >= 0 ? 1 : -1}
+                                flag={pointsFlag(k.noiMargin - k.noiMarginBudget)}
                                 text={`vs budget ${formatPercent(k.noiMarginBudget)}`}
                             />
                         )}
                         {k.noiMarginLyChange !== null && (
-                            <ChangeLine change={formatPoints(k.noiMarginLyChange)} flag={k.noiMarginLyChange >= 0 ? 1 : -1} text={`vs last year ${formatPercent(k.noiMarginLy)}`} />
+                            <ChangeLine change={formatPoints(k.noiMarginLyChange)} flag={pointsFlag(k.noiMarginLyChange)} text={`vs last year ${formatPercent(k.noiMarginLy)}`} />
                         )}
                     </Kpi>
                 </>

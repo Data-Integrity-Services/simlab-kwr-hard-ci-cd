@@ -33,6 +33,13 @@ describe("dashboard KPI cards", () => {
         expect(opex.textContent).toContain("▲ +1.4%+$900.0K vs last year");
         expect(opex.querySelector(".text-unfavourable")?.textContent).toBe("▲ +1.4%");
     });
+    it("a margin change that rounds to zero has no arrow and no colour", () => {
+        const t = table(() => true);
+        t.rows[0][t.columns.findIndex((c) => c.name === "[kpi_noiMarginLyChange]")] = -0.0002;
+        render(<TooltipProvider><DashboardKpiCards kpis={readKpis(t)} trend={[]} /></TooltipProvider>);
+        const line = screen.getByText("0.0 pts");
+        expect(line.className).toContain("text-dis-muted-text");
+    });
     it("hides the last-year line when the model returns blank or leaves the column out", () => {
         show((k) => !k.includes("Ly"));
         expect(screen.queryByText(/vs last year/)).toBeNull();
