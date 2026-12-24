@@ -1,51 +1,57 @@
 # Handover: KW Portfolio app and SM_KW_Portfolio
 
-State on 24 Dec 2026. **Nothing below is pushed yet**: both branches exist only on the Mac they were made on.
+State on 24 Dec 2026. Model v8 is merged to `dev` (PR #52). The app branch is replayed on that `dev`
+and checked, but **not pushed yet**: it exists only on the Mac it was made on.
 
 ## Done today
 
 | What | Where | State |
 |---|---|---|
 | Model v8: 39 new measures (32 ITD, 6 NOI margin vs last year, `[DQ rule results]`), 266 in total | SM_KW_Portfolio in SIMLAB-KWR-HARD-T01-DEV | Live; checked against SQL on LH_Gold, all equal |
-| Model v8 for Git, additions only | `feature/model-v8`, 1 commit on `origin/dev` `4f97f17` | Ready to push |
-| ITD, hidden filters, export, IMP-69 | `feature/app-itd-export` | Ready to replay on `dev` |
-| App at commit `4c5bab2` | DEV app, https://broad-lake-d3f4c362b3-centralus.webapp.fabricapps.net | Deployed by hand with `rayfin up` |
+| Model v8 for Git, additions only | `feature/model-v8`, 1 commit | Merged to `dev` in PR #52 (`ab66dfb`) |
+| ITD, hidden filters, export, IMP-69 | `feature/app-itd-export` | Replayed on `origin/dev` `ab66dfb`; ready to push |
+| App at commit `4c5bab2` (before the replay; same code as `778b654`) | DEV app, https://broad-lake-d3f4c362b3-centralus.webapp.fabricapps.net | Deployed by hand with `rayfin up` |
 
 ### Commits
 
 `feature/model-v8`
-- `bbe8732` SM_KW_Portfolio v8 (IMP-xx)
+- `9edea6d` SM_KW_Portfolio v8 (merged)
 
-`feature/app-itd-export`, newest last
-- `520e1b6` ITD next to MTD / YTD / T12, NOI margin vs last year (IMP-xx)
-- `08332d6` Each page shows only the filters it uses
-- `629b633` CSV and Excel export on every chart and table card (IMP-yy)
-- `63efb09` NOI margin change that rounds to zero is neutral; README
-- `04f21d1` IMP-69: Vacancy outlook always uses the reporting month
-- `4c5bab2` IMP-69: Export to Excel for the whole Vacancy outlook page (the deployed version)
-- then the commit with this file
+`feature/app-itd-export`, newest last, IDs after the replay
+- `7e6024d` ITD next to MTD / YTD / T12, NOI margin vs last year
+- `fd2764e` Each page shows only the filters it uses
+- `52fa1c9` CSV and Excel export on every chart and table card
+- `6c9e790` NOI margin change that rounds to zero is neutral; README
+- `2c9246a` IMP-69: Vacancy outlook always uses the reporting month
+- `778b654` IMP-69: Export to Excel for the whole Vacancy outlook page (deployed as `4c5bab2`)
+- `99e3fc6` Handover: this file
+- then the commit that updates this file after the replay
 
-Below these are 26 older app commits (`8874f03` to `3c27d0d`) that are not on GitHub either.
-The commit IDs change when the ticket numbers are filled in and again at the replay.
+Below these are 26 older app commits (`1ac1cc8` to `4013058`) that are not on GitHub either.
+The head before the replay was `322fc9c` (local only).
 
 ### Checked
-- Typecheck, lint, 336 tests and the build pass.
-- All 9 pages (at `63efb09`; Vacancy outlook again at `4c5bab2`) with live DEV data at 1280, 1440 and 1920 px, in a local test copy: no page errors, no sideways scrolling.
+- After the replay: typecheck, lint (0 errors, 6 warnings), 336 tests (1 skipped) and the build pass.
+- After the replay: nothing outside `app/` differs from `dev`, the branch adds no TEST IDs, and `app/` equals the version before it
+  except for the empty `app/.gitkeep`, which `dev` does not have.
+- All 9 pages (before the replay, at `63efb09`; Vacancy outlook again at `4c5bab2`) with live DEV data at 1280, 1440 and 1920 px, in a local test copy: no page errors, no sideways scrolling.
 - Every CSV export equals its Excel twin. The totals in the Vacancy outlook file equal the page.
 
 ### Not checked yet: the deployed app, after sign-in
-- [ ] The banner shows `4c5bab2`.
+- [ ] The banner shows `4c5bab2` (until the app PR is merged and deployed).
 - [ ] Dashboard, all portfolios, Oct 2026, ITD: revenue $599.3M, NOI $367.8M.
 - [ ] Exports download at the app link **and inside the Fabric portal** (the portal's frame may block downloads).
 - [ ] The first page loads in under 3 s.
 
 ## What is left
 
-1. **Ticket numbers**: replace `IMP-xx` (ITD and model v8) and `IMP-yy` (export) in the commit messages and in this file.
-2. **Push and PR for the model** (`feature/model-v8` to `dev`), merged first.
+1. ~~Ticket numbers~~: the `IMP-xx` and `IMP-yy` placeholders are gone from the commit messages. The ITD and export commits carry no IMP number.
+2. ~~Push and PR for the model~~: merged in PR #52.
 3. **RLS filter gap in live DEV (security).** `dev` limits the role `Dynamic_Portfolio_RLS` to the user's own row in
-   `UserPortfolioAccess`; the live DEV model does not have that filter. It comes in when DEV takes the Git version of the model.
-4. **Replay the app on `origin/dev`**, not a merge: the branch comes from `test`, and a merge would bring TEST workspace IDs into `fabric/`.
+   `UserPortfolioAccess`; the live DEV model did not have that filter
+   when this was written (not checked again after PR #52). It comes in when DEV takes the Git version of the model.
+4. ~~Replay the app on `origin/dev`~~: done on `ab66dfb`. If `dev` moves on, rebase again; do not merge `test`-based branches,
+   which would bring TEST workspace IDs into `fabric/`.
 5. **Push and PR for the app.** Until it is merged, any push to `dev` that changes `app/` deploys the older app over this one.
    **Merging it deploys to DEV automatically.** A person deployed last, so that run may need the repository variable
    `RAYFIN_ALLOW_TAKEOVER=true`. Agree it with Ali, and remove it afterwards.
@@ -55,30 +61,10 @@ The commit IDs change when the ticket numbers are filled in and again at the rep
 
 ## Next commands
 
-Steps 1 and 4 (the Git commands) were tried in a throwaway clone: no conflicts. Not run yet: the pushes, the DEV panel,
-and the npm checks after the replay and after `npm audit fix`. Run from the repo root, Node 22 (`. ~/.nvm/nvm.sh`).
+Steps 1 (ticket numbers), 2 (model PR) and 4 (replay) are done. Not run yet: the push of the app branch, the DEV panel,
+and the npm checks after `npm audit fix`. Run from the repo root, Node 22 (`. ~/.nvm/nvm.sh`).
 
-### 1. Ticket numbers
-Set the two real numbers first. This changes messages only.
-```sh
-ITD=IMP-__   # ITD and model v8
-EXP=IMP-__   # export
-git status --short        # must be empty
-git switch feature/app-itd-export
-git rebase --exec "git log -1 --format=%B | sed 's/IMP-xx/$ITD/; s/IMP-yy/$EXP/' | git commit -q --amend -F -" 3c27d0d
-git switch feature/model-v8
-git rebase --exec "git log -1 --format=%B | sed 's/IMP-xx/$ITD/' | git commit -q --amend -F -" 4f97f17
-```
-
-### 2. Model PR
-```sh
-git fetch origin
-git diff --stat origin/dev...feature/model-v8     # 4 files, 488 insertions, 0 deletions
-git push -u origin feature/model-v8
-```
-PR: https://github.com/Data-Integrity-Services/simlab-kwr-hard-ci-cd/compare/dev...feature/model-v8?expand=1
-
-### 3. After the model PR is merged: DEV workspace, Source control
+### 3. Model from Git into DEV: DEV workspace, Source control
 - Look through the list of incoming changes first: an update can cover more items than the model.
 - For the conflict on SM_KW_Portfolio take the **Git (incoming)** version. Never tick the app item `kw-portfolio-app`.
 - Check that the filter is live (read-only, from the `fabric-tools` folder, after `az login`):
@@ -88,16 +74,15 @@ grep "tablePermission UserPortfolioAccess" model_backup/SM_KW_Portfolio_after_gi
 ```
 - It must print one line and the backup must report 29 parts. Also check that the role still has its members.
 
-### 4. Replay the app on dev
+### 4. Only if `dev` has moved past `ab66dfb`: replay again
 ```sh
 git fetch origin
-git diff --stat ecfa6c7 origin/dev -- app         # only app/.gitkeep; anything else: stop and look
+git diff --stat ab66dfb origin/dev -- app         # must print nothing; anything else: stop and look
 git switch feature/app-itd-export
-git rebase --no-update-refs --onto origin/dev ecfa6c7
+git rebase --no-update-refs --onto origin/dev ab66dfb
 git diff --name-only origin/dev HEAD | grep -v '^app/'   # must print nothing
-cd app && npm ci && npm run typecheck && npm run lint && npm test && npm run build:ci && cd ..
 ```
-If the rebase stops on a conflict: `git rebase --abort`, nothing is lost.
+Then run the npm checks again. If the rebase stops on a conflict: `git rebase --abort`, nothing is lost.
 
 ### 5. App PR
 ```sh
