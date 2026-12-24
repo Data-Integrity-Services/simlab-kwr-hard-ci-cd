@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/kw/app-shell";
 import { ErrorCard } from "@/components/kw/error-card";
 import { FilterBar } from "@/components/kw/filter-bar";
+import { dataAgentOn } from "@/lib/kw/env";
 import { FiltersProvider, useFilters } from "@/lib/kw/filters";
 import { IncomeStatement } from "@/pages/income-statement";
 import { PortfolioDashboard } from "@/pages/portfolio-dashboard";
@@ -41,7 +42,7 @@ function Page() {
             {page === "R6" && <Leasing />}
             {page === "R7" && <Arrears />}
             {page === "R8" && <DataTrust />}
-            {page === "ASK" && <Ask />}
+            {dataAgentOn && page === "ASK" && <Ask />}
         </>
     );
 }

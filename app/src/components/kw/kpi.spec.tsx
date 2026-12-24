@@ -5,6 +5,7 @@ import type { KwFilters } from "@/lib/kw/dax";
 import type { PageId } from "@/lib/kw/filters";
 
 const mockAsk = vi.hoisted(() => vi.fn());
+const envState = vi.hoisted(() => ({ dataAgentOn: true }));
 const mockFilterState = vi.hoisted(() => ({
     filters: {
         portfolio: "CORE",
@@ -39,6 +40,16 @@ vi.mock("@microsoft/fabric-visuals", () => ({
     ),
 }));
 
+vi.mock("@/lib/kw/env", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/lib/kw/env")>();
+    return {
+        ...actual,
+        get dataAgentOn() {
+            return envState.dataAgentOn;
+        },
+    };
+});
+
 vi.mock("@/lib/kw/filters", () => ({
     useFilters: () => mockFilterState,
 }));
@@ -56,6 +67,7 @@ vi.mock("@/lib/rayfin-client", () => ({
 describe("Kpi", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        envState.dataAgentOn = true;
         mockFilterState.page = "R5";
         mockFilterState.filters = {
             portfolio: "CORE",
@@ -138,5 +150,14 @@ describe("Kpi", () => {
         expect(question).toContain("Displayed value: $1.2M");
         expect(question).toContain("Details: Unpaid balances at month end");
         expect(await within(dialog).findByText("Arrears are concentrated in former tenants.")).toBeInTheDocument();
+    });
+
+    it("renders plain KPI card with no ask trigger when dataAgentOn is false", () => {
+        envState.dataAgentOn = false;
+        render(<Kpi title="Physical occupancy %" subtitle="YTD to Oct 2026" value={0.942} format="0.0%" />);
+
+        expect(screen.getByTestId("kpi-card")).toBeInTheDocument();
+        expect(screen.getByText("Physical occupancy %")).toBeInTheDocument();
+        expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 });

@@ -5,6 +5,17 @@ import { AskCard } from "@/components/kw/ask-card";
 import type { AskContext } from "@/lib/kw/ask";
 
 const mockAsk = vi.hoisted(() => vi.fn());
+const envState = vi.hoisted(() => ({ dataAgentOn: true }));
+
+vi.mock("@/lib/kw/env", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/lib/kw/env")>();
+    return {
+        ...actual,
+        get dataAgentOn() {
+            return envState.dataAgentOn;
+        },
+    };
+});
 
 vi.mock("@/lib/rayfin-client", () => ({
     getRayfinClient: () => ({
@@ -36,6 +47,7 @@ function createDeferred<T>() {
 describe("AskCard", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        envState.dataAgentOn = true;
     });
 
     it("opens on Enter, shows the card and AskChat, and closes on Escape", () => {
@@ -123,5 +135,22 @@ describe("AskCard", () => {
             deferred.resolve({ text: "Late", content: [{ type: "text", text: "Late" }], isError: false });
             await deferred.promise;
         });
+    });
+
+    it("renders only children with no trigger or dialog when dataAgentOn is false", () => {
+        envState.dataAgentOn = false;
+        render(
+            <AskCard title="Total revenue" context={context}>
+                <div>$71.2M card preview</div>
+            </AskCard>,
+        );
+
+        const child = screen.getByText("$71.2M card preview");
+        expect(child).toBeInTheDocument();
+        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        expect(screen.queryByText("Ask")).not.toBeInTheDocument();
+
+        fireEvent.click(child);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 });

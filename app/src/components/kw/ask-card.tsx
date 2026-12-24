@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { AskChat } from "@/components/kw/ask-chat";
 import type { AskContext } from "@/lib/kw/ask";
+import { dataAgentOn } from "@/lib/kw/env";
 
 export function AskCard({
     title,
@@ -20,6 +21,7 @@ export function AskCard({
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    if (!dataAgentOn) return <>{children}</>;
 
     const onTriggerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
         if (e.key === "Enter" || e.key === " ") {

@@ -14,7 +14,7 @@ import {
     SidebarProvider,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { APP_COMMIT, APP_ENV, APP_ENV_CHECK, APP_VERSION } from "@/lib/kw/env";
+import { APP_COMMIT, APP_ENV, APP_ENV_CHECK, APP_VERSION, dataAgentOn } from "@/lib/kw/env";
 import { useFilters, type PageId } from "@/lib/kw/filters";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +60,7 @@ export function EnvBanner() {
 
 export function AppShell({ children }: { children: ReactNode }) {
     const { page, setPage } = useFilters();
+    const pages = dataAgentOn ? PAGES : PAGES.filter((p) => p.id !== "ASK");
     useEffect(() => {
         document.title = `${APP_ENV === "PROD" ? "" : `[${APP_ENV}] `}KW Portfolio`;
     }, []);
@@ -86,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             <SidebarGroup>
                                 <SidebarGroupContent>
                                     <SidebarMenu>
-                                        {PAGES.map((p) => (
+                                        {pages.map((p) => (
                                             <SidebarMenuItem key={p.id}>
                                                 <SidebarMenuButton
                                                     isActive={page === p.id}

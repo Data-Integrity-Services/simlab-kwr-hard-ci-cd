@@ -4,6 +4,7 @@ import { R1_KPI_MEASURES, type KwFilters, type R1KpiKey, type TableLike } from "
 import { PortfolioDashboard } from "@/pages/portfolio-dashboard";
 
 const mockAsk = vi.hoisted(() => vi.fn());
+const envState = vi.hoisted(() => ({ dataAgentOn: true }));
 const mockUseKwQuery = vi.hoisted(() => vi.fn());
 const mockFilterState = vi.hoisted(() => ({
     filters: {
@@ -42,6 +43,16 @@ vi.mock("@microsoft/fabric-visuals", () => ({
         <div data-testid="vega-visual">{header?.title}</div>
     ),
 }));
+
+vi.mock("@/lib/kw/env", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/lib/kw/env")>();
+    return {
+        ...actual,
+        get dataAgentOn() {
+            return envState.dataAgentOn;
+        },
+    };
+});
 
 vi.mock("@/hooks/use-kw-query", () => ({
     useKwQuery: mockUseKwQuery,
@@ -109,6 +120,7 @@ function buildR1Table(): TableLike {
 describe("PortfolioDashboard KPI cards", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        envState.dataAgentOn = true;
         mockFilterState.pickedMonth = null;
         mockFilterState.filters = {
             portfolio: "CORE",
