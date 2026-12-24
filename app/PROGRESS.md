@@ -1,7 +1,7 @@
 # Handover: KW Portfolio app and SM_KW_Portfolio
 
 State on 24 Dec 2026. Model v8 is merged to `dev` (PR #52). The app branch is replayed on that `dev`
-and checked, but **not pushed yet**: it exists only on the Mac it was made on.
+and checked, but **not pushed yet**.
 
 ## Done today
 
@@ -28,7 +28,6 @@ and checked, but **not pushed yet**: it exists only on the Mac it was made on.
 - then the commit that updates this file after the replay
 
 Below these are 26 older app commits (`1ac1cc8` to `4013058`) that are not on GitHub either.
-The head before the replay was `322fc9c` (local only).
 
 ### Checked
 - After the replay: typecheck, lint (0 errors, 6 warnings), 336 tests (1 skipped) and the build pass.
@@ -47,32 +46,16 @@ The head before the replay was `322fc9c` (local only).
 
 1. ~~Ticket numbers~~: the `IMP-xx` and `IMP-yy` placeholders are gone from the commit messages. The ITD and export commits carry no IMP number.
 2. ~~Push and PR for the model~~: merged in PR #52.
-3. **RLS filter gap in live DEV (security).** `dev` limits the role `Dynamic_Portfolio_RLS` to the user's own row in
-   `UserPortfolioAccess`; the live DEV model did not have that filter
-   when this was written (not checked again after PR #52). It comes in when DEV takes the Git version of the model.
+3. Done: the role filter from Git is live in DEV (checked 24 Dec 2026).
 4. ~~Replay the app on `origin/dev`~~: done on `ab66dfb`. If `dev` moves on, rebase again; do not merge `test`-based branches,
    which would bring TEST workspace IDs into `fabric/`.
 5. **Push and PR for the app.** Until it is merged, any push to `dev` that changes `app/` deploys the older app over this one.
    **Merging it deploys to DEV automatically.** A person deployed last, so that run may need the repository variable
    `RAYFIN_ALLOW_TAKEOVER=true`. Agree it with Ali, and remove it afterwards.
-6. **29 npm vulnerabilities** (2 critical, 9 high, 16 moderate, 2 low), all but one in development tools. The critical ones are
-   `vite` (its development server, so do not expose `npm run dev` to a network) and `cross-spawn`.
-   On a copy, `npm audit fix` left 13 (6 high, 7 moderate) and no critical ones; the checks were not run on that result.
 
 ## Next commands
 
-Steps 1 (ticket numbers), 2 (model PR) and 4 (replay) are done. Not run yet: the push of the app branch, the DEV panel,
-and the npm checks after `npm audit fix`. Run from the repo root, Node 22 (`. ~/.nvm/nvm.sh`).
-
-### 3. Model from Git into DEV: DEV workspace, Source control
-- Look through the list of incoming changes first: an update can cover more items than the model.
-- For the conflict on SM_KW_Portfolio take the **Git (incoming)** version. Never tick the app item `kw-portfolio-app`.
-- Check that the filter is live (read-only, from the `fabric-tools` folder, after `az login`):
-```sh
-python3 scripts/backup_kwr_model.py model_backup/SM_KW_Portfolio_after_git
-grep "tablePermission UserPortfolioAccess" model_backup/SM_KW_Portfolio_after_git/definition/roles/Dynamic_Portfolio_RLS.tmdl
-```
-- It must print one line and the backup must report 29 parts. Also check that the role still has its members.
+Steps 1 (ticket numbers), 2 (model PR), 3 (DEV model) and 4 (replay) are done. Not run yet: the push of the app branch. Run from the repo root, Node 22.
 
 ### 4. Only if `dev` has moved past `ab66dfb`: replay again
 ```sh
@@ -90,13 +73,6 @@ git push -u origin feature/app-itd-export
 ```
 PR: https://github.com/Data-Integrity-Services/simlab-kwr-hard-ci-cd/compare/dev...feature/app-itd-export?expand=1
 
-### 6. npm vulnerabilities, on their own branch after the app PR
-```sh
-git fetch origin && git switch -c feature/npm-audit origin/dev
-cd app && npm ci && npm audit fix
-npm run typecheck && npm run lint && npm test && npm run build:ci
-```
-
 ### Deploying to DEV by hand again, if needed
 ```sh
 cd app
@@ -107,9 +83,6 @@ git restore rayfin/rayfin.yml
 ```
 
 ## Good to know
-- **Do not push tags.** `backup/before-noreply` is local only and holds the commits with the old author address.
-- `stash@{0}` (W1 incident SQL, LH_Gold shortcuts) is from before this work and was left alone.
-- Model backups are in `fabric-tools/model_backup`: `SM_KW_Portfolio_2026-12-24_before_v8` (the way back) and `_after_v8`.
 - Reporting months differ: with all portfolios it is Oct 2026, for Cascade (D) Dec 2026. Vacancy outlook follows that (BR-11).
 - Financials start in Dec 2023, occupancy and leasing in Dec 2024, so ITD covers fewer months on those two pages.
 
