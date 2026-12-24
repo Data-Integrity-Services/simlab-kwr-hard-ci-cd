@@ -338,6 +338,108 @@ table FactLeaseActivity
 		displayFolder: Leasing\T12
 		lineageTag: d5dc765b-76cc-430a-a85f-39994c52dccb
 
+	/// IMP-33: residential leases in force at the anchor month end that end in the 3 calendar months after it.
+	measure 'Leases expiring (3 months)' =
+			VAR _a = [_Anchor month]
+			VAR _s = EOMONTH ( _a, 0 )
+			VAR _e = EOMONTH ( _a, 3 )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE (
+			            DISTINCTCOUNT ( FactLeaseActivity[LeaseKey] ),
+			            REMOVEFILTERS ( DimMonth ),
+			            FactLeaseActivity[IsResidential] = TRUE (),
+			            FactLeaseActivity[LeaseKey] <> -1,
+			            KEEPFILTERS ( DimLease[LeaseEndDate] > _s && DimLease[LeaseEndDate] <= _e ),
+			            KEEPFILTERS ( DimLease[LeaseStartDate] <= _s ),
+			            KEEPFILTERS ( DimLease[LeaseStatus] <> "Canceled" ),
+			            KEEPFILTERS ( ISBLANK ( DimLease[MoveOutDate] ) || DimLease[MoveOutDate] > _s )
+			        ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: 1a7d2cf6-6026-4f11-81ff-1329964431cf
+
+	/// IMP-33: last month end for which Gold has Expiring rows, so for which renewals are known.
+	measure '_Renewal known to' =
+			EOMONTH (
+			    CALCULATE ( MAX ( FactLeaseActivity[MonthDate] ), REMOVEFILTERS (), FactLeaseActivity[LeaseEvent] = "Expiring" ),
+			    0
+			)
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Vacancy outlook
+		lineageTag: bde80c31-f6ef-4eef-8456-878282a4ec40
+
+	/// IMP-33: expiring leases with a renewal recorded (HasRenewal).
+	measure 'Expiring leases renewed' =
+			CALCULATE (
+			    [Leases expiring (3 months)],
+			    FactLeaseActivity[LeaseEvent] = "Expiring",
+			    FactLeaseActivity[HasRenewal] = TRUE ()
+			)
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: cb31ca7d-cb3d-4a9b-91d4-2de6bbd82ff1
+
+	/// IMP-33: expiring leases ending in months Gold has no Expiring rows for yet.
+	measure 'Expiring leases, renewal not known yet' =
+			VAR _k = [_Renewal known to]
+			RETURN CALCULATE ( [Leases expiring (3 months)], KEEPFILTERS ( DimLease[LeaseEndDate] > _k ) )
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: d1bc15fd-1c6b-496a-b290-86d368fd6514
+
+	/// IMP-33: expiring leases in known months with no renewal recorded.
+	measure 'Expiring leases not renewed' = [Leases expiring (3 months)] - [Expiring leases renewed] - [Expiring leases, renewal not known yet]
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: ed3cdfba-05ee-4adb-98f7-0771e9ba46ee
+
+	/// IMP-33: renewed share of the expiring leases whose renewal is known. Blank when none is known; show Renewal secured note.
+	measure 'Renewal secured %' =
+			DIVIDE (
+			    [Expiring leases renewed],
+			    [Leases expiring (3 months)] - [Expiring leases, renewal not known yet]
+			)
+		formatString: 0.0%
+		displayFolder: Vacancy outlook
+		lineageTag: 42d86b19-9ba1-446e-a37d-4d5cbc5065aa
+
+	/// IMP-33: 'not known yet' when Gold has no renewal data for the window, 'known to <month>' when it covers part of it.
+	measure 'Renewal secured note' =
+			VAR _n = [Leases expiring (3 months)]
+			VAR _u = [Expiring leases, renewal not known yet]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _n ), BLANK (),
+			        _n = 0, "no leases expiring",
+			        _u = _n, "not known yet",
+			        _u > 0, "known to " & FORMAT ( [_Renewal known to], "mmm yyyy" )
+			    )
+		displayFolder: Vacancy outlook
+		lineageTag: 85bbc20e-64e4-4b80-8056-027c933eaffe
+
+	/// IMP-33: residential leases running month to month in the anchor month. Context only, not in Units at risk.
+	measure 'Month-to-month leases' =
+			VAR _a = [_Anchor month]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        CALCULATE (
+			            COUNTROWS ( FactLeaseActivity ),
+			            REMOVEFILTERS ( DimMonth ),
+			            DimMonth[MonthDate] = _a,
+			            FactLeaseActivity[LeaseEvent] = "MTM",
+			            FactLeaseActivity[IsResidential] = TRUE ()
+			        ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: 989fbc71-1ffb-4dc1-aded-11887c05a8e8
+
 	column PortfolioKey
 		dataType: int64
 		isHidden

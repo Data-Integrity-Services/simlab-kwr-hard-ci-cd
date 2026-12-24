@@ -229,9 +229,11 @@ def load(due):
         # Fact: one MERGE makes this portfolio's months equal to what came back.
         last = silver.agg(F.max("Month")).first()[0]
         on = " AND ".join(f"t.`{c}` <=> s.`{c}`" for c in silver.columns if c not in ("_run_id", "last_seen_run"))
-        scope = f"t._portfolio = '{pid}' AND t.Month >= trunc(to_date('{str(win_from)[:10]}'), 'MM')"
-        if str(win_to)[:10] < load_month:                                         # T4: a window up to now has no upper limit,
-            scope += f" AND t.Month <= greatest(to_date('{str(win_to)[:10]}'), to_date('{last}'))"   # so dropped future budgets go
+        # Delete only inside the months this run asked for or returned: from the window start to the later of the
+        # window end and the last month returned (budgets). Months the run never asked for (e.g. next year's budget
+        # when the due view stops at this month) are never touched.
+        scope = (f"t._portfolio = '{pid}' AND t.Month >= trunc(to_date('{str(win_from)[:10]}'), 'MM') "
+                 f"AND t.Month <= greatest(to_date('{str(win_to)[:10]}'), to_date('{last}'))")
         (DeltaTable.forName(spark, target).alias("t").merge(silver.alias("s"), on)
          .whenNotMatchedInsertAll().whenNotMatchedBySourceDelete(condition=scope).execute())
 
