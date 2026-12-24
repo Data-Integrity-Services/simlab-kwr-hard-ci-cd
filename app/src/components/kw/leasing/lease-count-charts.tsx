@@ -6,10 +6,10 @@ import type { LeasingKey } from "@/lib/kw/constants";
 import { formatCount, formatMonth } from "@/lib/kw/format";
 import type { MonthRow, Named } from "@/lib/kw/operations";
 
-const LOOK = { series: LEASE_CHART, format: formatCount, tick: countTick };
+const LOOK = { series: LEASE_CHART, format: formatCount, kind: "count" as const, tick: countTick };
 
 export function LeasesByMonthChart({ trend, loading }: { trend: MonthRow<"New" | "Renewals">[]; loading: boolean }) {
-    const rows = useMemo(() => trend.map((m) => ({ name: formatMonth(m.month).replace(" 20", " "), values: m.values })), [trend]);
+    const rows = useMemo(() => trend.map((m) => ({ month: m.month, name: formatMonth(m.month).replace(" 20", " "), values: m.values })), [trend]);
     return <StackedBars layout="columns" title="New leases and renewals, last 13 months" help="Each month on its own." rows={rows} loading={loading} minHeight={320} {...LOOK} />;
 }
 

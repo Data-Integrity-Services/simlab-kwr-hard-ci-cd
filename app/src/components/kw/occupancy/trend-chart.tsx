@@ -14,6 +14,7 @@ export function OccupancyTrendChart({ trend, loading }: { trend: MonthRow<"Physi
             loading={loading}
             minHeight={300}
             format={formatPercent}
+            kind="percent"
             tick={percentTick}
             className="flex-1"
         />

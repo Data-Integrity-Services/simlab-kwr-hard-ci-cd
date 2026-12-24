@@ -3,6 +3,7 @@ import { Cell, Pie, PieChart } from "recharts";
 import type { TenantRow } from "@/components/kw/arrears/data";
 import { CardHeading } from "@/components/kw/card-heading";
 import { ChartTip } from "@/components/kw/chart-tip";
+import { ExportMenu } from "@/components/kw/export-menu";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,10 +11,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ageParts, type AgePart } from "@/lib/kw/chart-data";
 import { ANIMATION } from "@/lib/kw/chart-style";
 import { TENANT_LABEL } from "@/lib/kw/constants";
+import { exportTable, type ExportColumn } from "@/lib/kw/export";
 import { formatAmount, formatMoneyShort } from "@/lib/kw/format";
 
 const SHORT: Record<string, string> = { [TENANT_LABEL.current]: "Current", [TENANT_LABEL.former]: "Former" };
 const tip = (p: AgePart) => ({ title: p.bucket, note: "past due", rows: [{ label: "Arrears", value: formatAmount(p.amount), colour: p.colour }] });
+const COLUMNS: ExportColumn<Pick<AgePart, "bucket" | "amount">>[] = [{ label: "Days past due", value: (p) => p.bucket }, { label: "Arrears", kind: "amount", value: (p) => p.amount }];
 
 /** Donut of arrears by days past due, for all, current or former tenants. Every amount and the total come from the model. */
 export function ArrearsAgeChart({ tenants, allTenants, loading }: { tenants: TenantRow[]; allTenants: TenantRow | undefined; loading: boolean }) {
@@ -27,6 +30,7 @@ export function ArrearsAgeChart({ tenants, allTenants, loading }: { tenants: Ten
         <Card className="min-h-80 flex-1 gap-3 py-4 shadow-none">
             <CardHeader className="flex flex-wrap items-center justify-between gap-2 px-4">
                 <CardHeading title="Arrears by age" help="Days past due at the selected month end. Darker is older. Choose current or former tenants to see their mix." />
+                <div className="flex items-center gap-2">
                 <Tabs value={group.name} onValueChange={setChosen}>
                     <TabsList aria-label="Tenants">
                         {groups.map((g) => (
@@ -36,6 +40,8 @@ export function ArrearsAgeChart({ tenants, allTenants, loading }: { tenants: Ten
                         ))}
                     </TabsList>
                 </Tabs>
+                <ExportMenu title={`Arrears by age, ${group.name}`} data={() => exportTable(COLUMNS, [...parts, { bucket: "Total arrears", amount: group.values.TotalArrears }])} />
+                </div>
             </CardHeader>
             <CardContent className="flex flex-1 flex-wrap items-center justify-center gap-x-8 gap-y-4 px-4">
                 <div className="relative size-60">

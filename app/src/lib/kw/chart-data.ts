@@ -74,7 +74,7 @@ export const loadAgeBand = (hours: number) => LOAD_AGE_SERIES[hours > LOAD_AGE_R
 
 /** Vacancy outlook: leases ending per month by renewal status. */
 export const RENEWAL_CHART: Pick<ChartSeries<RenewalStatus>, "key" | "label" | "colour">[] = RENEWAL_STATUS.map((s) => ({ key: s, label: s, colour: RENEWAL_COLOUR[s] }));
-export const expiringRows = (rows: ExpiringMonth[]) => rows.map((r) => ({ name: formatMonth(r.month), values: r.counts }));
+export const expiringRows = (rows: ExpiringMonth[]) => rows.map((r) => ({ month: r.month, name: formatMonth(r.month), values: r.counts }));
 
 export interface Heatmap {
     months: string[];

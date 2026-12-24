@@ -5,6 +5,7 @@ import { ChartTip } from "@/components/kw/chart-tip";
 import { ChartTooltip } from "@/components/ui/chart";
 import { preliminaryRange, type ChartSeries } from "@/lib/kw/chart-data";
 import { ANIMATION, AREA_OPACITY, AXIS, DASH, GRID, LINE, PRELIMINARY, fittedAxis, tickLabels } from "@/lib/kw/chart-style";
+import { exportTable, type ValueKind } from "@/lib/kw/export";
 import { formatMonth } from "@/lib/kw/format";
 import type { MonthRow } from "@/lib/kw/operations";
 
@@ -19,6 +20,7 @@ export function MonthChart<K extends string>({
     loading,
     minHeight,
     format,
+    kind,
     tick,
     className,
 }: {
@@ -30,6 +32,8 @@ export function MonthChart<K extends string>({
     minHeight: number;
     /** Value in the tooltip. */
     format: (v: number | null) => string;
+    /** Kind of value in an export. */
+    kind: ValueKind;
     /** Value on the axis, with a number of decimals. */
     tick: (v: number, decimals: number) => string;
     className?: string;
@@ -54,6 +58,17 @@ export function MonthChart<K extends string>({
             message={rows.length === 0 ? "No months for this selection." : undefined}
             minHeight={minHeight}
             legend={legend}
+            data={() =>
+                exportTable<MonthRow<K>>(
+                    [
+                        { label: "Month", kind: "month", value: (r) => r.month },
+                        ...series.map((s) => ({ label: s.label, kind, value: (r: MonthRow<K>) => r.values[s.key] })),
+                        { label: "Preliminary", value: (r) => (r.preliminary ? "Yes" : "No") },
+                    ],
+                    rows,
+                    true,
+                )
+            }
             className={className}
         >
             <ComposedChart data={rows} margin={{ left: 0, right: 16, top: 8, bottom: 0 }}>

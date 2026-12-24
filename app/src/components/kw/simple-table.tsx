@@ -1,16 +1,19 @@
 import type { ReactNode } from "react";
 import { CardHeading } from "@/components/kw/card-heading";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ExportMenu } from "@/components/kw/export-menu";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { displayValue, exportTable, type ExportColumn } from "@/lib/kw/export";
 import { cn } from "@/lib/utils";
 
-export interface Column<T> {
+/** The cell shows the value in its kind's format, unless `render` draws it differently. */
+export interface Column<T> extends ExportColumn<T> {
     key: string;
-    label: string;
-    numeric?: boolean;
-    render: (row: T) => ReactNode;
+    render?: (row: T) => ReactNode;
     className?: (row: T) => string | undefined;
 }
+
+const numeric = ({ kind = "text" }: { kind?: string }) => !["text", "month", "date"].includes(kind);
 
 /** A titled card with a plain table; numbers right-aligned with tabular figures. */
 export function SimpleTable<T>({
@@ -30,14 +33,17 @@ export function SimpleTable<T>({
 }) {
     const cells = (row: T, bold = false) =>
         columns.map((c) => (
-            <TableCell key={c.key} className={cn(c.numeric && "text-right tabular-nums", bold && "font-semibold", c.className?.(row))}>
-                {c.render(row)}
+            <TableCell key={c.key} className={cn(numeric(c) && "text-right tabular-nums", bold && "font-semibold", c.className?.(row))}>
+                {c.render ? c.render(row) : displayValue(c.value(row), c.kind)}
             </TableCell>
         ));
     return (
         <Card className="gap-2 py-4">
             <CardHeader className="px-4">
                 <CardHeading title={title} help={help} />
+                <CardAction>
+                    <ExportMenu title={title} data={() => exportTable(columns, footer ? [...rows, footer] : rows)} />
+                </CardAction>
             </CardHeader>
             {/* one scroll area (not the inner one of Table), so the header stays in view and a scrollbar is never out of sight */}
             <CardContent className="max-h-[520px] overflow-auto px-0 [&_[data-slot=table-container]]:overflow-visible [&_:is(td,th):first-child]:pl-4 [&_:is(td,th):last-child]:pr-4">
@@ -45,7 +51,7 @@ export function SimpleTable<T>({
                     <TableHeader className="sticky top-0 z-[1] bg-white shadow-[0_1px_0_var(--color-dis-border)]">
                         <TableRow>
                             {columns.map((c) => (
-                                <TableHead key={c.key} className={cn("align-bottom whitespace-normal", c.numeric && "text-right")}>
+                                <TableHead key={c.key} className={cn("align-bottom whitespace-normal", numeric(c) && "text-right")}>
                                     {c.label}
                                 </TableHead>
                             ))}

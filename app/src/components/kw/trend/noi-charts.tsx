@@ -5,7 +5,7 @@ import { NOI_SERIES, monthlyNoi, trailingNoi } from "@/lib/kw/chart-data";
 import { moneyTick } from "@/lib/kw/chart-style";
 import { formatAmount } from "@/lib/kw/format";
 
-const LOOK = { series: NOI_SERIES, minHeight: 320, format: formatAmount, tick: moneyTick, className: "flex-1" };
+const LOOK = { series: NOI_SERIES, minHeight: 320, format: formatAmount, kind: "amount" as const, tick: moneyTick, className: "flex-1" };
 
 export function TrailingNoiChart({ rows, loading }: { rows: NoiMonth[]; loading: boolean }) {
     const data = useMemo(() => trailingNoi(rows), [rows]);

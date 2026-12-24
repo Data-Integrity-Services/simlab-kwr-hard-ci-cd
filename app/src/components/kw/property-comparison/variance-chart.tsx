@@ -1,5 +1,5 @@
 import { RankBars } from "@/components/kw/rank-bars";
-import { VARIANCE_LEGEND, varianceColour, varianceTip } from "@/components/kw/property-comparison/variance-style";
+import { VARIANCE_COLUMNS, VARIANCE_LEGEND, varianceColour, varianceTip } from "@/components/kw/property-comparison/variance-style";
 import { moneyTick } from "@/lib/kw/chart-style";
 import type { PropertyRow, RankOrder } from "@/lib/kw/comparison";
 import { useFilters } from "@/lib/kw/filters";
@@ -18,6 +18,7 @@ export function PropertyVarianceChart({ rows, order }: { rows: PropertyRow[]; or
             tick={moneyTick}
             tip={varianceTip}
             legend={VARIANCE_LEGEND}
+            columns={VARIANCE_COLUMNS}
             onPick={(r) => drillToProperty(r.code)}
         />
     );

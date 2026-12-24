@@ -1,16 +1,19 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { AccountRows } from "@/components/kw/income-statement/account-rows";
+import { CardHeading } from "@/components/kw/card-heading";
+import { ExportMenu } from "@/components/kw/export-menu";
+import { AccountRows, type ShowAccounts } from "@/components/kw/income-statement/account-rows";
 import { AmountCells } from "@/components/kw/income-statement/amount-cells";
 import type { IncomeStatementData } from "@/components/kw/income-statement/data";
+import { lineKey, statementExport } from "@/components/kw/income-statement/statement-export";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SECTION_LABEL } from "@/lib/kw/constants";
 import { IS_TREE, UNMAPPED_TREE, type Section } from "@/lib/kw/dax";
 import { formatAmount } from "@/lib/kw/format";
-import { NO_AMOUNTS, SECTION_RULE, hasUnmapped, type Amounts, type StatementLine } from "@/lib/kw/statement";
+import { NO_AMOUNTS, SECTION_RULE, hasUnmapped, type AccountRow, type Amounts, type StatementLine } from "@/lib/kw/statement";
 import { cn } from "@/lib/utils";
 
 function NotPartOfNoi() {
@@ -31,11 +34,13 @@ function ExpandButton({ open, onClick, children }: { open: boolean; onClick: () 
 }
 
 interface OpenLines {
+    /** Tells the export which accounts an open line shows. */
+    onShown: ShowAccounts;
     has: (key: string) => boolean;
     toggle: (key: string) => void;
 }
 
-function useOpenLines(): OpenLines {
+function useOpenLines(): Omit<OpenLines, "onShown"> {
     const [open, setOpen] = useState<Set<string>>(new Set());
     const toggle = (key: string) =>
         setOpen((prev) => {
@@ -44,7 +49,7 @@ function useOpenLines(): OpenLines {
             else next.add(key);
             return next;
         });
-    return { has: (key) => open.has(key), toggle };
+    return { has: (key: string) => open.has(key), toggle };
 }
 
 function SectionRows({ section, lines, total, open, hasPrior }: { section: Section; lines: StatementLine[]; total: Amounts; open: OpenLines; hasPrior: boolean }) {
@@ -59,7 +64,7 @@ function SectionRows({ section, lines, total, open, hasPrior }: { section: Secti
                 </TableCell>
             </TableRow>
             {lines.map((line) => {
-                const key = `${IS_TREE}|${line.code}`;
+                const key = lineKey(line.code);
                 return (
                     <Fragment key={key}>
                         <TableRow>
@@ -70,7 +75,7 @@ function SectionRows({ section, lines, total, open, hasPrior }: { section: Secti
                             </TableCell>
                             <AmountCells a={line} rule={rule} hasPrior={hasPrior} />
                         </TableRow>
-                        {open.has(key) && <AccountRows tree={IS_TREE} line={line.code} rule={rule} hasPrior={hasPrior} />}
+                        {open.has(key) && <AccountRows tree={IS_TREE} line={line.code} rule={rule} hasPrior={hasPrior} exportKey={key} onShown={open.onShown} />}
                     </Fragment>
                 );
             })}
@@ -100,18 +105,26 @@ function UnmappedRows({ amount, open, hasPrior }: { amount: number | null; open:
                     Actuals on accounts outside the KW tree. Not included in any line above.
                 </TableCell>
             </TableRow>
-            {open.has(UNMAPPED_TREE) && <AccountRows tree={UNMAPPED_TREE} line={null} rule={null} hasPrior={hasPrior} />}
+            {open.has(UNMAPPED_TREE) && <AccountRows tree={UNMAPPED_TREE} line={null} rule={null} hasPrior={hasPrior} exportKey={UNMAPPED_TREE} onShown={open.onShown} />}
         </>
     );
 }
 
 /** The kw_is statement: revenue, opex, NOI, below the line and unmapped accounts. A line opens its accounts. */
 export function StatementTable({ lines, totals, noi, hasPrior, isLoading }: IncomeStatementData) {
-    const open = useOpenLines();
+    const accounts = useRef(new Map<string, AccountRow[]>());
+    const onShown = useCallback<ShowAccounts>((key, rows) => void accounts.current.set(key, rows), []);
+    const open: OpenLines = { ...useOpenLines(), onShown };
     if (isLoading) return <Skeleton className="h-[480px] rounded-xl bg-white" />;
     const section = (s: Section) => <SectionRows section={s} lines={lines[s]} total={totals[s]} open={open} hasPrior={hasPrior} />;
     return (
-        <Card className="py-0">
+        <Card className="gap-2 pt-4 pb-0">
+            <CardHeader className="px-4">
+                <CardHeading title="Statement" help="Click a line to see its accounts. An export has the lines shown, with the accounts of the lines that are open." />
+                <CardAction>
+                    <ExportMenu title="Statement" data={() => statementExport({ lines, totals, noi, hasPrior }, accounts.current)} />
+                </CardAction>
+            </CardHeader>
             <CardContent className="overflow-x-auto px-0">
                 {/* fixed columns: long names wrap, so the table never needs a horizontal scrollbar on a desktop screen */}
                 <Table className="min-w-[860px] table-fixed text-xs xl:min-w-0 2xl:text-sm [&_:is(td,th)]:px-1.5 [&_:is(td,th):last-child]:pr-3">

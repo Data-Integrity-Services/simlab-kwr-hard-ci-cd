@@ -12,28 +12,29 @@ const ISSUE_COLUMNS: Column<IssueRow>[] = [
     {
         key: "effect",
         label: "Effect",
+        value: (r) => r.effect,
         render: (r) => (
             <Badge variant="outline" className={EFFECT_TONE[r.effect]} title={r.effect === "Info" ? "Shown for information; does not change the status" : undefined}>
                 {r.effect === "Info" ? "info" : r.effect}
             </Badge>
         ),
     },
-    { key: "portfolio", label: "Portfolio", render: (r) => r.portfolio },
-    { key: "rule", label: "Rule", render: (r) => r.rule },
-    { key: "check", label: "Check", render: (r) => r.check.replace(/_/g, " ") },
-    { key: "entity", label: "Table", render: (r) => r.entity },
-    { key: "layer", label: "Layer", render: (r) => r.layer },
-    { key: "failed", label: "Rows failed", numeric: true, render: (r) => (r.failedRows === null ? "—" : r.failedRows.toLocaleString("en-US")) },
-    { key: "checked", label: "Rows checked", numeric: true, render: (r) => (r.checkedRows === null ? "—" : r.checkedRows.toLocaleString("en-US")) },
-    { key: "message", label: "Message", render: (r) => r.message || (r.rule === "GD-06" ? "Out-of-band leases, left out of trade-out (BR-18)" : "—") },
+    { key: "portfolio", label: "Portfolio", value: (r) => r.portfolio },
+    { key: "rule", label: "Rule", value: (r) => r.rule },
+    { key: "check", label: "Check", value: (r) => r.check.replace(/_/g, " ") },
+    { key: "entity", label: "Table", value: (r) => r.entity },
+    { key: "layer", label: "Layer", value: (r) => r.layer },
+    { key: "failed", label: "Rows failed", kind: "count", value: (r) => r.failedRows },
+    { key: "checked", label: "Rows checked", kind: "count", value: (r) => r.checkedRows },
+    { key: "message", label: "Message", value: (r) => r.message || (r.rule === "GD-06" ? "Out-of-band leases, left out of trade-out (BR-18)" : null) },
 ];
 
 const INCIDENT_COLUMNS: Column<IncidentRow>[] = [
-    { key: "id", label: "Incident", render: (r) => r.id },
-    { key: "portfolio", label: "Portfolio", render: (r) => r.portfolio },
-    { key: "opened", label: "Opened", render: (r) => (r.opened ? r.opened.slice(0, 10) : "—") },
-    { key: "title", label: "Title", render: (r) => r.title },
-    { key: "status", label: "Status", render: (r) => r.status },
+    { key: "id", label: "Incident", value: (r) => r.id },
+    { key: "portfolio", label: "Portfolio", value: (r) => r.portfolio },
+    { key: "opened", label: "Opened", kind: "date", value: (r) => r.opened?.slice(0, 10) ?? null },
+    { key: "title", label: "Title", value: (r) => r.title },
+    { key: "status", label: "Status", value: (r) => r.status },
 ];
 
 /** A block without rows: its name and one line of text. */

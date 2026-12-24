@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { CartesianGrid, Cell, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts";
 import { ChartPanel } from "@/components/kw/chart-panel";
 import { ChartTip } from "@/components/kw/chart-tip";
-import { VARIANCE_LEGEND, varianceColour, varianceTip } from "@/components/kw/property-comparison/variance-style";
+import { VARIANCE_COLUMNS, VARIANCE_LEGEND, varianceColour, varianceTip } from "@/components/kw/property-comparison/variance-style";
 import { ChartTooltip } from "@/components/ui/chart";
 import { propertyBubbles } from "@/lib/kw/chart-data";
 import { ANIMATION, AXIS, GAP, GRID, fittedAxis, percentTick, tickLabels } from "@/lib/kw/chart-style";
 import type { PropertyRow } from "@/lib/kw/comparison";
 import { COLOURS } from "@/lib/kw/constants";
+import { exportTable } from "@/lib/kw/export";
 import { useFilters } from "@/lib/kw/filters";
 
 /** Every property at once: far left misses its budget, low earns little of its revenue, large matters most. */
@@ -21,6 +22,7 @@ export function PropertyBubbleChart({ rows }: { rows: PropertyRow[] }) {
             title="NOI variance and margin by property"
             help={`Left to right: NOI variance % against budget. Bottom to top: NOI margin (the axis does not start at zero). Bubble size: NOI. Click a bubble to open that property's income statement.${left ? ` ${left} without a budget or margin not shown; see the table.` : ""}`}
             legend={VARIANCE_LEGEND}
+            data={() => exportTable(VARIANCE_COLUMNS, bubbles)}
             minHeight={380}
             message={bubbles.length === 0 ? "No properties with a budget for this selection." : undefined}
         >

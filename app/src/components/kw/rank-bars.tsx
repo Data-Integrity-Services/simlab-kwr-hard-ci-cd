@@ -4,6 +4,7 @@ import { ChartPanel, type LegendItem } from "@/components/kw/chart-panel";
 import { ChartTip, type Tip } from "@/components/kw/chart-tip";
 import { ChartTooltip } from "@/components/ui/chart";
 import { ANIMATION, AXIS, BAR_GAP, END_RADIUS, GRID, fittedAxis, tickLabels } from "@/lib/kw/chart-style";
+import { exportTable, type ExportColumn } from "@/lib/kw/export";
 import { COLOURS } from "@/lib/kw/constants";
 
 /** Over bars, axis names and labels (Recharts draws labels at 2000). */
@@ -37,6 +38,7 @@ export function RankBars<T extends { name: string }>({
     tick,
     tip,
     legend,
+    columns,
     onPick,
     loading,
     message,
@@ -54,6 +56,8 @@ export function RankBars<T extends { name: string }>({
     tick: (v: number, decimals: number) => string;
     tip: (r: T) => Tip;
     legend?: LegendItem[];
+    /** Columns of an export: the name and the values of the bar and its tooltip. */
+    columns: ExportColumn<T>[];
     onPick?: (r: T) => void;
     loading?: boolean;
     message?: string;
@@ -62,7 +66,7 @@ export function RankBars<T extends { name: string }>({
 }) {
     const axis = useMemo(() => fittedAxis(rows.map(value), { zero: true }), [rows, value]);
     return (
-        <ChartPanel title={title} help={help} loading={loading} message={message} legend={legend} minHeight={Math.max(minHeight, rowHeight * rows.length + 110)}>
+        <ChartPanel title={title} help={help} loading={loading} message={message} legend={legend} data={() => exportTable(columns, rows)} minHeight={Math.max(minHeight, rowHeight * rows.length + 110)}>
             <BarChart
                 data={rows}
                 layout="vertical"

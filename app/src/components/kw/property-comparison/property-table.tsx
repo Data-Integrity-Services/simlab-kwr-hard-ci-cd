@@ -1,7 +1,11 @@
 import { ChevronRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { CardHeading } from "@/components/kw/card-heading";
+import { ExportMenu } from "@/components/kw/export-menu";
+import { VARIANCE_COLUMNS } from "@/components/kw/property-comparison/variance-style";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { PropertyRow } from "@/lib/kw/comparison";
+import { exportTable } from "@/lib/kw/export";
 import { useFilters } from "@/lib/kw/filters";
 import { formatAmount, formatPercent } from "@/lib/kw/format";
 import { favourable } from "@/lib/kw/statement";
@@ -11,7 +15,13 @@ import { cn } from "@/lib/utils";
 export function PropertyTable({ rows }: { rows: PropertyRow[] }) {
     const { drillToProperty } = useFilters();
     return (
-        <Card className="py-0">
+        <Card className="gap-2 pt-4 pb-0">
+            <CardHeader className="px-4">
+                <CardHeading title="By property" help="In the order chosen above. Click a row to open that property's income statement." />
+                <CardAction>
+                    <ExportMenu title="By property" data={() => exportTable(VARIANCE_COLUMNS, rows)} />
+                </CardAction>
+            </CardHeader>
             <CardContent className="overflow-auto px-0">
                 <Table>
                     <TableHeader className="bg-white">

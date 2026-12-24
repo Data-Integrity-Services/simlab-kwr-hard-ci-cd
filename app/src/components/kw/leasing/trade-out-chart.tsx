@@ -14,6 +14,7 @@ export function TradeOutChart({ trend, loading }: { trend: MonthRow<"TradeOutNew
             loading={loading}
             minHeight={300}
             format={formatPercent}
+            kind="percent"
             tick={percentTick}
             className="flex-1"
         />

@@ -6,6 +6,7 @@ import { ChartTooltip } from "@/components/ui/chart";
 import { OCCUPANCY_CHART } from "@/lib/kw/chart-data";
 import { ANIMATION, AXIS, GRID, fittedAxis, percentTick, tickLabels } from "@/lib/kw/chart-style";
 import { COLOURS, OCCUPANCY_LABEL, type OccupancyKey } from "@/lib/kw/constants";
+import { exportTable, type ExportColumn } from "@/lib/kw/export";
 import { formatCount, formatPercent } from "@/lib/kw/format";
 import type { Named } from "@/lib/kw/operations";
 
@@ -18,6 +19,11 @@ const tip = (r: Row) => ({
         { label: OCCUPANCY_LABEL.Units, value: formatCount(r.values.Units) },
     ],
 });
+const COLUMNS: ExportColumn<Row>[] = [
+    { label: "Name", value: (r) => r.name },
+    ...OCCUPANCY_CHART.map((s) => ({ label: s.label, kind: "percent" as const, value: (r: Row) => r.values[s.key] })),
+    { label: OCCUPANCY_LABEL.Units, kind: "count", value: (r) => r.values.Units },
+];
 
 /** A dot per measure and name: the shares lie close together, so bars from 0% would all look the same. */
 function OccupancyDots({ title, help, rows, loading, minHeight }: { title: string; help: string; rows: Row[]; loading: boolean; minHeight: number }) {
@@ -28,6 +34,7 @@ function OccupancyDots({ title, help, rows, loading, minHeight }: { title: strin
             help={`${help} The axis does not start at zero.`}
             loading={loading}
             legend={OCCUPANCY_CHART}
+            data={() => exportTable(COLUMNS, rows)}
             minHeight={minHeight}
             message={rows.length === 0 ? "No residential units for this selection." : undefined}
         >

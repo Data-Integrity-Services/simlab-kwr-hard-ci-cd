@@ -7,6 +7,7 @@ import type { VacancyOutlookData } from "@/components/kw/vacancy-outlook/data";
 import { RENEWAL_CHART, expiringRows } from "@/lib/kw/chart-data";
 import { countTick, percentTick } from "@/lib/kw/chart-style";
 import { BANDS, BAND_COLOUR, BAND_LABEL } from "@/lib/kw/constants";
+import type { ExportColumn } from "@/lib/kw/export";
 import { formatAmount, formatCount, formatPercent } from "@/lib/kw/format";
 import { noticeBand, type RiskRow } from "@/lib/kw/vacancy";
 
@@ -18,6 +19,15 @@ const RISK_LOOK = {
     tick: percentTick,
     legend: BANDS.map((b) => ({ label: `On notice ${BAND_LABEL[b]}`, colour: BAND_COLOUR[b] })),
 };
+const columns = (name: string): ExportColumn<RiskRow>[] => [
+    { label: name, value: (r) => r.name },
+    { label: "Vacancy risk %", kind: "percent", value: (r) => r.vacancyRisk },
+    { label: "On notice %", kind: "percent", value: (r) => r.onNotice },
+    { label: "Units at risk", kind: "count", value: (r) => r.atRisk },
+    { label: "of which on notice", kind: "count", value: (r) => r.notice },
+    { label: "Residential units", kind: "count", value: (r) => r.units },
+    { label: "Rent at risk per month", kind: "amount", value: (r) => r.rent },
+];
 const tip = (r: RiskRow) => ({
     title: r.name,
     rows: [
@@ -41,6 +51,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
             loading={isLoading}
             tip={(r) => ({ ...tip(r), footer: "Click to list the leases below" })}
             onPick={(r) => onPick(r.code)}
+            columns={columns("Property")}
             {...RISK_LOOK}
         />
     );
@@ -48,7 +59,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
 
 export function UnitTypeRiskChart({ rows, isLoading, error }: VacancyOutlookData["unitTypes"]) {
     if (error) return <ErrorCard what="Unit types" message={error} />;
-    return <RankBars title="Vacancy risk % by unit type" help="Highest first, coloured by on notice %." rows={rows} loading={isLoading} tip={tip} minHeight={320} {...RISK_LOOK} />;
+    return <RankBars title="Vacancy risk % by unit type" help="Highest first, coloured by on notice %." rows={rows} loading={isLoading} tip={tip} columns={columns("Unit type")} minHeight={320} {...RISK_LOOK} />;
 }
 
 export function ExpiringLeasesChart({ rows, isLoading, error }: VacancyOutlookData["expiring"]) {
@@ -62,6 +73,7 @@ export function ExpiringLeasesChart({ rows, isLoading, error }: VacancyOutlookDa
             rows={data}
             series={RENEWAL_CHART}
             format={formatCount}
+            kind="count"
             tick={countTick}
             labels
             loading={isLoading}

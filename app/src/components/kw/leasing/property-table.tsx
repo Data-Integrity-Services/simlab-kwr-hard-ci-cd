@@ -1,23 +1,21 @@
 import { SimpleTable, type Column } from "@/components/kw/simple-table";
 import type { LeasingKey } from "@/lib/kw/constants";
-import { formatPercent } from "@/lib/kw/format";
 import type { Named } from "@/lib/kw/operations";
 
 type Row = Named<LeasingKey>;
-const count = (v: number | null) => (v ?? 0).toLocaleString("en-US");
 
 const COLUMNS: Column<Row>[] = [
-    { key: "name", label: "Property", render: (r) => r.name },
-    { key: "new", label: "New leases", numeric: true, render: (r) => count(r.values.New) },
-    { key: "ren", label: "Renewals", numeric: true, render: (r) => count(r.values.Renewals) },
-    { key: "ton", label: "Trade-out new", numeric: true, render: (r) => formatPercent(r.values.TradeOutNew) },
-    { key: "tor", label: "Trade-out renewal", numeric: true, render: (r) => formatPercent(r.values.TradeOutRenewal) },
-    { key: "tob", label: "Trade-out blended", numeric: true, render: (r) => formatPercent(r.values.TradeOutBlended) },
+    { key: "name", label: "Property", value: (r) => r.name },
+    { key: "new", label: "New leases", kind: "count", value: (r) => r.values.New ?? 0 },
+    { key: "ren", label: "Renewals", kind: "count", value: (r) => r.values.Renewals ?? 0 },
+    { key: "ton", label: "Trade-out new", kind: "percent", value: (r) => r.values.TradeOutNew },
+    { key: "tor", label: "Trade-out renewal", kind: "percent", value: (r) => r.values.TradeOutRenewal },
+    { key: "tob", label: "Trade-out blended", kind: "percent", value: (r) => r.values.TradeOutBlended },
     {
         key: "exc",
         label: "Band exceptions",
-        numeric: true,
-        render: (r) => count(r.values.BandExceptions),
+        kind: "count",
+        value: (r) => r.values.BandExceptions ?? 0,
         className: (r) => ((r.values.BandExceptions ?? 0) > 0 ? "font-semibold text-env-dev" : undefined),
     },
 ];

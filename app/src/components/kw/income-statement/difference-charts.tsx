@@ -7,6 +7,7 @@ import { ChartTip } from "@/components/kw/chart-tip";
 import { ChartTooltip } from "@/components/ui/chart";
 import { ANIMATION, AXIS, BAR_GAP, END_RADIUS } from "@/lib/kw/chart-style";
 import { COLOURS } from "@/lib/kw/constants";
+import { exportTable } from "@/lib/kw/export";
 import { formatAmount, formatChangePercent, formatMoneyShort, formatMonth } from "@/lib/kw/format";
 import { differenceBars, type DifferenceBar } from "@/lib/kw/statement";
 
@@ -28,7 +29,20 @@ function DifferenceChart({ title, help, baseLabel, bars, loading, message }: { t
         ],
     });
     return (
-        <ChartPanel title={title} help={help} loading={loading} message={message ?? (bars.length === 0 ? "No amounts for this selection." : undefined)} minHeight={460}>
+        <ChartPanel title={title} help={help} loading={loading} message={message ?? (bars.length === 0 ? "No amounts for this selection." : undefined)} minHeight={460}
+            data={() =>
+                exportTable<DifferenceBar>(
+                    [
+                        { label: "Line", value: (b) => b.label },
+                        { label: "Actual", kind: "amount", value: (b) => b.actual },
+                        { label: baseLabel, kind: "amount", value: (b) => b.base },
+                        { label: "Difference", kind: "amount", value: (b) => b.value },
+                        { label: "Difference %", kind: "percent", value: (b) => b.pct },
+                    ],
+                    bars,
+                )
+            }
+        >
             <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 4, bottom: 0 }} barCategoryGap={BAR_GAP}>
                 <YAxis dataKey="label" type="category" width={150} interval={0} {...AXIS} />
                 <XAxis type="number" domain={[low < 0 ? low - room : 0, high > 0 ? high + room : 0]} hide />

@@ -23,6 +23,7 @@ export function LoadAgeChart({ rows, isLoading, error }: Block<TrustRow>) {
             label={text}
             colour={colour}
             tick={countTick}
+            columns={[{ label: "Portfolio", value: (r) => r.name }, { label: "Hours since the last successful load", kind: "number", value: hours }]}
             tip={(r) => ({ title: r.name, rows: [{ label: "Last successful load", value: `${text(r)} ago` }] })}
             legend={LOAD_AGE_SERIES}
             loading={isLoading}

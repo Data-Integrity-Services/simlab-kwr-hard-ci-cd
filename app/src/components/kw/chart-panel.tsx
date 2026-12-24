@@ -1,8 +1,10 @@
 import type { ReactElement } from "react";
 import { CardHeading } from "@/components/kw/card-heading";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ExportMenu } from "@/components/kw/export-menu";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { ExportTable } from "@/lib/kw/export";
 
 export interface LegendItem {
     label: string;
@@ -36,6 +38,7 @@ export function ChartPanel({
     message,
     minHeight,
     config = {},
+    data,
     legend,
     className,
     children,
@@ -48,6 +51,8 @@ export function ChartPanel({
     message?: string;
     minHeight: number;
     config?: ChartConfig;
+    /** What the chart shows, for the Export menu. */
+    data: () => ExportTable;
     /** Leave out for a single series. */
     legend?: LegendItem[];
     className?: string;
@@ -58,6 +63,11 @@ export function ChartPanel({
         <Card className={`min-w-0 gap-2 py-4 shadow-none ${className ?? ""}`} style={{ minHeight }}>
             <CardHeader className="px-4">
                 <CardHeading title={title} help={help} />
+                {!message && (
+                    <CardAction>
+                        <ExportMenu title={title} data={data} />
+                    </CardAction>
+                )}
             </CardHeader>
             {legend && !message && <Legend items={legend} />}
             <CardContent className="relative flex-1 px-4">

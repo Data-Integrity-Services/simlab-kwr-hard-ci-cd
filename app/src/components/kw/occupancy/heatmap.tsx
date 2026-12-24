@@ -1,11 +1,13 @@
 import { useState, type MouseEvent } from "react";
 import { CardHeading } from "@/components/kw/card-heading";
 import { TipCard } from "@/components/kw/chart-tip";
+import { ExportMenu } from "@/components/kw/export-menu";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Heatmap } from "@/lib/kw/chart-data";
 import { shade } from "@/lib/kw/chart-style";
 import { OCCUPANCY_LABEL } from "@/lib/kw/constants";
+import { exportTable } from "@/lib/kw/export";
 import { formatMonth, formatPercent } from "@/lib/kw/format";
 
 /** Physical occupancy % by property and month: pale is the lowest value shown, dark the highest. */
@@ -20,6 +22,12 @@ export function OccupancyHeatmap({ heatmap: h, loading }: { heatmap: Heatmap; lo
         const box = e.currentTarget.getBoundingClientRect(), r = cell.getBoundingClientRect();
         setOver({ row: Number(cell.dataset.row), month: Number(cell.dataset.month), x: r.left + r.width / 2 - box.left, y: r.top - box.top });
     };
+    const data = () =>
+        exportTable<Heatmap["rows"][number]>(
+            [{ label: "Property", value: (r) => r.name }, ...h.months.map((m, j) => ({ label: formatMonth(m), kind: "percent" as const, value: (r: Heatmap["rows"][number]) => r.values[j] }))],
+            h.rows,
+            true,
+        );
     return (
         <Card className="gap-3 py-4 shadow-none">
             <CardHeader className="flex flex-wrap items-center justify-between gap-2 px-4">
@@ -28,6 +36,7 @@ export function OccupancyHeatmap({ heatmap: h, loading }: { heatmap: Heatmap; lo
                     {formatPercent(h.low)}
                     <span className="h-2.5 w-28 rounded-full" style={{ background: `linear-gradient(to right, ${shade(0)}, ${shade(1)})` }} aria-hidden />
                     {formatPercent(h.high)}
+                    <ExportMenu title="Physical occupancy % by property and month" data={data} />
                 </div>
             </CardHeader>
             <CardContent className="overflow-x-auto px-4">

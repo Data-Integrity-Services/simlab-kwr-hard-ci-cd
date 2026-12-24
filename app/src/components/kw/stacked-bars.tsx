@@ -4,10 +4,13 @@ import { ChartPanel } from "@/components/kw/chart-panel";
 import { ChartTip } from "@/components/kw/chart-tip";
 import { ChartTooltip } from "@/components/ui/chart";
 import type { ChartSeries } from "@/lib/kw/chart-data";
+import { displayValue, exportTable, type ExportColumn, type ValueKind } from "@/lib/kw/export";
 import { ANIMATION, AXIS, BAR_GAP, BAR_RADIUS, END_RADIUS, GAP, GRID, fittedAxis, tickLabels } from "@/lib/kw/chart-style";
 
 export interface StackRow<K extends string> {
     name: string;
+    /** yyyy-mm-01 when the bar is a month. */
+    month?: string;
     values: Record<K, number | null>;
 }
 
@@ -20,8 +23,10 @@ interface Props<K extends string, R extends StackRow<K>> {
     format: (v: number | null) => string;
     /** Value on the axis, with a number of decimals. */
     tick: (v: number, decimals: number) => string;
-    /** Tooltip lines after the series, e.g. the model's total. */
-    more?: (r: R) => { label: string; value: string }[];
+    /** Kind of value in an export. */
+    kind: ValueKind;
+    /** The model's total, last in the tooltip and the export. */
+    total?: ExportColumn<R>;
     /** Values inside the parts. */
     labels?: boolean;
     loading: boolean;
@@ -30,13 +35,13 @@ interface Props<K extends string, R extends StackRow<K>> {
 }
 
 /** Stacked bars with the whole stack rounded: "rows" = one horizontal bar per name (all visible), "columns" = one per month. */
-export function StackedBars<K extends string, R extends StackRow<K>>({ layout, title, help, rows, series, format, tick, more, labels, loading, message, minHeight = 300 }: Props<K, R> & { layout: "rows" | "columns" }) {
+export function StackedBars<K extends string, R extends StackRow<K>>({ layout, title, help, rows, series, format, kind, tick, total, labels, loading, message, minHeight = 300 }: Props<K, R> & { layout: "rows" | "columns" }) {
     const flat = layout === "rows";
     // The axis has to hold the whole stack; the sum only sets its length and is never shown.
     const axis = useMemo(() => fittedAxis(rows.map((r) => series.reduce((sum, s) => sum + Math.max(0, r.values[s.key] ?? 0), 0)), { zero: true }), [rows, series]);
     const tip = (r: R) => ({
         title: r.name,
-        rows: [...series.map((s) => ({ label: s.label, value: format(r.values[s.key]), colour: s.colour })), ...(more?.(r) ?? [])],
+        rows: [...series.map((s) => ({ label: s.label, value: format(r.values[s.key]), colour: s.colour })), ...(total ? [{ label: total.label, value: displayValue(total.value(r), total.kind) }] : [])],
     });
     const names = { dataKey: "name", type: "category" as const, ...AXIS };
     const values = { type: "number" as const, domain: axis.domain, ticks: axis.ticks, tickFormatter: tickLabels(axis.ticks, tick), ...AXIS };
@@ -47,6 +52,17 @@ export function StackedBars<K extends string, R extends StackRow<K>>({ layout, t
             loading={loading}
             message={message ?? (rows.length === 0 ? "Nothing to show for this selection." : undefined)}
             legend={series}
+            data={() =>
+                exportTable<R>(
+                    [
+                        flat ? { label: "Property", value: (r) => r.name } : { label: "Month", kind: "month", value: (r) => r.month ?? null },
+                        ...series.map((s) => ({ label: s.label, kind, value: (r: R) => r.values[s.key] })),
+                        ...(total ? [total] : []),
+                    ],
+                    rows,
+                    !flat,
+                )
+            }
             minHeight={flat ? Math.max(minHeight, 18 * rows.length + 110) : minHeight}
             className={flat ? undefined : "flex-1"}
         >

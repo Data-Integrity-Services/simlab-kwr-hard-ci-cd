@@ -18,6 +18,7 @@ export function DashboardTrendChart({ trend, loading }: { trend: TrendRow[]; loa
                 loading={loading}
                 minHeight={320}
                 format={formatAmount}
+                kind="amount"
                 tick={moneyTick}
                 className="flex-1"
             />
