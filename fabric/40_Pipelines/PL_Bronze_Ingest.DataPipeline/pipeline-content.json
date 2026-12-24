@@ -205,7 +205,7 @@
               "typeProperties": {
                 "variableName": "run_results",
                 "value": {
-                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Succeeded\"}'))",
+                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"from_date\":\"', formatDateTime(item().from_date, 'yyyy-MM-dd'), '\",\"to_date\":\"', formatDateTime(item().to_date, 'yyyy-MM-dd'), '\",\"status\":\"Succeeded\"}'))",
                   "type": "Expression"
                 }
               },
@@ -224,7 +224,7 @@
               "typeProperties": {
                 "variableName": "run_results",
                 "value": {
-                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Failed\",\"error\":\"', replace(replace(replace(replace(substring(activity('Run_dataflow').error.message, 0, min(length(activity('Run_dataflow').error.message), 500)), '\\', '/'), '\"', ''''), decodeUriComponent('%0A'), ' '), decodeUriComponent('%0D'), ' '), '\"}'))",
+                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"from_date\":\"', formatDateTime(item().from_date, 'yyyy-MM-dd'), '\",\"to_date\":\"', formatDateTime(item().to_date, 'yyyy-MM-dd'), '\",\"status\":\"Failed\",\"error\":\"', replace(replace(replace(replace(substring(activity('Run_dataflow').error.message, 0, min(length(activity('Run_dataflow').error.message), 500)), '\\', '/'), '\"', ''''), decodeUriComponent('%0A'), ' '), decodeUriComponent('%0D'), ' '), '\"}'))",
                   "type": "Expression"
                 }
               },
@@ -243,7 +243,7 @@
               "typeProperties": {
                 "variableName": "run_results",
                 "value": {
-                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"status\":\"Failed\",\"error\":\"Key Vault read failed\"}'))",
+                  "value": "@json(concat('{\"portfolio_id\":\"', item().portfolio_id, '\",\"from_date\":\"', formatDateTime(item().from_date, 'yyyy-MM-dd'), '\",\"to_date\":\"', formatDateTime(item().to_date, 'yyyy-MM-dd'), '\",\"status\":\"Failed\",\"error\":\"Key Vault read failed\"}'))",
                   "type": "Expression"
                 }
               },

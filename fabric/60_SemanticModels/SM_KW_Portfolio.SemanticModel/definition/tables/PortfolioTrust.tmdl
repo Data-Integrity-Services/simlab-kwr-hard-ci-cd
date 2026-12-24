@@ -198,6 +198,12 @@ table PortfolioTrust
 		displayFolder: Data trust
 		lineageTag: 39f2ace9-f5f5-4f7c-9dfd-99310b62ccf3
 
+	/// DQ rule results that are not Passed: errors, warnings and information together.
+	measure 'DQ rule results' = [DQ errors] + [DQ warnings] + [DQ information]
+		formatString: #,0
+		displayFolder: Data trust
+		lineageTag: cea202fa-7040-4e3d-91ed-0a358f2cfe41
+
 	column portfolio_id
 		dataType: string
 		lineageTag: 71998fdd-7302-47d2-bedd-9a3b440ecfd3
