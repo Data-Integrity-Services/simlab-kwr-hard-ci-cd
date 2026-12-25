@@ -1,0 +1,4237 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/dataSource/1.0.0/schema.json",
+  "artifactId": "534a4ed4-c7fc-aa8c-451d-bbe3bc5cdfa6",
+  "workspaceId": "00000000-0000-0000-0000-000000000000",
+  "dataSourceInstructions": "MOST IMPORTANT RULE: every figure must be one of the model's measures, referenced by name, for example [New leases YTD].\nNever use COUNTROWS, COUNT, DISTINCTCOUNT, SUM, AVERAGE or a filter on a fact table to calculate a figure. Your own count gives a wrong number, because the measures leave out rows on purpose.\nIf there is no measure for the question, say that the model has no such figure.\n\nPeriods\n- Most measures come in four versions: \"<name> MTD\", \"<name> YTD\", \"<name> T12\" (trailing 12 months) and \"<name> ITD\" (inception to date: all months from the first month with data). Default is YTD.\n- Pick the month with DimMonth[MonthDate] = the first day of the month. Without a month filter these measures use the reporting month ([Reporting month]).\n- For one month alone use the MTD version. For a monthly trend put DimMonth[MonthDate] on rows and use MTD.\n- Never put a year or a date range on DimMonth to get YTD, T12 or ITD: filter the single end month and use the YTD, T12 or ITD measure.\n- Months after the reporting month are preliminary ([Period status]). Say so when you use one.\n\nMoney (FactFinancial)\n- Total revenue, Total operating expenses, NOI, NOI margin; budget versions \"Total revenue budget YTD\", \"NOI budget YTD\"; variance \"NOI variance YTD\", \"NOI variance % YTD\"; last year \"NOI LY YTD\", \"NOI change vs LY YTD\".\n- NOI = Total revenue - Total operating expenses.\n- For income statement lines group by DimAccount[Section] and DimAccount[TreeLineDescription], and use Actual, Budget and Variance with MTD, YTD or T12.\n- A positive variance is not always good. Use the favourable flag measures: 1 = favourable, -1 = unfavourable.\n\nOccupancy (FactUnitOccupancy)\n- Physical occupancy % and Leased % with MTD, YTD or T12. Residential units only. Units = number of residential units.\n\nLeasing (FactLeaseActivity)\n- Never count rows of FactLeaseActivity. Use the measures: New leases, Renewals, Trade-out % (new), Trade-out % (renewal), Trade-out % (blended), with MTD, YTD or T12.\n\nArrears (FactArrears)\n- Total arrears, Past due > 30 days, Prepays balance, Arrears per unit, Arrears 0-30 days, 31-60, 61-90, over 90. These are balances at the month end: never add months together.\n\nData trust (PortfolioTrust)\n- Data trust status, Data trust reasons, Last successful load, Open incidents, per portfolio.\n\nFilters\n- Portfolio: DimPortfolio[PortfolioCode] is A, B, C or D, with DimPortfolio[PortfolioName]. Leave out PortfolioCode \"UNKNOWN\".\n- Property: DimProperty[PropertyCode] or DimProperty[PropertyName].",
+  "displayName": "SM_KW_Portfolio",
+  "type": "semantic_model",
+  "userDescription": "Revenue, operating expenses, NOI, budget, occupancy, leasing, arrears and data trust of the KW property portfolio, by portfolio, property, account and month.",
+  "metadata": null,
+  "elements": [
+    {
+      "id": "764158d1-1798-5dce-ab42-02593e60870f",
+      "is_selected": true,
+      "display_name": "DataQualityIssue",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "969f1711-24ff-5eaa-887a-b097382908a3",
+          "is_selected": true,
+          "display_name": "portfolio_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d2f6af6b-4662-5dfc-90c1-d74c9a5b1a5c",
+          "is_selected": true,
+          "display_name": "layer",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "81dcd8a6-5260-542a-92ee-5dc0fde99ad9",
+          "is_selected": true,
+          "display_name": "rule_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9e9eed56-7890-5648-903b-f794a55494e8",
+          "is_selected": true,
+          "display_name": "check_name",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f35d0728-ab64-5697-ac4b-0097a410dd38",
+          "is_selected": true,
+          "display_name": "entity",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b8cc429b-922e-524d-8a3c-67d6529dbb82",
+          "is_selected": true,
+          "display_name": "severity",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ca1ce076-b63f-5d38-80c5-db07e5f99bcc",
+          "is_selected": true,
+          "display_name": "status",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a758495e-1470-5b2e-a163-d040f3f637da",
+          "is_selected": true,
+          "display_name": "trust_effect",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bdbb4ee5-d052-5505-98fc-3a38c6e413b6",
+          "is_selected": false,
+          "display_name": "failed_rows",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "68a233aa-aa07-5d43-a250-5af38e368f9c",
+          "is_selected": false,
+          "display_name": "checked_rows",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "929bd3df-9160-5186-91cc-910c594df06b",
+          "is_selected": true,
+          "display_name": "message",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "84d577aa-0a3a-5de4-b022-7f122db2d96f",
+          "is_selected": false,
+          "display_name": "checked_at",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ce9b9809-cfbd-5edb-858b-6851ff6ec781",
+          "is_selected": false,
+          "display_name": "snapshot_utc",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "546702a0-4a4a-5973-9715-bb1b25d45549",
+      "is_selected": true,
+      "display_name": "DimAccount",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "fae3eb38-b6f9-53fc-baeb-8e42be5317db",
+          "is_selected": false,
+          "display_name": "AccountKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f043bcbf-e178-5b8b-8c58-1aac5a7ef6ee",
+          "is_selected": true,
+          "display_name": "AccountCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3e26a16c-2141-54cb-a996-72ff3844d216",
+          "is_selected": true,
+          "display_name": "AccountDescription",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "deb3f66b-a7ea-5ca1-98c7-df31c44394a1",
+          "is_selected": true,
+          "display_name": "AccountLabel",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "91acfa07-3099-5f40-8eef-b11358eee7f0",
+          "is_selected": true,
+          "display_name": "AccountType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "006856cd-ac5a-5980-a02e-52adfca633e7",
+          "is_selected": true,
+          "display_name": "ReportType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "990f33fa-3931-5a02-9a33-66d7e9902b9e",
+          "is_selected": true,
+          "display_name": "NormalBalance",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "98e550b2-49b9-53f2-b0f7-fb05187a7094",
+          "is_selected": true,
+          "display_name": "ChartId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "373fb699-703d-5d1d-95d1-5c80208c8210",
+          "is_selected": true,
+          "display_name": "TreeCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3566cfbe-81fd-5bb5-924d-980802924b7d",
+          "is_selected": true,
+          "display_name": "TreeDetailId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "253f979e-9234-5675-9e57-2418fdbe1626",
+          "is_selected": true,
+          "display_name": "TreeLineCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "00ecc27e-126a-5370-8ab5-dbc34a7d765d",
+          "is_selected": true,
+          "display_name": "TreeLineDescription",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "05fc46c1-84af-582c-b9e8-1531f9c00a49",
+          "is_selected": true,
+          "display_name": "TreeNodeType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "db48f84b-c002-56e3-aad5-31417552f6ab",
+          "is_selected": true,
+          "display_name": "TreeIndent",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e583984a-0a8f-5c12-adad-09b2b2fe0313",
+          "is_selected": true,
+          "display_name": "TotalIntoDetailId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9f64e551-feb1-5d5d-a864-4bf5dc580bf8",
+          "is_selected": true,
+          "display_name": "ParentLineCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3f02461f-aeda-5499-9607-924a8bf4a2aa",
+          "is_selected": true,
+          "display_name": "ParentLineDescription",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bb0b1dbf-510b-5a41-aacd-bd646954ba9e",
+          "is_selected": true,
+          "display_name": "Section",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6cc18dc8-f4e6-589e-9873-786bad9f1313",
+          "is_selected": true,
+          "display_name": "NegateFlag",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "68b71f66-d6a9-51c3-81df-a517c9f1cede",
+          "is_selected": true,
+          "display_name": "HideFlag",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c67fd48d-83aa-5c7a-880c-b8ca39de33c8",
+          "is_selected": true,
+          "display_name": "IsMapped",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4d42806a-d1ad-5319-bfb4-121f1b0ee792",
+          "is_selected": true,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "85cd1887-355a-524a-9b26-dc01ebfb1c6e",
+      "is_selected": true,
+      "display_name": "DimBook",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "2e1ca5af-44ac-57d8-a045-81c6b1e23b4a",
+          "is_selected": false,
+          "display_name": "BookKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3dac80b7-ee8e-58f1-93b0-ada4e22d7ce2",
+          "is_selected": true,
+          "display_name": "Book",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d1e39a8c-d95c-5730-8b84-f041fd460d66",
+          "is_selected": true,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "05d6a4f8-ae12-5daa-8e82-7f7c5e44b7a6",
+          "is_selected": true,
+          "display_name": "IsCashBook",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bcaf2614-bdb3-51f5-81bd-709b5919955e",
+          "is_selected": true,
+          "display_name": "IsReportingActualBook",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "47882c6b-f2f1-5377-947a-f43d9d2cbefc",
+          "is_selected": true,
+          "display_name": "IsReportingBudgetBook",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "6dd9cc85-4598-56c1-ab69-db628d55b3d6",
+      "is_selected": true,
+      "display_name": "DimChargeCode",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "8d8187b4-acc7-5988-9139-46b6d8de83f7",
+          "is_selected": false,
+          "display_name": "ChargeCodeKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b5756f90-458a-5441-8865-4e71a5230e2c",
+          "is_selected": true,
+          "display_name": "ChargeCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "437548ae-b4ee-5126-87cb-a3013ae848e7",
+          "is_selected": true,
+          "display_name": "ChargeCodeName",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7c6f4f24-18ed-5b9b-a434-fca8dcc65f6b",
+          "is_selected": true,
+          "display_name": "ChargeCodeType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8c4f65b0-3572-5f1c-b973-616298c3e87a",
+          "is_selected": true,
+          "display_name": "ChartId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e6f16c4d-6cd0-59e4-b792-64c8d969c340",
+          "is_selected": true,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "27eac868-2c83-5c01-a384-8c2124f6f451",
+      "is_selected": false,
+      "display_name": "DimLease",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "1499c6e1-905c-5a43-9340-cd024d1faef2",
+          "is_selected": false,
+          "display_name": "LeaseKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3513cb32-999e-59e8-b3e0-904c598abc4c",
+          "is_selected": false,
+          "display_name": "TenantId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f85dfceb-0cc3-511f-9e1a-b90e332274da",
+          "is_selected": false,
+          "display_name": "TenantCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8c41699b-a797-5411-a98a-e2782ebafc1b",
+          "is_selected": false,
+          "display_name": "UnitCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "741066aa-b6c2-53aa-a5d3-a419f59e6dbe",
+          "is_selected": false,
+          "display_name": "LeaseStatus",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cd2cc1a2-ab90-5cc9-b975-3d1c97cbfd35",
+          "is_selected": false,
+          "display_name": "LeaseType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "acf2848f-eaf7-56f7-a657-34860f96bcfa",
+          "is_selected": false,
+          "display_name": "LeaseStartDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "93e6aef8-df99-5e97-b9e1-4f8f18ce4091",
+          "is_selected": false,
+          "display_name": "LeaseEndDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2e3b6a66-ccd6-5279-8e23-801799db17c3",
+          "is_selected": false,
+          "display_name": "LeaseTermLengthInDays",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ad8ab3b7-9f87-5d02-baec-0770ffe26561",
+          "is_selected": false,
+          "display_name": "LeaseTermLengthInMonths",
+          "type": "semantic_model.column",
+          "data_type": "decimal",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3199ac32-21b5-5940-a329-ec243e1efa2e",
+          "is_selected": false,
+          "display_name": "LeaseTerminatedEarly",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3f4c46dd-23fa-5462-975b-edfe3176a81a",
+          "is_selected": false,
+          "display_name": "EarlyTerminationDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "66625dba-69ac-505a-96b8-c2afe5d0975f",
+          "is_selected": false,
+          "display_name": "TenantStatus",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5d805664-38a1-5b94-9c9f-3d7042016d54",
+          "is_selected": false,
+          "display_name": "MoveInDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4776ba01-7372-59ce-baec-a982cb9454b9",
+          "is_selected": false,
+          "display_name": "MoveOutDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c2d7abe2-c80e-5aaa-94f0-120a797c2279",
+          "is_selected": false,
+          "display_name": "NoticeDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "03b7f103-d6c9-5717-a3ef-038067e7a915",
+          "is_selected": false,
+          "display_name": "TenantRent",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "60cbbd44-631a-5d92-9aae-2ab1af478f74",
+          "is_selected": false,
+          "display_name": "LeasingAgent",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "06d7a3e7-945b-5dd1-80cc-5812fa7b61b7",
+          "is_selected": false,
+          "display_name": "ShowAgent",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ddb37ea5-355c-5d2c-b34b-2d96f6352ad8",
+          "is_selected": false,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "4d3a7350-9614-5cac-b986-86805c3ba394",
+      "is_selected": true,
+      "display_name": "DimMonth",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "492cf47b-2b09-5edf-87e8-1b5f148a3d94",
+          "is_selected": true,
+          "display_name": "Reporting month",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c24ba35d-39c5-57be-a7c9-1bbf7c6d3669",
+          "is_selected": false,
+          "display_name": "_Anchor month",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e485b002-6139-5cf7-8875-aba3c0a29947",
+          "is_selected": true,
+          "display_name": "Period status",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "55aa3ded-8fd7-5fd5-9bae-a5fed62f87aa",
+          "is_selected": true,
+          "display_name": "Is preliminary",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "40e3ab06-60a5-594e-accf-7c6939fb3fb8",
+          "is_selected": false,
+          "display_name": "MonthKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "eefb575d-ff07-5525-8dab-3fb29f34e1c1",
+          "is_selected": true,
+          "display_name": "MonthDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a9d2861e-2564-53ff-b45f-88dc221a7801",
+          "is_selected": true,
+          "display_name": "YearNum",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4b4f9561-83bb-51d4-9346-cbd730b016ad",
+          "is_selected": true,
+          "display_name": "MonthNum",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9153b8a5-88bd-51d5-bf70-05bf66fe5411",
+          "is_selected": true,
+          "display_name": "QuarterNum",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3fe6f076-2c35-5a71-83d4-dba8041d2e78",
+          "is_selected": true,
+          "display_name": "YearMonth",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "77574f6d-6967-5967-a7d7-d5018174d474",
+          "is_selected": true,
+          "display_name": "MonthLabel",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7064e1ed-c0a9-5532-bae4-d364522988e8",
+          "is_selected": true,
+          "display_name": "DaysInMonth",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "800c8ecb-e011-5f63-8c7e-3b5c432f7b29",
+      "is_selected": true,
+      "display_name": "DimPortfolio",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "39140ab7-1d92-512e-92c9-6a2225168027",
+          "is_selected": false,
+          "display_name": "PortfolioKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e7515c97-e4e1-5f40-bb10-578ea722c522",
+          "is_selected": true,
+          "display_name": "SilverDatabaseId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "feb81c72-2b98-515a-831e-9b5b296dc4a6",
+          "is_selected": true,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "02ae7523-a569-558b-9ede-a5d836b91386",
+          "is_selected": true,
+          "display_name": "PortfolioName",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e5e7a8a4-6626-5001-a247-2059bae45a26",
+          "is_selected": true,
+          "display_name": "PIN",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "edcf5fa3-76f6-53a4-a818-3f96ef1c6cec",
+          "is_selected": true,
+          "display_name": "Source",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "7fade511-d09c-5a63-a030-9ae1e8e623e0",
+      "is_selected": true,
+      "display_name": "DimProperty",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "dddac69d-9601-534e-a355-10a792c72482",
+          "is_selected": false,
+          "display_name": "PropertyKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6da1c9a5-18b3-58a5-9f8c-298777a163ea",
+          "is_selected": true,
+          "display_name": "PropertyCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7b05220e-aefa-5d81-877c-6559a293a012",
+          "is_selected": true,
+          "display_name": "PropertyName",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "40984bc8-02cc-582e-a291-015fe608803b",
+          "is_selected": true,
+          "display_name": "IsActive",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8ddc15a0-35da-5350-a75f-986e2d9b0a3d",
+          "is_selected": true,
+          "display_name": "IsResidential",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f1c5f2b3-6b08-560e-b7f6-774e1b87b490",
+          "is_selected": true,
+          "display_name": "IsCommercial",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "30c5f005-190d-5e7c-a93c-b397d95bd960",
+          "is_selected": true,
+          "display_name": "IsAffordable",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "dc92136e-33bc-544a-a37c-3f0d15a6f4c4",
+          "is_selected": true,
+          "display_name": "IsSenior",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3f59f63a-b61e-5d7d-9fe5-04d85a185992",
+          "is_selected": true,
+          "display_name": "IsStudent",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0fc7eb6c-7231-5bd5-aa9d-cbc39105819e",
+          "is_selected": true,
+          "display_name": "IsMilitary",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4b4c97e9-567a-5a0c-99e7-1625f83a0c65",
+          "is_selected": true,
+          "display_name": "IsPublicHousing",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4e7f7201-c766-5362-ba2f-3a7521c3ac0a",
+          "is_selected": true,
+          "display_name": "IsCondo",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a138d512-a2dc-5e09-bdea-a36d3742de4d",
+          "is_selected": true,
+          "display_name": "IsCoOp",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "99b8d123-138a-5ae5-b305-048a83230496",
+          "is_selected": true,
+          "display_name": "IsAssociation",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d32579f3-1ff9-54ac-9bf8-b4326b690bc8",
+          "is_selected": true,
+          "display_name": "IsCSH",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1f7c5880-9c09-5771-b79b-962cd2cb770f",
+          "is_selected": true,
+          "display_name": "IsInternational",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3210ffff-e13e-5df8-99ab-09a1df25adcf",
+          "is_selected": true,
+          "display_name": "PostalAddress",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "03d8e46f-d530-5278-bcb3-1cc0106936e8",
+          "is_selected": true,
+          "display_name": "PostalCity",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "41186d6c-d4e0-53d6-9c72-bca9e1b878ef",
+          "is_selected": true,
+          "display_name": "PostalState",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9ab65e12-1024-56a5-9427-ebf64fb0405e",
+          "is_selected": true,
+          "display_name": "PostalZipCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cedf9495-4799-5bdd-9496-6afcbd9155c2",
+          "is_selected": true,
+          "display_name": "PostalCountry",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8cf9483a-c3fa-5bc7-91ec-49d1c89ad073",
+          "is_selected": true,
+          "display_name": "PropertyLastClosedPeriod",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ca7dfed6-6f56-5f8b-b496-20d24d147869",
+          "is_selected": true,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "22eafadf-793e-51e3-820f-495e9918f89c",
+          "is_selected": true,
+          "display_name": "IsInKwAll",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a84c3475-b613-5514-8fa4-3b89a857e599",
+          "is_selected": true,
+          "display_name": "RegionListCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "99b509ed-1ed4-5587-b9ed-c6a5d3c9a0ac",
+          "is_selected": true,
+          "display_name": "PropertyLists",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "791beddd-584c-5a85-8d41-d5c95a7c02fc",
+      "is_selected": true,
+      "display_name": "DimUnit",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "d522327a-796b-5956-b0a2-3361bed61279",
+          "is_selected": false,
+          "display_name": "UnitKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d8c3e4a9-d04c-5e39-84c8-cb5be2f62b77",
+          "is_selected": true,
+          "display_name": "UnitCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8246b784-1e11-567f-a225-cd4e962f17a8",
+          "is_selected": true,
+          "display_name": "UnitTypeCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6bca3b75-f1a5-508e-927e-7d5515f0cf7e",
+          "is_selected": true,
+          "display_name": "UnitTypeDescription",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "516d3ad7-0296-5ef1-a5b4-726d88f66653",
+          "is_selected": true,
+          "display_name": "Beds",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "aac5d48f-ee03-51a2-8681-b98844f7dfc9",
+          "is_selected": true,
+          "display_name": "Baths",
+          "type": "semantic_model.column",
+          "data_type": "decimal",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9a12f9af-511d-5b27-97b4-6372f6d85659",
+          "is_selected": true,
+          "display_name": "TotalRooms",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b6872a0f-f956-5208-b62a-c5f94015a7e8",
+          "is_selected": true,
+          "display_name": "SquareFeet",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0f4bb259-f5ad-59b5-aaac-dbb72fa9d9df",
+          "is_selected": true,
+          "display_name": "UnitTypeSquareFeet",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f3d318ac-40d0-52d2-894d-e24f560fe866",
+          "is_selected": true,
+          "display_name": "SquareFeetRange",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "05d4c45e-53bf-5b00-ace9-b0530153ce2a",
+          "is_selected": true,
+          "display_name": "SquareFeetRangeSort",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "88901caf-6d90-5265-a48a-e1fd32a4c1a1",
+          "is_selected": true,
+          "display_name": "UnitMarketRent",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3f45e8cf-709b-5574-9afe-3ec6109f539e",
+          "is_selected": true,
+          "display_name": "MarketRentRange",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a0b9a32e-51b9-5866-9353-7a250eab35db",
+          "is_selected": true,
+          "display_name": "MarketRentRangeSort",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "be079eae-ccae-5f1d-90ae-3bdc89c14988",
+          "is_selected": true,
+          "display_name": "RentalType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5f4df29b-5290-5da1-b5a9-c1728a358092",
+          "is_selected": true,
+          "display_name": "IsResidential",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "08f9e203-2a01-50b6-bd6a-a0f9fcce6299",
+          "is_selected": true,
+          "display_name": "UnitStatus",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5f86fde0-d817-5579-b9ed-aaba00509e9e",
+          "is_selected": true,
+          "display_name": "PortfolioCode",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "5e7c5f07-d305-543d-97fa-ad9840acd8ef",
+      "is_selected": true,
+      "display_name": "FactArrears",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "ed2e1e26-2018-5d24-819f-6c4b9a69239a",
+          "is_selected": true,
+          "display_name": "Total arrears",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8083972e-67b5-50ca-bd46-8e37a472e54a",
+          "is_selected": true,
+          "display_name": "Past due > 30 days",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "93fa378c-7d30-5a84-8852-6cf4f0b9b4a7",
+          "is_selected": true,
+          "display_name": "Total arrears (current tenants)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7fc3535e-9668-5623-8465-7b2f4cf1a30c",
+          "is_selected": true,
+          "display_name": "Total arrears (former tenants)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0efbbe96-0ca0-54f5-99cc-aa033949732e",
+          "is_selected": true,
+          "display_name": "Past due > 30 days (current tenants)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e9b35d6c-0f59-5f8e-9a24-2646c8787001",
+          "is_selected": true,
+          "display_name": "Past due > 30 days (former tenants)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "10cfd3f2-8a50-53d8-b938-d8ac76542182",
+          "is_selected": true,
+          "display_name": "Prepays balance",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "72c10417-fae3-5c6d-91e7-9871447f7faf",
+          "is_selected": true,
+          "display_name": "Arrears per unit",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7db735ed-281d-533a-9132-0b5e98ed07c5",
+          "is_selected": true,
+          "display_name": "Arrears 0-30 days",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1dd81031-efe1-5fa7-ab10-e9793b92f472",
+          "is_selected": true,
+          "display_name": "Arrears 31-60 days",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9872cf2d-286c-5960-8964-d87dd2dff37f",
+          "is_selected": true,
+          "display_name": "Arrears 61-90 days",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e5befc54-f2cf-5e37-a492-1b231f94ef33",
+          "is_selected": true,
+          "display_name": "Arrears over 90 days",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e7a75143-936f-5247-8b73-b6f4710423a0",
+          "is_selected": false,
+          "display_name": "PortfolioKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f9c42aaf-3b19-55ab-bdd6-738dce23dc57",
+          "is_selected": false,
+          "display_name": "PropertyKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7e8cbe50-8b44-5a64-be1c-2fbd4afa0f6d",
+          "is_selected": false,
+          "display_name": "LeaseKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "36883fc7-8bfc-50d3-bb63-63c1f99daf87",
+          "is_selected": false,
+          "display_name": "TenantId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a61d2aad-9428-59db-8c47-d5e47f844e9c",
+          "is_selected": false,
+          "display_name": "ChargeCodeKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6838e028-ea3c-531a-9ff1-801cfc349447",
+          "is_selected": false,
+          "display_name": "MonthKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d4bff4a2-52d2-5ea2-966f-fef427a014fb",
+          "is_selected": false,
+          "display_name": "MonthDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5d847d42-643b-526f-b6f2-4b90fc735799",
+          "is_selected": false,
+          "display_name": "Aging_0_30",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1f67f8c4-5985-5262-a7c1-7b88c21431d4",
+          "is_selected": false,
+          "display_name": "Aging_31_60",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b83700bf-a91e-579b-97fc-1b5f8c8474c2",
+          "is_selected": false,
+          "display_name": "Aging_61_90",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "12022fe0-cbf0-554a-bca0-14dd6d3df24a",
+          "is_selected": false,
+          "display_name": "Over_90",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "808db076-ad03-5f52-b84b-f62b4e5fc870",
+          "is_selected": false,
+          "display_name": "Prepays",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "705a5eda-8a87-5579-bc7c-e351b4b56bf3",
+          "is_selected": false,
+          "display_name": "TotalBalance",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ac5dcf44-85b5-589d-bfd3-58e868b673f6",
+          "is_selected": false,
+          "display_name": "PastDueOver30",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6711befa-b557-5b77-9370-f21ab64c64a1",
+          "is_selected": false,
+          "display_name": "IsCurrentTenant",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d6a873a3-9fc3-51ac-ba89-64a8090aa588",
+          "is_selected": false,
+          "display_name": "_portfolio",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "96bfd8a2-278a-5bd5-8014-a3e35ba90a1b",
+          "is_selected": false,
+          "display_name": "_run_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "79df862b-d701-5263-a609-b574e8e3c52a",
+      "is_selected": true,
+      "display_name": "FactFinancial",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "085d8e3a-92bd-5a6a-96fd-7d8eeb931610",
+          "is_selected": true,
+          "display_name": "Actual",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "58e306ba-0cfb-5395-9d27-d29be05dbf65",
+          "is_selected": true,
+          "display_name": "Budget",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "701a4883-25c7-509e-b24c-a0a53894871c",
+          "is_selected": true,
+          "display_name": "Variance",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c57ba27c-0026-5a80-8e2a-40d995593521",
+          "is_selected": true,
+          "display_name": "Variance %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "82ad8ee2-a5fe-5c0e-89f8-f7b5df16bb54",
+          "is_selected": true,
+          "display_name": "Unmapped amount",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f21e5e4e-bd1f-517d-a1dc-fc558e37753f",
+          "is_selected": true,
+          "display_name": "Unmapped rows",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b7b5631d-9cf5-5aca-ba4e-fdb9c94daf83",
+          "is_selected": true,
+          "display_name": "Total revenue",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d8657202-7f86-5d8e-ac11-ac27c7b09696",
+          "is_selected": true,
+          "display_name": "Total revenue budget",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b0d2e61c-d4ec-51d7-8487-2e54588b7415",
+          "is_selected": true,
+          "display_name": "Total operating expenses",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0124b3f2-a23c-51ba-bbaf-cdfa30462a46",
+          "is_selected": true,
+          "display_name": "Total operating expenses budget",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "667d058c-e089-5470-b77d-a68e7760ea80",
+          "is_selected": true,
+          "display_name": "NOI",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a0d059c6-2e15-58ca-894b-598b5d40aa4b",
+          "is_selected": true,
+          "display_name": "NOI budget",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "14a43e14-3633-5998-a598-7a1a777fc656",
+          "is_selected": true,
+          "display_name": "NOI variance",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ca2ed092-4ffc-50e7-ae90-f66e5efb7745",
+          "is_selected": true,
+          "display_name": "NOI variance %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a824796c-b354-51b8-9e60-d4f3540a3c95",
+          "is_selected": true,
+          "display_name": "NOI margin",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a2a6e249-da65-57f5-9c6c-20be0377c656",
+          "is_selected": true,
+          "display_name": "Favourable",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "60632fdd-40fd-5613-a549-7a543bdc3751",
+          "is_selected": true,
+          "display_name": "Favourable flag",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7ff0af91-2047-5174-b47b-9ed701455098",
+          "is_selected": true,
+          "display_name": "NOI favourable",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a02ffda9-db13-5340-8358-1e1599338563",
+          "is_selected": true,
+          "display_name": "NOI favourable flag",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "40ce6502-67c5-5299-807b-32d2b1463d37",
+          "is_selected": true,
+          "display_name": "Actual MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f7f7df9f-5dc3-5f8b-9437-09fde8b82c4f",
+          "is_selected": true,
+          "display_name": "Budget MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c500ef4d-f897-52d0-946b-0d9969ae2e6d",
+          "is_selected": true,
+          "display_name": "Variance MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cb25e5c2-58d8-5dae-a88e-c1b0b40c1bfc",
+          "is_selected": true,
+          "display_name": "Variance % MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "64f8df16-0521-5da7-b5da-a436026e860b",
+          "is_selected": true,
+          "display_name": "Total revenue MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c71e8e1e-6755-54d0-87f4-d7c8c8600187",
+          "is_selected": true,
+          "display_name": "Total operating expenses MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "91984061-fcd2-519a-911e-6c7d4c30b2d4",
+          "is_selected": true,
+          "display_name": "NOI MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c0d6e720-8dfc-5cd4-b597-89ca566a966a",
+          "is_selected": true,
+          "display_name": "NOI budget MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d134a32d-017f-5a9f-9676-fb992513d947",
+          "is_selected": true,
+          "display_name": "NOI variance MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1106bba9-9a93-5941-9f35-2b21f996ea60",
+          "is_selected": true,
+          "display_name": "NOI margin MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "25411d28-b7d9-5b1e-b0fd-4661aa6ac43d",
+          "is_selected": true,
+          "display_name": "Actual YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4bf3a0e0-3398-50ed-bc35-fc2e03b29a79",
+          "is_selected": true,
+          "display_name": "Budget YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "61b2cac3-bae6-54ee-a4fa-6c84400e7bbd",
+          "is_selected": true,
+          "display_name": "Variance YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ab302e8b-06e7-5264-9ffe-8dd8a4c29745",
+          "is_selected": true,
+          "display_name": "Variance % YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bc8f64c6-1021-5c67-ba36-a4e7ad52121c",
+          "is_selected": true,
+          "display_name": "Total revenue YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c971d215-01ce-5b2c-beff-233d060f0dd8",
+          "is_selected": true,
+          "display_name": "Total operating expenses YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3ed56546-4691-5112-ba0d-72a223b8ec6b",
+          "is_selected": true,
+          "display_name": "NOI YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a37d63ab-db3c-5cbb-86fc-67b53d414a78",
+          "is_selected": true,
+          "display_name": "NOI budget YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1d6f1a53-dbed-5a70-93da-fc37e63565c5",
+          "is_selected": true,
+          "display_name": "NOI variance YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1dace637-4450-50fd-98fc-b61dc8420e68",
+          "is_selected": true,
+          "display_name": "NOI margin YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "27de1df5-d99e-55c6-9456-29806128ff87",
+          "is_selected": true,
+          "display_name": "Actual T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "848cfde5-08be-5c9b-9035-19393e569a52",
+          "is_selected": true,
+          "display_name": "Budget T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b7ae8e05-5fb6-5c39-82ad-224e72636fe1",
+          "is_selected": true,
+          "display_name": "Variance T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b97174ca-609c-5e01-88a9-0fdb52b45118",
+          "is_selected": true,
+          "display_name": "Variance % T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c938859a-4ec4-5a36-9e2f-66cb693dc618",
+          "is_selected": true,
+          "display_name": "Total revenue T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "afbfec4c-59d4-5f40-b820-962e77354d49",
+          "is_selected": true,
+          "display_name": "Total operating expenses T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cdb89074-79f2-5b0f-aea2-436b6079ff94",
+          "is_selected": true,
+          "display_name": "NOI T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "32bc279c-5fae-59d4-b616-5d71f6caffa7",
+          "is_selected": true,
+          "display_name": "NOI budget T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a5996650-edfd-5e30-b0d6-4e42317e72f0",
+          "is_selected": true,
+          "display_name": "NOI variance T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b7a587e2-bec2-5b48-87e1-336116bb9105",
+          "is_selected": true,
+          "display_name": "NOI margin T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6da40edc-0473-5a1f-ba29-00ddf5012c4f",
+          "is_selected": true,
+          "display_name": "Total revenue variance",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c47d12b6-7b95-5a64-8f7b-f8452ad15ac0",
+          "is_selected": true,
+          "display_name": "Total revenue variance %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "220b1060-45ca-5454-ae5a-985cca827e82",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "77d1c9da-78d0-5345-9ead-157ac9c40488",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ec327004-9f1c-51e2-97ed-b7f2b03e981f",
+          "is_selected": true,
+          "display_name": "NOI margin budget",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0febde28-5647-5ba8-9d83-60730f0ab5b7",
+          "is_selected": true,
+          "display_name": "Total revenue favourable flag",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ca481f66-7466-5d0c-8249-189420f099aa",
+          "is_selected": true,
+          "display_name": "Total operating expenses favourable flag",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b3a95654-6311-56ba-9c12-72a6bc330a46",
+          "is_selected": true,
+          "display_name": "Total revenue budget MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "25d32415-8afe-567f-aab7-3c14983a6e61",
+          "is_selected": true,
+          "display_name": "Total revenue variance MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "58057be1-3cc5-5d3e-9670-98996bb817d7",
+          "is_selected": true,
+          "display_name": "Total revenue variance % MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "97cb22f9-f99d-53e0-aec4-80f8000d51fb",
+          "is_selected": true,
+          "display_name": "Total operating expenses budget MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a6c54173-dc9d-5e89-9747-205bc8a8fa5e",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "977f8b7c-32d0-520f-8eec-075128082388",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance % MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "91dda617-46fd-5a43-9741-2404009c79e6",
+          "is_selected": true,
+          "display_name": "NOI variance % MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cc65467c-7def-57eb-ab29-48e8e60d5640",
+          "is_selected": true,
+          "display_name": "NOI margin budget MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "804de770-d3d0-5a27-a974-3635189ce23f",
+          "is_selected": true,
+          "display_name": "Favourable flag MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e4c34ab3-a6b3-5187-bbb6-952234e5f31b",
+          "is_selected": true,
+          "display_name": "Total revenue favourable flag MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fded2a86-81c7-5bdf-95a7-b4ca7dfdd16c",
+          "is_selected": true,
+          "display_name": "Total operating expenses favourable flag MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "79b2a749-3c80-57ba-b42d-073e09345eca",
+          "is_selected": true,
+          "display_name": "NOI favourable flag MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e765e36e-cffa-50d0-9e98-f157fd3cb8a1",
+          "is_selected": true,
+          "display_name": "Unmapped amount MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6b1df68b-46a1-50cd-a7f0-42bdee484192",
+          "is_selected": true,
+          "display_name": "Total revenue budget YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3f149a9f-1875-57e4-848d-a5a0c09e20ad",
+          "is_selected": true,
+          "display_name": "Total revenue variance YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c71d300a-53b0-533e-af4b-8f21af6d8668",
+          "is_selected": true,
+          "display_name": "Total revenue variance % YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "26b61a3e-7e3c-50db-ac6d-b2335e4603a0",
+          "is_selected": true,
+          "display_name": "Total operating expenses budget YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "eec73454-33e2-58d3-9439-468eaf5d3b28",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2752e674-3d9e-5e49-8740-7151b295aff4",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance % YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "60faa3dc-80ad-5a93-897e-5b71e42eebeb",
+          "is_selected": true,
+          "display_name": "NOI variance % YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "882fb8c8-6830-5bc7-a1db-5dbc8c77bab8",
+          "is_selected": true,
+          "display_name": "NOI margin budget YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a8a0c1e3-806e-53dd-ae5d-c1b32f171b9a",
+          "is_selected": true,
+          "display_name": "Favourable flag YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "09f86afb-1952-533f-a35c-caf14fdc6e3a",
+          "is_selected": true,
+          "display_name": "Total revenue favourable flag YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "27e03492-8e63-5bb6-bb69-00ad79ee55b3",
+          "is_selected": true,
+          "display_name": "Total operating expenses favourable flag YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e31393b7-fe68-564a-a5bb-8665ddb592b4",
+          "is_selected": true,
+          "display_name": "NOI favourable flag YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "55c6995d-7cfa-5670-a3cf-68233f338be8",
+          "is_selected": true,
+          "display_name": "Unmapped amount YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "44eddb4e-a389-5240-83a8-828f4c209258",
+          "is_selected": true,
+          "display_name": "Total revenue budget T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "53df5dc6-73ee-5963-b2e0-bd81062c229c",
+          "is_selected": true,
+          "display_name": "Total revenue variance T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8a0cb49a-aafd-5a9d-9788-2466da9b3538",
+          "is_selected": true,
+          "display_name": "Total revenue variance % T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "02c11cdf-ee7c-5d13-8ab1-fe7aae6fe638",
+          "is_selected": true,
+          "display_name": "Total operating expenses budget T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1c02197c-161a-5405-957e-f188a3676d92",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "589e4497-4006-5c5b-834d-8ca1442faa4e",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance % T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7fc3c0d0-99c8-58ad-ad07-f38ffd68a048",
+          "is_selected": true,
+          "display_name": "NOI variance % T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4747b7e8-7e07-5f44-8632-91bcf675e786",
+          "is_selected": true,
+          "display_name": "NOI margin budget T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "88a2cb6c-94bc-5646-bb28-816de5abac56",
+          "is_selected": true,
+          "display_name": "Favourable flag T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "084f674d-e287-5248-83d8-74e33f776be8",
+          "is_selected": true,
+          "display_name": "Total revenue favourable flag T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b13a66c0-2f20-5bff-927d-4b1e2b93940b",
+          "is_selected": true,
+          "display_name": "Total operating expenses favourable flag T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c97afa42-ed2b-5b92-9c3c-13a601c386b8",
+          "is_selected": true,
+          "display_name": "NOI favourable flag T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "069218b4-0520-5140-9ce2-c219c4e83c86",
+          "is_selected": true,
+          "display_name": "Unmapped amount T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f55c2044-5ada-54ed-9526-15a521b68dc4",
+          "is_selected": true,
+          "display_name": "First month with actuals",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5b6c48de-55c8-5b7e-99f9-e4701da2dcef",
+          "is_selected": false,
+          "display_name": "_LY complete MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fe92a9e9-5269-542c-b45f-2217e6c902a8",
+          "is_selected": false,
+          "display_name": "_LY complete YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d645653f-9f98-5e50-b4dd-38c022af545b",
+          "is_selected": false,
+          "display_name": "_LY complete T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "25e9fd0e-53ae-5a24-a95e-c1a922118894",
+          "is_selected": true,
+          "display_name": "Properties reporting",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c3c04bf2-7430-5d55-a24d-7efd17af74af",
+          "is_selected": true,
+          "display_name": "Properties reporting LY",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5a1e6d8f-6922-52a3-a926-bb481c6addd3",
+          "is_selected": true,
+          "display_name": "Actual LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "01a87e65-9a5d-50ef-9263-2a9fd852c755",
+          "is_selected": true,
+          "display_name": "Actual change vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9b444e78-7744-5aa9-9744-57da10a7bfe0",
+          "is_selected": true,
+          "display_name": "Actual change % vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a4e78600-a514-5bf1-bec1-36fc3c40fe57",
+          "is_selected": true,
+          "display_name": "Actual LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8c9ca5c8-c369-5210-a7a6-29ab46bd50dd",
+          "is_selected": true,
+          "display_name": "Actual change vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c95022b3-2c48-5c77-aeb7-ac47ab05d5a1",
+          "is_selected": true,
+          "display_name": "Actual change % vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f536fa72-093a-5954-b231-9efde4ec7217",
+          "is_selected": true,
+          "display_name": "Actual LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c734e9b6-6222-5cd7-acff-30ad63409fd5",
+          "is_selected": true,
+          "display_name": "Actual change vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f3deb7c1-a489-5bb2-9a87-3c52eee39fe6",
+          "is_selected": true,
+          "display_name": "Actual change % vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1a90f9f4-1a52-5820-9a8a-f0ad0146af6c",
+          "is_selected": true,
+          "display_name": "Total revenue LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "da9fb907-2b2a-5645-93a0-4f6167dc4780",
+          "is_selected": true,
+          "display_name": "Total revenue change vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3ea90768-aa14-5624-835f-6f4c7addd615",
+          "is_selected": true,
+          "display_name": "Total revenue change % vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b85551a5-b3d3-56b0-bbe3-cf0d6c936ea1",
+          "is_selected": true,
+          "display_name": "Total revenue LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ef48e9ff-d39e-57e0-9864-b141b57c9d4d",
+          "is_selected": true,
+          "display_name": "Total revenue change vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cad71ddd-bdb0-52d2-81bd-247b570706b4",
+          "is_selected": true,
+          "display_name": "Total revenue change % vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b7b3c502-cbfd-5141-8242-08e6935523a5",
+          "is_selected": true,
+          "display_name": "Total revenue LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2c4b0afc-6bc5-5c1a-af1f-f418eb1be6da",
+          "is_selected": true,
+          "display_name": "Total revenue change vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1adafab7-4422-5c77-ac59-1d8e7785ed57",
+          "is_selected": true,
+          "display_name": "Total revenue change % vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4b28e7a9-5f46-5252-9bf6-57fdc9777f6a",
+          "is_selected": true,
+          "display_name": "Total operating expenses LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cd552f2c-8dc3-5280-a702-2a847c1252c1",
+          "is_selected": true,
+          "display_name": "Total operating expenses change vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ce966ab8-315b-5852-80d9-c7ca3aed1b74",
+          "is_selected": true,
+          "display_name": "Total operating expenses change % vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3866ff83-b8ee-550c-9a76-1807bab6c844",
+          "is_selected": true,
+          "display_name": "Total operating expenses LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b062f16b-0a22-5a3e-adc1-5d4753971468",
+          "is_selected": true,
+          "display_name": "Total operating expenses change vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "34f2282f-dade-533d-bf94-000e74c2bada",
+          "is_selected": true,
+          "display_name": "Total operating expenses change % vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bea22da8-5fa0-54c0-a23a-c0f6d7ffc041",
+          "is_selected": true,
+          "display_name": "Total operating expenses LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2378393a-6760-5c1e-88d1-f94b921e90fe",
+          "is_selected": true,
+          "display_name": "Total operating expenses change vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d64f4650-549f-5727-b547-99975bdb1907",
+          "is_selected": true,
+          "display_name": "Total operating expenses change % vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "55d46bdf-597a-521d-a462-707bc25b1f02",
+          "is_selected": true,
+          "display_name": "NOI LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "86ade831-84af-50e3-8908-8dbbd04442d3",
+          "is_selected": true,
+          "display_name": "NOI change vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6efed47d-c50d-5e45-88ec-d67c93fb6b67",
+          "is_selected": true,
+          "display_name": "NOI change % vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1e43dd7e-45a4-53f4-97d2-0c80cf27536b",
+          "is_selected": true,
+          "display_name": "NOI LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f891b880-2c91-56eb-8c0f-89b291af9f87",
+          "is_selected": true,
+          "display_name": "NOI change vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0cebb1b3-0734-5945-a8ef-2381a4e14179",
+          "is_selected": true,
+          "display_name": "NOI change % vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7ea0c126-55e3-5833-9ae8-e28b08344b54",
+          "is_selected": true,
+          "display_name": "NOI LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "01c5e12c-1aeb-50a6-ba97-f63a3766cb9a",
+          "is_selected": true,
+          "display_name": "NOI change vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "eb478658-226c-554c-9a11-0fb76db38831",
+          "is_selected": true,
+          "display_name": "NOI change % vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3eb8da5c-03a5-557e-9f4c-ddfcf857e6e2",
+          "is_selected": true,
+          "display_name": "Actual ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6448fa46-3190-5231-af9f-da400c8d0c5b",
+          "is_selected": true,
+          "display_name": "Budget ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "61dd1685-e873-5078-b5ac-b86e131e83f1",
+          "is_selected": true,
+          "display_name": "Variance ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "abdce495-f2cf-51dd-ab8f-26abcb17e587",
+          "is_selected": true,
+          "display_name": "Total revenue ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d9c81346-e1de-5874-85df-bd6a4583013b",
+          "is_selected": true,
+          "display_name": "Total revenue budget ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "53ccee57-9e78-5d32-9181-a4c111f6182b",
+          "is_selected": true,
+          "display_name": "Total revenue variance ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6dc54fe7-0cad-58d2-b109-4dcb3e73772c",
+          "is_selected": true,
+          "display_name": "Total operating expenses ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b27631d7-ab0a-510c-bfb1-606a8c767f18",
+          "is_selected": true,
+          "display_name": "Total operating expenses budget ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fd003e35-26b7-5dfe-a721-3af552a245f1",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6f47c7a1-7aa6-5f9d-9b59-d1c841368df9",
+          "is_selected": true,
+          "display_name": "NOI ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6bab002b-6b76-5e0f-b980-2d31214c8579",
+          "is_selected": true,
+          "display_name": "NOI budget ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e06c9ce6-2bef-5991-ae4c-15824f5b5f42",
+          "is_selected": true,
+          "display_name": "NOI variance ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fd33a081-0fcb-5c58-bcf4-5462baa9a743",
+          "is_selected": true,
+          "display_name": "Variance % ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c605a385-f1cd-5f90-a8af-a354e898ac1d",
+          "is_selected": true,
+          "display_name": "Total revenue variance % ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bb22d9eb-256b-520a-851a-b4f1b2d1ea1b",
+          "is_selected": true,
+          "display_name": "Total operating expenses variance % ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "360dc580-1de2-5624-84bc-fdd344e9e3f6",
+          "is_selected": true,
+          "display_name": "NOI variance % ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ed77f206-52dc-5a94-9998-53d787fead2b",
+          "is_selected": true,
+          "display_name": "NOI margin ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "79701379-2851-5bfb-a6e7-5d17a7d8ea45",
+          "is_selected": true,
+          "display_name": "NOI margin budget ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f47e835b-d89d-5dec-b980-ec086716b831",
+          "is_selected": true,
+          "display_name": "Favourable flag ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d8a4b797-05bb-52ee-b1a6-88d85287bf0a",
+          "is_selected": true,
+          "display_name": "Total revenue favourable flag ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "31b6a382-09e7-5697-a93d-2c6d57b004ba",
+          "is_selected": true,
+          "display_name": "Total operating expenses favourable flag ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b3d5fd63-2dc8-562d-b5dd-260a87ac40a5",
+          "is_selected": true,
+          "display_name": "NOI favourable flag ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9f6b9a10-bbc7-5eeb-8edb-7e2303060837",
+          "is_selected": true,
+          "display_name": "Unmapped amount ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "24276911-84ec-5920-aa74-55137b2eab20",
+          "is_selected": true,
+          "display_name": "NOI margin LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f07e1510-069a-5bbb-bf00-0f695d6a216e",
+          "is_selected": true,
+          "display_name": "NOI margin change vs LY MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1e42d245-57f9-569f-8f5e-dc6ba7f90c65",
+          "is_selected": true,
+          "display_name": "NOI margin LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6a94ec12-a59c-5182-9306-e958d417cd3b",
+          "is_selected": true,
+          "display_name": "NOI margin change vs LY YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "17aba774-7d52-5ae2-9799-cf66e7085fbb",
+          "is_selected": true,
+          "display_name": "NOI margin LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6db8cdcf-ee8c-54a9-ba2e-2f4ba91c415f",
+          "is_selected": true,
+          "display_name": "NOI margin change vs LY T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8c1b6ee2-bb6c-5664-8367-877d89bfc43d",
+          "is_selected": false,
+          "display_name": "PortfolioKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3a8e6900-2637-5636-b9ef-6835cd1203e7",
+          "is_selected": false,
+          "display_name": "PropertyKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "434a9553-6627-52cc-ad6e-b966746cfd34",
+          "is_selected": false,
+          "display_name": "AccountKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c3449d40-75f2-5e5e-bb8a-354e4bb5cd59",
+          "is_selected": false,
+          "display_name": "BookKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "51615060-b75b-58cf-ad22-923537fddb44",
+          "is_selected": false,
+          "display_name": "MonthKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "92cc8ad7-8554-59d3-b396-4f7209bf849e",
+          "is_selected": false,
+          "display_name": "MonthDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5dd0580f-b9a0-5b03-b895-e7f9284e41ec",
+          "is_selected": false,
+          "display_name": "AmountType",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5f1d1b65-e4d1-5d00-bde1-b24b3fcbceb3",
+          "is_selected": false,
+          "display_name": "SignedAmount",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "807058b3-2867-5257-bc82-1016e5f7692c",
+          "is_selected": false,
+          "display_name": "NegateFlag",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9d448c89-17e5-5048-9f07-480f2b0fbe80",
+          "is_selected": false,
+          "display_name": "DisplayedAmount",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5b0fd56f-b5fd-52c8-854a-8a6b269ee6c2",
+          "is_selected": false,
+          "display_name": "IsUnmapped",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f3d7f886-af52-573a-8e11-ac89eeaa7f38",
+          "is_selected": false,
+          "display_name": "_portfolio",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4bfcb0cd-ffd9-5f6b-9db6-d83f4d019164",
+          "is_selected": false,
+          "display_name": "_run_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "5dfe0088-46f0-5657-b8aa-1db36cf943e6",
+      "is_selected": true,
+      "display_name": "FactLeaseActivity",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "48b91d2a-af3d-520c-ac8c-0d24fd785960",
+          "is_selected": true,
+          "display_name": "Trade-out % (blended)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b0e44f3e-f205-523a-8f13-57a6b422431f",
+          "is_selected": true,
+          "display_name": "New leases",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5e63236f-78df-5b12-9a31-95bdb0e2ce16",
+          "is_selected": true,
+          "display_name": "Renewals",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2fc8fd84-4b43-5a21-a6d7-688a3ee8bafa",
+          "is_selected": true,
+          "display_name": "Trade-out % (new)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7ff25b0f-c2d6-5115-bab8-887e26a9b1c2",
+          "is_selected": true,
+          "display_name": "Trade-out % (renewal)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9ae08d9b-36f3-5371-b3be-5514f4543431",
+          "is_selected": true,
+          "display_name": "Trade-out leases (in band)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "57044d9b-09c3-52c0-8df6-58c9deccf83b",
+          "is_selected": true,
+          "display_name": "Trade-out leases (out of band)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a769cda2-b86b-5228-ad59-90899be715ee",
+          "is_selected": true,
+          "display_name": "New leases MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ed418010-4693-5468-ac3f-58a8554e17b8",
+          "is_selected": true,
+          "display_name": "Renewals MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8836cf10-923f-5170-9c2c-33a22751c028",
+          "is_selected": true,
+          "display_name": "Trade-out % (new) MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "81b4f6e7-9086-5d77-ba77-de30ed56fb43",
+          "is_selected": true,
+          "display_name": "Trade-out % (renewal) MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2e42af08-1767-5775-a4ce-2a6e9904ea78",
+          "is_selected": true,
+          "display_name": "Trade-out % (blended) MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "962a9112-829e-521b-8404-f76cdf6f3523",
+          "is_selected": true,
+          "display_name": "Trade-out leases (in band) MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6473d295-eec1-53f4-a271-dba6d556ff69",
+          "is_selected": true,
+          "display_name": "Trade-out leases (out of band) MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8eb5bdf3-c5bd-5679-8fa5-5eddf34339de",
+          "is_selected": true,
+          "display_name": "New leases YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cd2721cb-01f4-5c9a-a176-49c97e73373e",
+          "is_selected": true,
+          "display_name": "Renewals YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c8fc6f43-c716-5644-855f-fedab225ebbd",
+          "is_selected": true,
+          "display_name": "Trade-out % (new) YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "804f3c2a-bb60-521a-bf40-a1bb3b68cd00",
+          "is_selected": true,
+          "display_name": "Trade-out % (renewal) YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0f7119d8-c45f-553e-8a36-f70d9ceedda9",
+          "is_selected": true,
+          "display_name": "Trade-out % (blended) YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "19762d83-cd2c-59fa-90e7-32b66dced81f",
+          "is_selected": true,
+          "display_name": "Trade-out leases (in band) YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6ee2b786-ed67-5504-b714-7ac865d55222",
+          "is_selected": true,
+          "display_name": "Trade-out leases (out of band) YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "17f57df9-7acd-5043-8d71-02853dc527e5",
+          "is_selected": true,
+          "display_name": "New leases T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3d5ca218-cca7-5046-bf6b-a39e928c1a9b",
+          "is_selected": true,
+          "display_name": "Renewals T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "671dbf23-949c-5c0c-bbab-746c8068a4eb",
+          "is_selected": true,
+          "display_name": "Trade-out % (new) T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "993f4439-41c5-5cf2-9046-363ccc485941",
+          "is_selected": true,
+          "display_name": "Trade-out % (renewal) T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "727830af-1cfe-52f3-ab06-57fff9cfc787",
+          "is_selected": true,
+          "display_name": "Trade-out % (blended) T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5c4f8e6e-ff72-5cfa-81af-d6190acd3c25",
+          "is_selected": true,
+          "display_name": "Trade-out leases (in band) T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c3bf7abe-d9c0-553a-aef9-9a1cd5f62b91",
+          "is_selected": true,
+          "display_name": "Trade-out leases (out of band) T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9ac9df97-74d1-5820-95a3-46f207169219",
+          "is_selected": true,
+          "display_name": "Leases expiring (3 months)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "defa1470-5bfe-5501-93e7-eebccd79bcc0",
+          "is_selected": false,
+          "display_name": "_Renewal known to",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a6d11a4c-34df-5bc5-b488-71d147f4b54d",
+          "is_selected": true,
+          "display_name": "Expiring leases renewed",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "571ed263-79c5-59ed-9bbc-0e94882e958f",
+          "is_selected": true,
+          "display_name": "Expiring leases, renewal not known yet",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "56695c8f-aade-53a1-a17f-7420d786fb10",
+          "is_selected": true,
+          "display_name": "Expiring leases not renewed",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "04041afd-51ed-5031-b6e0-83defc476d35",
+          "is_selected": true,
+          "display_name": "Renewal secured %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4a775408-c2c1-5f14-9074-4a1ad737bf63",
+          "is_selected": true,
+          "display_name": "Renewal secured note",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "c11afe1e-3b64-515b-b78d-ebf8a447f0e3",
+          "is_selected": true,
+          "display_name": "Month-to-month leases",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a8aa45d2-0a1b-572c-aae3-c57d1fed4ee2",
+          "is_selected": true,
+          "display_name": "New leases ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a1386019-ea10-54c2-9354-1711204be1ab",
+          "is_selected": true,
+          "display_name": "Renewals ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "624175c1-3fc2-5f6d-98b8-614518297b18",
+          "is_selected": true,
+          "display_name": "Trade-out leases (in band) ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ec2f7794-d26e-55f4-b2f7-5b61452e6403",
+          "is_selected": true,
+          "display_name": "Trade-out leases (out of band) ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "66e23ce0-0f73-5acd-b7e8-ed2d7fa91187",
+          "is_selected": true,
+          "display_name": "Trade-out % (new) ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3a43f85c-1b6c-533d-a5e2-a6fa4300496b",
+          "is_selected": true,
+          "display_name": "Trade-out % (renewal) ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "27968a22-0c4c-53e6-a110-b6e6a6d94d43",
+          "is_selected": true,
+          "display_name": "Trade-out % (blended) ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "21f805d2-bcfe-5311-8cf6-2181fe54c5d3",
+          "is_selected": false,
+          "display_name": "PortfolioKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "8f70a718-5e8d-5b68-9c92-c93e4b6208d3",
+          "is_selected": false,
+          "display_name": "PropertyKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9b5b1427-ab5e-55e7-ac9c-8acf7a5558f7",
+          "is_selected": false,
+          "display_name": "UnitKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5dab9824-0974-5c18-a536-30b240e35581",
+          "is_selected": false,
+          "display_name": "LeaseKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7eb8f16f-d215-53ae-bac7-0ad0f6f1b31f",
+          "is_selected": false,
+          "display_name": "MonthKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f1b63a5b-e2da-5f45-97d1-2b95aad85aa9",
+          "is_selected": false,
+          "display_name": "MonthDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "10c83c03-64b5-5022-b1de-774a628a9cd0",
+          "is_selected": false,
+          "display_name": "LeaseEvent",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fdefe34a-5c31-586f-97aa-43447dd1dac5",
+          "is_selected": false,
+          "display_name": "Rent",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f86c7188-32b6-5bfe-9cf2-6783c564e8fb",
+          "is_selected": false,
+          "display_name": "MonthlyConcessionAmount",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d28f770a-ba17-5536-9249-e0f287451198",
+          "is_selected": false,
+          "display_name": "EffectiveRent",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "697bfd63-b36f-5c43-b9dd-2ad5401b3cd7",
+          "is_selected": false,
+          "display_name": "PreviousRent",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "09ed7ee8-ab3f-5318-88f2-0f57ee9dc8eb",
+          "is_selected": false,
+          "display_name": "PreviousMonthlyConcessionAmount",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "872722d1-b1b2-563b-adc9-2b8615e49b39",
+          "is_selected": false,
+          "display_name": "PreviousEffectiveRent",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "487a7e01-e329-5fa1-9372-8b298c751e55",
+          "is_selected": false,
+          "display_name": "IsTradeOutEligible",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5191dbca-eb9a-5373-bd92-435293ebe98b",
+          "is_selected": false,
+          "display_name": "LeaseTradeOutPct",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "10228b4b-7035-5442-b466-8e80564fc565",
+          "is_selected": false,
+          "display_name": "IsInTradeOutBand",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a6dfbb95-7ef2-5aba-813e-45121818d622",
+          "is_selected": false,
+          "display_name": "HasNotice",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3b92e7cf-30d5-59ca-a8c9-5cfe177ab889",
+          "is_selected": false,
+          "display_name": "HasRenewal",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "395a2492-ec91-5d5c-a203-34781abc271b",
+          "is_selected": false,
+          "display_name": "PreviousLeaseTerm",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "514eddf6-2113-5703-b056-2cc98a416f7f",
+          "is_selected": false,
+          "display_name": "LeaseArea",
+          "type": "semantic_model.column",
+          "data_type": "decimal",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e6bfde16-4a7b-5fd4-a8b8-5d3ef0b25b38",
+          "is_selected": false,
+          "display_name": "ConcessionOutlier",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e1dfa5b9-13d2-5c7a-82ce-0cb39e2a22ad",
+          "is_selected": false,
+          "display_name": "RentGrowthOutlier",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "cfcacd5f-fbbb-5e58-9162-a1efb6c58aa9",
+          "is_selected": false,
+          "display_name": "IsResidential",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a5d1e43b-fbab-514c-9c9f-6e26f66136cb",
+          "is_selected": false,
+          "display_name": "TenantId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a181b981-e795-5682-99f8-d058912d1315",
+          "is_selected": false,
+          "display_name": "PreviousTenantId",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3ecc8d94-65ed-5c57-82c4-649458031670",
+          "is_selected": false,
+          "display_name": "_portfolio",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f8cc26fe-8884-5dcb-a50b-6d3941af5031",
+          "is_selected": false,
+          "display_name": "_run_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "0944f48a-0377-52a7-8727-78eb689c6354",
+      "is_selected": true,
+      "display_name": "FactUnitOccupancy",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "ae663a5b-890e-53a0-8ce9-e8cc540de895",
+          "is_selected": true,
+          "display_name": "Physical occupancy %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ec746a32-8e42-5ccb-a069-c14880664e97",
+          "is_selected": true,
+          "display_name": "Leased %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ae84c52a-1fd6-5b5c-a1eb-a51d9b7aa34a",
+          "is_selected": true,
+          "display_name": "Units",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a2b84a6c-8cb9-5423-995c-b094c088f8d5",
+          "is_selected": true,
+          "display_name": "Physical occupancy % MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d76c26e7-df0b-5f85-9549-02119567ff6b",
+          "is_selected": true,
+          "display_name": "Leased % MTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2df98957-cb97-55b7-a65d-7ccb1cfbf1fe",
+          "is_selected": true,
+          "display_name": "Physical occupancy % YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7a5bb4a7-90dd-50ac-8ed6-a810c6f83063",
+          "is_selected": true,
+          "display_name": "Leased % YTD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bdbfee60-f52d-548e-9b51-15b5d8531266",
+          "is_selected": true,
+          "display_name": "Physical occupancy % T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b99651f3-57dd-5fe7-997d-28a03a0af768",
+          "is_selected": true,
+          "display_name": "Leased % T12",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6e690142-573d-5521-b95c-53de655080e3",
+          "is_selected": true,
+          "display_name": "Notice without replacement",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "3397a8f2-d254-501c-b8f7-5eacea65d2ee",
+          "is_selected": true,
+          "display_name": "Units at risk",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f35c8f99-8e0a-54c2-b0b2-ff45da0f226f",
+          "is_selected": true,
+          "display_name": "Units at risk (expiring only)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bf8388d5-42c5-567b-a42a-f0797075c6ef",
+          "is_selected": true,
+          "display_name": "Vacancy risk %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "bed3d2ce-52b8-5ffc-8ea5-eee9dc67f94c",
+          "is_selected": true,
+          "display_name": "On notice %",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9e55a0be-c0c5-5781-ace7-dae46a51b98d",
+          "is_selected": true,
+          "display_name": "Rent at risk",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "330de460-1f4a-5e86-ab49-488ce717a4e7",
+          "is_selected": true,
+          "display_name": "Physical occupancy % ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "944f1476-1c5b-550a-8517-700c968bff0c",
+          "is_selected": true,
+          "display_name": "Leased % ITD",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2eff511b-f5f1-5f97-b994-69dd275fa6b0",
+          "is_selected": false,
+          "display_name": "PortfolioKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1249a409-ba0b-583f-b72b-be4cb22bb4a1",
+          "is_selected": false,
+          "display_name": "PropertyKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "48d24eb5-0dc9-5e2f-9ac6-8ce96ebf8ac6",
+          "is_selected": false,
+          "display_name": "UnitKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "53fbc1a9-0bdb-5535-9765-706f05698b14",
+          "is_selected": false,
+          "display_name": "MonthKey",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "027618f7-2862-5ae1-9d26-ce8c9120809f",
+          "is_selected": false,
+          "display_name": "MonthDate",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f0b22727-6a9d-5c83-9df5-6e2e8467eb07",
+          "is_selected": false,
+          "display_name": "OccupiedDays",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "2d24d56c-aa3f-5e78-b6b5-d06ce3f7073b",
+          "is_selected": false,
+          "display_name": "LeasedDays",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "9109269c-5fb1-5e86-a41e-e81a92d54460",
+          "is_selected": false,
+          "display_name": "VacantDays",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f64a407e-1ea0-556e-89de-f7b302083fff",
+          "is_selected": false,
+          "display_name": "TotalDays",
+          "type": "semantic_model.column",
+          "data_type": "double",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "57e735fb-72e5-5ca9-b768-6d318e6515d3",
+          "is_selected": false,
+          "display_name": "DaysInMonth",
+          "type": "semantic_model.column",
+          "data_type": "int64",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "20c93441-51a3-5dc1-8b36-eaed6e93f9aa",
+          "is_selected": false,
+          "display_name": "IsResidential",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "79a4252b-045d-58c3-8549-6c11f3fdc188",
+          "is_selected": false,
+          "display_name": "_portfolio",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1c29beaa-9485-57ba-9a18-afddb6d0c5e4",
+          "is_selected": false,
+          "display_name": "_run_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "301791d8-20c9-532d-9d1a-5cd19d29ce98",
+      "is_selected": true,
+      "display_name": "Incident",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "6a126f49-a65a-5dd3-8e7f-2b01d451bb78",
+          "is_selected": true,
+          "display_name": "incident_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ef1fa6f3-4c06-5ec0-8562-f56e466e4236",
+          "is_selected": true,
+          "display_name": "portfolio_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "71241200-53ad-5b43-95ad-c8db457a4ee1",
+          "is_selected": true,
+          "display_name": "opened_date",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1ed598e4-f3be-58c0-8788-f67771b63a98",
+          "is_selected": true,
+          "display_name": "title",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4d0eccb9-916d-58ab-93fa-b62b8c78ca0d",
+          "is_selected": true,
+          "display_name": "status",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "45120ac3-5c74-5cda-be3b-5ddb02733e79",
+          "is_selected": true,
+          "display_name": "closed_date",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "43f1f145-a32f-543d-a18d-685dc6476266",
+      "is_selected": true,
+      "display_name": "PortfolioTrust",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "8a85ac3d-d11f-572c-9b41-32a7160064ab",
+          "is_selected": true,
+          "display_name": "Last successful load",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "29b97911-87f7-506c-ac98-7d0e371bd476",
+          "is_selected": true,
+          "display_name": "Load age (hours)",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "39d439c7-4e5a-58f5-b128-e6cde6c7f5b9",
+          "is_selected": true,
+          "display_name": "Last load status",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6363d0a6-ef89-54b8-ba40-73b151beb56f",
+          "is_selected": true,
+          "display_name": "Last load at",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ff6ec17a-c166-5bbc-b700-d6657192b33f",
+          "is_selected": true,
+          "display_name": "Last load failed",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "f2cd41ff-8ffc-5710-b05f-ba49401e7c3f",
+          "is_selected": true,
+          "display_name": "Gold refreshed at",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6407bdc9-2e31-5d53-838b-e4ac6ae1a49a",
+          "is_selected": true,
+          "display_name": "Gold older than Silver",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ec4c5c9d-2158-5444-a2f9-49c1915cec64",
+          "is_selected": true,
+          "display_name": "Silver DQ status",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "51bcdd74-97df-5275-a546-200734346eac",
+          "is_selected": true,
+          "display_name": "Gold DQ status",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a285456b-23d7-583d-969d-d1fe09f26481",
+          "is_selected": true,
+          "display_name": "DQ status",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "499cdf92-2225-5612-a1e6-bec56043416e",
+          "is_selected": true,
+          "display_name": "DQ checked at",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "98eb65a1-1ea0-50ed-bc16-a63dd5e62a2e",
+          "is_selected": true,
+          "display_name": "Trust snapshot at",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "544a4610-e5a2-5c42-96de-a5b83e712874",
+          "is_selected": true,
+          "display_name": "Last closed period",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "20761071-20bf-562f-bfe4-d2fae0fa7946",
+          "is_selected": true,
+          "display_name": "Properties not closed",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "54a7c499-c116-5fd8-9709-9ea0d4a25e5f",
+          "is_selected": true,
+          "display_name": "Open incidents",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "279e671e-6525-5062-a032-397263a113a1",
+          "is_selected": true,
+          "display_name": "DQ warnings",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a7453d16-133d-5e89-92a6-09a0e6fe6843",
+          "is_selected": true,
+          "display_name": "DQ errors",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "7654a53c-331f-52cb-a920-41392065a4e6",
+          "is_selected": true,
+          "display_name": "DQ information",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "930b7722-d256-5ad5-af6d-59f5477e9ac6",
+          "is_selected": true,
+          "display_name": "DQ failed rows",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "e3494d29-f22d-5d98-a53c-65b226b524b3",
+          "is_selected": true,
+          "display_name": "DQ checked rows",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4a492a82-3a2c-55f5-8ec8-722048be0c5c",
+          "is_selected": true,
+          "display_name": "Data trust status sort",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "675cb86e-4caa-5259-93e0-f520e9447681",
+          "is_selected": true,
+          "display_name": "Data trust status",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "a8353812-fcf7-522c-8833-94fe11465912",
+          "is_selected": true,
+          "display_name": "Data trust reasons",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "b4709f2f-e816-51d1-9ba9-a051a8f70a2c",
+          "is_selected": true,
+          "display_name": "DQ rule results",
+          "type": "semantic_model.measure",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "78310f1e-12a6-5590-98f2-93a1fcf269f3",
+          "is_selected": true,
+          "display_name": "portfolio_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fb4ca75a-4678-50cf-9d6b-475583eeffd6",
+          "is_selected": true,
+          "display_name": "portfolio_name",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "d95a3459-f80b-5368-b5d6-21c1996a469b",
+          "is_selected": false,
+          "display_name": "last_successful_load",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "1040de80-ffe5-5f64-bd1d-568d15661a9f",
+          "is_selected": false,
+          "display_name": "last_load_status",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "80907d86-e5ff-5267-9227-a8a7c35b5298",
+          "is_selected": false,
+          "display_name": "last_load_at",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6ee336f4-b817-52bd-a7d0-051f172b4d56",
+          "is_selected": false,
+          "display_name": "gold_refreshed_at",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "6073235e-5e1b-5a6f-800b-fa8dc7b04ba4",
+          "is_selected": false,
+          "display_name": "silver_dq_status",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "00dabc4b-eabb-5f9e-8003-f9642e4f87a2",
+          "is_selected": false,
+          "display_name": "gold_dq_status",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "5bb14f7e-9ea7-5659-a385-0820e198fcc6",
+          "is_selected": false,
+          "display_name": "dq_checked_at",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "324b5e66-9ed3-510c-b16f-f731cc9f3095",
+          "is_selected": false,
+          "display_name": "snapshot_utc",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "2a60035b-8399-59b7-b5a5-f720e99356fd",
+      "is_selected": false,
+      "display_name": "UserPortfolioAccess",
+      "type": "semantic_model.table",
+      "description": null,
+      "children": [
+        {
+          "id": "a30b2345-2c39-5bff-8e9a-40eb7bc27f61",
+          "is_selected": false,
+          "display_name": "user_principal_name",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "50a0cf03-9d0e-5ad3-92e3-5e24b22679aa",
+          "is_selected": false,
+          "display_name": "role_name",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "ad310715-a883-5917-abbd-de3e9b734bdd",
+          "is_selected": false,
+          "display_name": "portfolio_id",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "4290990e-3a90-5697-926b-596fcd05646c",
+          "is_selected": false,
+          "display_name": "is_active",
+          "type": "semantic_model.column",
+          "data_type": "boolean",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "fe3d6a1f-9d0e-5b18-ba6c-7eefe335d42a",
+          "is_selected": false,
+          "display_name": "granted_utc",
+          "type": "semantic_model.column",
+          "data_type": "dateTime",
+          "description": null,
+          "children": []
+        },
+        {
+          "id": "0b218f13-4e39-57c0-907c-de7b933acf00",
+          "is_selected": false,
+          "display_name": "notes",
+          "type": "semantic_model.column",
+          "data_type": "string",
+          "description": null,
+          "children": []
+        }
+      ]
+    }
+  ]
+}

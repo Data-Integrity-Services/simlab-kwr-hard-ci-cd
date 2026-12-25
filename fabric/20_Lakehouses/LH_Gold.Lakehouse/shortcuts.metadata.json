@@ -1,119 +1,119 @@
-[
-  {
-    "name": "refresh_info",
-    "path": "/Tables/dbo",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/log/gold_refresh",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "portfolio_trust",
-    "path": "/Tables/dbo",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/log/portfolio_trust",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "portfolio_dq_issue",
-    "path": "/Tables/dbo",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/log/portfolio_dq_issue",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "property_manager",
-    "path": "/Tables/cfg",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/config/property_manager",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "property_exclusion",
-    "path": "/Tables/cfg",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/config/property_exclusion",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "portfolio_book",
-    "path": "/Tables/cfg",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/config/portfolio_book",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "portfolio",
-    "path": "/Tables/cfg",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/config/portfolio",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "incident",
-    "path": "/Tables/cfg",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/config/incident",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  },
-  {
-    "name": "user_portfolio_access",
-    "path": "/Tables/cfg",
-    "target": {
-      "type": "OneLake",
-      "oneLake": {
-        "path": "Tables/config/user_portfolio_access",
-        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "artifactType": "Warehouse"
-      }
-    }
-  }
+[
+  {
+    "name": "refresh_info",
+    "path": "/Tables/dbo",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/log/gold_refresh",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "portfolio_trust",
+    "path": "/Tables/dbo",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/log/portfolio_trust",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "portfolio_dq_issue",
+    "path": "/Tables/dbo",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/log/portfolio_dq_issue",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "user_portfolio_access",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/user_portfolio_access",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "property_manager",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/property_manager",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "property_exclusion",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/property_exclusion",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "portfolio_book",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/portfolio_book",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "portfolio",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/portfolio",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  },
+  {
+    "name": "incident",
+    "path": "/Tables/cfg",
+    "target": {
+      "type": "OneLake",
+      "oneLake": {
+        "path": "Tables/config/incident",
+        "itemId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "artifactType": "Warehouse"
+      }
+    }
+  }
 ]

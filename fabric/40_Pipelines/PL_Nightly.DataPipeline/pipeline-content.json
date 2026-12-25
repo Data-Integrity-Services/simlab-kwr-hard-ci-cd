@@ -175,6 +175,37 @@
         ]
       },
       {
+        "type": "MicrosoftTeams",
+        "typeProperties": {
+          "content": "@concat('<b>KWR nightly load FAILED</b><br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log and R-8 Data trust.')",
+          "chatId": {
+            "value": "@pipeline().parameters.teams_chat_id",
+            "type": "Expression"
+          },
+          "operationType": "SendMessageInGroupChat"
+        },
+        "externalReferences": {
+          "connection": "c7129868-e307-4caa-b9b3-d31d7bc50708"
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Send_Teams_Failure",
+        "description": "Posts the failed nightly load in the team chat",
+        "dependsOn": [
+          {
+            "activity": "SP_Nightly_Finish",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
         "type": "Office365Email",
         "typeProperties": {
           "body": "@concat('The nightly load failed.<br>Run id: ', pipeline().RunId, '<br>Error: ', activity('SP_Nightly_Finish').error.message, '<br>Details: WH_Config log.etl_log (this run id) and R-8 Data trust.')",
@@ -196,10 +227,10 @@
           "secureOutput": false
         },
         "name": "Send_Failure_Alert",
-        "description": "E-mails the alert when the nightly load failed",
+        "description": "E-mails the alert only when the Teams message could not be sent",
         "dependsOn": [
           {
-            "activity": "SP_Nightly_Finish",
+            "activity": "Send_Teams_Failure",
             "dependencyConditions": [
               "Failed"
             ]
@@ -216,9 +247,16 @@
         "description": "Keeps the run Failed in the monitor after the alert was sent",
         "dependsOn": [
           {
+            "activity": "SP_Nightly_Finish",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          },
+          {
             "activity": "Send_Failure_Alert",
             "dependencyConditions": [
-              "Completed"
+              "Completed",
+              "Skipped"
             ]
           }
         ]
@@ -279,6 +317,30 @@
           },
           "ifTrueActivities": [
             {
+              "type": "MicrosoftTeams",
+              "typeProperties": {
+                "content": "@concat('<b>KWR open incidents: ', string(activity('Get_Open_Incidents').output.firstRow.open_count), '</b><br>', activity('Get_Open_Incidents').output.firstRow.incidents, '<br>Run id: ', pipeline().RunId, '<br>Details: WH_Config config.incident and R-8 Data trust.')",
+                "chatId": {
+                  "value": "@pipeline().parameters.teams_chat_id",
+                  "type": "Expression"
+                },
+                "operationType": "SendMessageInGroupChat"
+              },
+              "externalReferences": {
+                "connection": "c7129868-e307-4caa-b9b3-d31d7bc50708"
+              },
+              "policy": {
+                "timeout": "0.00:10:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Send_Teams_Incident",
+              "description": "Posts the open incidents in the team chat",
+              "dependsOn": []
+            },
+            {
               "type": "Office365Email",
               "typeProperties": {
                 "body": "@concat('Open incidents after this run:<br>', activity('Get_Open_Incidents').output.firstRow.incidents, '<br><br>Run id: ', pipeline().RunId, '<br>Details: WH_Config config.incident and R-8 Data trust.')",
@@ -300,12 +362,19 @@
                 "secureOutput": false
               },
               "name": "Send_Incident_Alert",
-              "dependsOn": []
+              "dependsOn": [
+                {
+                  "activity": "Send_Teams_Incident",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
             }
           ]
         },
         "name": "If_Open_Incidents",
-        "description": "One e-mail per run while an incident is open",
+        "description": "One Teams message per run while an incident is open, e-mail only when Teams fails",
         "dependsOn": [
           {
             "activity": "Get_Open_Incidents",
@@ -332,6 +401,10 @@
       "run_dq": {
         "type": "bool",
         "defaultValue": true
+      },
+      "teams_chat_id": {
+        "type": "string",
+        "defaultValue": "19:431072b30c1d4a19b4f34b54bae0c1e9@thread.v2"
       }
     },
     "concurrency": 1

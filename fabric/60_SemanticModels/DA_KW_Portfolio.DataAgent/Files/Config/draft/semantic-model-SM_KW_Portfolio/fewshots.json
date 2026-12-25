@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/fewShots/1.0.0/schema.json",
+  "fewShots": [
+    {
+      "id": "2eefd7fe-1372-5b0f-aa8e-fa50fa6f3fd8",
+      "question": "How many new leases and renewals year to date in December 2026?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"New leases YTD\", [New leases YTD], \"Renewals YTD\", [Renewals YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)"
+    },
+    {
+      "id": "ac8abb7a-38e9-5ab7-bc89-de7e23507734",
+      "question": "What is NOI year to date in December 2026 against budget for portfolio A?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"NOI YTD\", [NOI YTD], \"NOI budget YTD\", [NOI budget YTD], \"NOI variance YTD\", [NOI variance YTD], \"NOI variance % YTD\", [NOI variance % YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] ),\n    DimPortfolio[PortfolioCode] = \"A\"\n)"
+    },
+    {
+      "id": "ee76db14-a3a0-5e22-b62b-160b55b2b9ad",
+      "question": "Which 5 properties have the worst NOI variance year to date in December 2026?",
+      "query": "EVALUATE\nTOPN (\n    5,\n    CALCULATETABLE (\n        ADDCOLUMNS ( VALUES ( DimProperty[PropertyName] ), \"NOI variance YTD\", [NOI variance YTD] ),\n        TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n    ),\n    [NOI variance YTD], ASC\n)\nORDER BY [NOI variance YTD] ASC"
+    },
+    {
+      "id": "f28862f9-b10d-534c-9181-2feb0a12aa5a",
+      "question": "Which operating expense lines are most over budget year to date in December 2026?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS ( DimAccount[Section], DimAccount[TreeLineDescription], \"Actual YTD\", [Actual YTD], \"Budget YTD\", [Budget YTD], \"Variance YTD\", [Variance YTD], \"Favourable flag YTD\", [Favourable flag YTD] ),\n    DimAccount[Section] = \"Total operating expenses\",\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)\nORDER BY [Variance YTD] ASC"
+    },
+    {
+      "id": "3ceeacb0-9da1-5722-bc04-7d447f4efd97",
+      "question": "What are occupancy, leased % and trade-out by portfolio year to date in December 2026?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS ( DimPortfolio[PortfolioCode], DimPortfolio[PortfolioName], \"Physical occupancy % YTD\", [Physical occupancy % YTD], \"Leased % YTD\", [Leased % YTD], \"Trade-out % (blended) YTD\", [Trade-out % (blended) YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)"
+    },
+    {
+      "id": "758b4c65-0459-52ad-96d8-44db0b96ea00",
+      "question": "What are total arrears and past due over 30 days at the end of December 2026?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Total arrears\", [Total arrears], \"Past due > 30 days\", [Past due > 30 days], \"Prepays balance\", [Prepays balance] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)"
+    },
+    {
+      "id": "e6fb1fc1-4be7-5563-8945-3e51d923472b",
+      "question": "Show monthly NOI for 2026.",
+      "query": "EVALUATE\nSUMMARIZECOLUMNS (\n    DimMonth[MonthDate],\n    FILTER ( ALL ( DimMonth[MonthDate] ), DimMonth[MonthDate] >= DATE ( 2026, 1, 1 ) && DimMonth[MonthDate] <= DATE ( 2026, 12, 1 ) ),\n    \"NOI MTD\", [NOI MTD]\n)\nORDER BY DimMonth[MonthDate]"
+    }
+  ]
+}

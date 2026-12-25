@@ -2,21 +2,10 @@
   "properties": {
     "activities": [
       {
-        "name": "Build_Gold",
-        "description": "Builds the Gold tables in staging (LH_Gold.stg)",
         "type": "TridentNotebook",
-        "dependsOn": [],
-        "policy": {
-          "timeout": "0.02:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
         "typeProperties": {
           "notebookId": "e78ebea2-8ebe-a0a9-4c08-09fb60344422",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "sessionTag": "gold",
           "parameters": {
             "run_id": {
               "value": {
@@ -53,32 +42,25 @@
               },
               "type": "String"
             }
-          }
-        }
-      },
-      {
-        "name": "Check_Gold",
-        "description": "Runs the active Silver and Gold rules on staging. run_dq = false skips it",
-        "type": "TridentNotebook",
-        "dependsOn": [
-          {
-            "activity": "Build_Gold",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
+          },
+          "sessionTag": "gold"
+        },
         "policy": {
-          "timeout": "0.01:00:00",
+          "timeout": "0.02:00:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
+        "name": "Build_Gold",
+        "description": "Builds the Gold tables in staging (LH_Gold.stg)",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
         "typeProperties": {
           "notebookId": "171af498-17f8-bd6e-4af2-c2ee0a1ceeef",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "sessionTag": "gold",
           "parameters": {
             "run_id": {
               "value": {
@@ -108,32 +90,32 @@
               },
               "type": "String"
             }
-          }
-        }
-      },
-      {
-        "name": "Publish_Gold",
-        "description": "Copies staging to LH_Gold.dbo",
-        "type": "TridentNotebook",
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Check_Gold",
+        "description": "Runs the active Silver and Gold rules on staging. run_dq = false skips it",
         "dependsOn": [
           {
-            "activity": "Check_Gold",
+            "activity": "Build_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.02:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
+        ]
+      },
+      {
+        "type": "TridentNotebook",
         "typeProperties": {
           "notebookId": "0ff27eef-baf3-b11b-4d60-b9ba0ef715b2",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "sessionTag": "gold",
           "parameters": {
             "run_id": {
               "value": {
@@ -156,28 +138,29 @@
               },
               "type": "String"
             }
-          }
-        }
-      },
-      {
-        "name": "Finish_Gold",
-        "description": "Saves the refresh time and the windows",
-        "type": "SqlServerStoredProcedure",
+          },
+          "sessionTag": "gold"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Publish_Gold",
+        "description": "Copies staging to LH_Gold.dbo",
         "dependsOn": [
           {
-            "activity": "Publish_Gold",
+            "activity": "Check_Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.00:15:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
         "typeProperties": {
           "storedProcedureName": "[config].[usp_gold_finish]",
           "storedProcedureParameters": {
@@ -221,36 +204,35 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
-      },
-      {
-        "name": "Update_Incidents",
-        "description": "Opens or closes the incidents of this run, also after a failure",
-        "type": "SqlServerStoredProcedure",
-        "dependsOn": [
-          {
-            "activity": "Finish_Gold",
-            "dependencyConditions": [
-              "Completed",
-              "Skipped"
-            ]
-          }
-        ],
+        },
         "policy": {
           "timeout": "0.00:15:00",
           "retry": 0,
           "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
+          "secureInput": false,
+          "secureOutput": false
         },
+        "name": "Finish_Gold",
+        "description": "Saves the refresh time and the windows",
+        "dependsOn": [
+          {
+            "activity": "Publish_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
         "typeProperties": {
           "storedProcedureName": "[config].[usp_incident_from_dq]",
           "storedProcedureParameters": {
@@ -266,20 +248,60 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
+        },
+        "policy": {
+          "timeout": "0.00:15:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Update_Incidents",
+        "description": "Opens or closes the incidents of this run, also after a failure",
+        "dependsOn": [
+          {
+            "activity": "Finish_Gold",
+            "dependencyConditions": [
+              "Completed",
+              "Skipped"
+            ]
+          }
+        ]
       },
       {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[log].[usp_trust_snapshot]"
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.00:15:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
         "name": "Update_Trust",
         "description": "Refreshes the data-trust tables of R-8",
-        "type": "SqlServerStoredProcedure",
         "dependsOn": [
           {
             "activity": "Update_Incidents",
@@ -287,50 +309,10 @@
               "Succeeded"
             ]
           }
-        ],
-        "policy": {
-          "timeout": "0.00:15:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
-        "typeProperties": {
-          "storedProcedureName": "[log].[usp_trust_snapshot]"
-        },
-        "linkedService": {
-          "name": "WH_Config",
-          "properties": {
-            "annotations": [],
-            "type": "DataWarehouse",
-            "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
-              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
-          }
-        }
+        ]
       },
       {
-        "name": "Log_Failure",
-        "description": "Logs the reason and fails the pipeline",
         "type": "SqlServerStoredProcedure",
-        "dependsOn": [
-          {
-            "activity": "Finish_Gold",
-            "dependencyConditions": [
-              "Failed",
-              "Skipped"
-            ]
-          }
-        ],
-        "policy": {
-          "timeout": "0.00:15:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
         "typeProperties": {
           "storedProcedureName": "[config].[usp_gold_log_failed]",
           "storedProcedureParameters": {
@@ -353,15 +335,33 @@
         "linkedService": {
           "name": "WH_Config",
           "properties": {
-            "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
-            }
+            },
+            "annotations": []
           }
-        }
+        },
+        "policy": {
+          "timeout": "0.00:15:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Log_Failure",
+        "description": "Logs the reason and fails the pipeline",
+        "dependsOn": [
+          {
+            "activity": "Finish_Gold",
+            "dependencyConditions": [
+              "Failed",
+              "Skipped"
+            ]
+          }
+        ]
       }
     ],
     "parameters": {

@@ -1,0 +1,4 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/publishInfo/1.0.0/schema.json",
+  "description": "Answers questions about the KW property portfolio: revenue, operating expenses, NOI against budget and last year, occupancy, leasing and trade-out, arrears and data trust, by portfolio, property and month. Uses the semantic model SM_KW_Portfolio as the signed-in user."
+}
