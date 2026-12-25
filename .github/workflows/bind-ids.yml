@@ -1,0 +1,220 @@
+# Git sync per environment: dev -> DEV, test -> TEST, main -> PROD-like.
+# Everything goes through pull requests:
+#   PR dev -> test : merged by a person. If GitHub reports a conflict (e.g. items
+#                    moved to archive), the bot takes fabric/, app/ and scripts/ from
+#                    dev and the PR shows as merged. Label `promote` or Run workflow
+#                    on `test` does the same on demand. If app/ changed, the bot starts
+#                    App deploy (its push does not start it). GitHub does not let the bot
+#                    push workflow files: if dev changed one, the run turns red and names it.
+#   PR test -> main: when the PR is opened or updated, the bot merges main into test
+#                    keeping test's content ("ours"), so the PR never conflicts and
+#                    main becomes an exact copy of test after the reviewed merge
+#                    (items deleted or archived in test disappear from main too).
+# After every push to `test` or `main`, the ids are rewritten for that environment
+# (TEST or PROD) and DEV-only folders (archive) are removed.
+# GitHub reads PR-triggered workflows from the default branch, so this file must
+# also be on `main`.
+# Files listed under keep_target in bindings.yml (the app bundle) are never
+# taken from the source branch: each branch keeps its own environment's build.
+# The admin then runs "Update all" in the TEST or PROD workspace.
+name: Bind ids
+
+on:
+  push:
+    branches: [test, main]
+    paths:
+      - "fabric/**"
+  workflow_dispatch:
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled]
+    branches: [test, main]
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: write   # start App deploy after a promote that changed app/
+
+concurrency:
+  group: bind-ids-${{ github.event_name == 'pull_request_target' && github.base_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  bind:
+    if: >-
+      github.event_name != 'pull_request_target' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       ((github.event.pull_request.base.ref == 'test' &&
+         github.event.pull_request.head.ref == 'dev' &&
+         (github.event.action != 'labeled' || github.event.label.name == 'promote')) ||
+        (github.event.pull_request.base.ref == 'main' &&
+         github.event.pull_request.head.ref == 'test' &&
+         github.event.action != 'labeled')))
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ github.event_name == 'pull_request_target' && github.base_ref || github.ref_name }}
+      MODE: ${{ github.event_name == 'pull_request_target' && github.base_ref == 'main' && 'sync-main' || 'bind' }}
+    steps:
+      - name: PR has a conflict?
+        id: pr
+        if: github.event_name == 'pull_request_target' && env.MODE == 'bind'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          if [ "$ACTION" = "labeled" ]; then echo "promote=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          state=UNKNOWN
+          for i in $(seq 1 12); do
+            state=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json mergeable -q .mergeable)
+            [ "$state" != "UNKNOWN" ] && break
+            sleep 5
+          done
+          echo "GitHub mergeable state: $state"
+          if [ "$state" = "CONFLICTING" ]; then
+            echo "promote=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "promote=false" >> "$GITHUB_OUTPUT"
+            echo "No conflict: merge the PR as usual." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.promote != 'false'
+        with:
+          ref: ${{ env.MODE == 'sync-main' && 'test' || env.TARGET }}
+          fetch-depth: 0
+          # main is protected: the bot pushes there with the deploy key
+          # bind-ids-bot, which is on the bypass list of main-protection.
+          # PR test -> main uses the key too: a push with the default token starts no
+          # workflows, so the required checks would never run on the merge commit.
+          ssh-key: ${{ env.TARGET == 'main' && secrets.BIND_IDS_DEPLOY_KEY || '' }}
+
+      - name: Git identity
+        if: steps.pr.outputs.promote != 'false'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: PR test -> main - merge main into test, keeping test's content
+        if: env.MODE == 'sync-main'
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "main is already contained in test: the PR has no conflicts." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # test's content wins: name the files that were changed directly on main and differ
+          # in test, because merging this PR puts test's version back on main.
+          BASE=$(git merge-base HEAD origin/main)
+          git diff --name-only "$BASE" origin/main -- . ':!fabric' | while read -r f; do
+            git diff --quiet HEAD origin/main -- "$f" ||
+              echo "::warning::$f was changed on main but not on test. This PR reverts it: copy it to test first."
+          done
+          git merge -s ours --no-ff origin/main -m "Merge main into test, keep test content"
+          git push origin HEAD:test
+          echo "Merged main into test (content unchanged): the PR has no conflicts. Review and merge it." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-python@v5
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+        with:
+          python-version: "3.12"
+
+      - run: pip install pyyaml
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+
+      - name: Take fabric/, app/ and scripts/ from dev (PR dev -> test with a conflict, label, or manual run on test)
+        if: env.MODE == 'bind' && (steps.pr.outputs.promote == 'true' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'test'))
+        run: |
+          git fetch origin dev
+          echo "SRC_SHA=$(git rev-parse --short origin/dev)" >> "$GITHUB_ENV"
+          # Workflow files changed on dev since the last merge: the bot can't push them.
+          BASE=$(git merge-base HEAD origin/dev)
+          WF=$(git diff --name-only "$BASE" origin/dev -- .github | while read -r f; do
+            git diff --quiet HEAD origin/dev -- "$f" || echo "$f"
+          done | paste -sd ' ' -)
+          echo "WORKFLOWS_LEFT=$WF" >> "$GITHUB_ENV"
+          git merge -s ours --no-commit --no-ff origin/dev || true
+          for d in fabric app scripts; do
+            git rm -r -q --cached "$d"
+            rm -rf "$d"
+            git checkout origin/dev -- "$d"
+          done
+          # This script lives on test and main only.
+          git checkout HEAD -- scripts/bind_ids.py
+          if git diff --cached --quiet HEAD -- app; then
+            echo "APP_CHANGED=false" >> "$GITHUB_ENV"
+          else
+            echo "APP_CHANGED=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Keep the target's own build outputs (keep_target in bindings.yml)
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+        env:
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          # A file listed in keep_target is never taken from the source branch
+          # (dev -> test, test -> main). If the incoming copy equals the source
+          # branch's copy, the target's previous copy is put back. A commit made
+          # from the target's own workspace (e.g. TEST) is different, so it stays.
+          case "$TARGET" in test) SRC=dev ;; main) SRC=test ;; esac
+          git fetch -q origin "$SRC"
+          BASE=HEAD
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BASE="$BEFORE"; fi
+          python -c "import yaml; [print(p) for p in (yaml.safe_load(open('bindings.yml')).get('keep_target') or [])]" |
+          while read -r p; do
+            f="fabric/$p"
+            [ -f "$f" ] || continue
+            git cat-file -e "$BASE:$f" 2>/dev/null || continue
+            src=$(git rev-parse -q --verify "origin/$SRC:$f" || true)
+            if [ "$(git hash-object "$f")" = "$src" ] && [ "$(git rev-parse "$BASE:$f")" != "$src" ]; then
+              git checkout "$BASE" -- "$f"
+              echo "Kept $TARGET's own \`$f\` (not taken from $SRC)." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Rewrite ids
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+        env:
+          ALL_VARS: ${{ toJSON(vars) }}
+        run: |
+          case "$TARGET" in
+            test) ENV=TEST ;;
+            main) ENV=PROD ;;
+            *) echo "Bind ids runs only on test or main"; exit 1 ;;
+          esac
+          python scripts/bind_ids.py "$ENV"
+          cat bind_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit to ${{ env.TARGET }}
+        if: steps.pr.outputs.promote != 'false' && env.MODE == 'bind'
+        run: |
+          git add -A fabric
+          {
+            echo ""
+            echo "### Changed"
+            echo '```'
+            git diff --cached --name-status HEAD || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git commit -m "Promote dev ($SRC_SHA) to test [skip ci]"
+          elif git diff --cached --quiet HEAD; then
+            echo "Nothing to commit."
+            exit 0
+          else
+            git commit -m "Bind ids for $TARGET [skip ci]"
+          fi
+          git push origin "HEAD:$TARGET"
+
+      - name: Start App deploy (app/ changed)
+        if: env.APP_CHANGED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run app-deploy.yml --repo "$GITHUB_REPOSITORY" --ref test
+          echo "app/ changed: App deploy started on test, it waits for the app-test approval." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Workflow files left behind
+        if: env.WORKFLOWS_LEFT != ''
+        run: |
+          echo "::error::The promote is done, but these workflow files must be copied from dev to test by hand: $WORKFLOWS_LEFT"
+          exit 1

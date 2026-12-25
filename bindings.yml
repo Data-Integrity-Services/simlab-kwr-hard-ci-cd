@@ -1,0 +1,29 @@
+# Environment bindings for Git sync per environment (dev -> DEV, test -> TEST, main -> PROD).
+# Each name needs three repository variables: DEV_<NAME>, TEST_<NAME>, PROD_<NAME>
+# (Settings > Secrets and variables > Actions > Variables). They are ids, not secrets.
+# The Bind ids workflow replaces the other environments' values with the target's value
+# in every file under fabric/. To bind a new id: add one line here + the three variables.
+
+bindings:
+  - WORKSPACE_ID              # notebooks (default lakehouse), dataflow destination, semantic model
+  - LH_BRONZE_ID              # notebooks, DF_YDC_Bronze
+  - LH_SILVER_ID              # notebooks
+  - LH_GOLD_ID                # Gold notebooks, SM_KW_Portfolio
+  - WH_CONFIG_SQL_ENDPOINT    # WH_Config host in pipeline Lookup / Stored procedure activities
+  - KV_CONNECTION_ID          # PL_Bronze_Ingest / KV_Creds (Key Vault connection)
+  - O365_CONNECTION_ID        # PL_DQ_Weekly / Send_Alert (KWR: Office 365 Email dev|test|prod)
+  - PIPELINES_CONNECTION_ID   # PL_Nightly / Invoke Pipeline (conn_FabricPipelines_T01_TEST|PROD)
+  - SM_KW_PORTFOLIO_ID        # kw-portfolio-app rayfin.yml connector kwmodel itemId (SM_KW_Portfolio)
+  - LAKEHOUSE_CONNECTION_ID   # DF_YDC_Bronze → LH_Bronze (conn_Lakehouse_T01_DEV|TEST|PROD)
+
+# Folders that stay in DEV only. Any folder under fabric/ with one of these names
+# (any letter case) is removed from `test` and `main` by the Bind ids workflow,
+# so Update all does not bring those items to TEST or PROD.
+exclude_folders:
+  - archive
+# Build outputs that each branch keeps for its own environment. A promote never
+# takes them from the source branch (dev -> test, test -> main): the app bundle has
+# its environment compiled in (workspace, AppBackend URL, key), so it is built and
+# deployed per environment (rayfin up) and committed from that environment's workspace.
+keep_target:
+  - kw-portfolio-app.AppBackend/frontend/static-app.zip
