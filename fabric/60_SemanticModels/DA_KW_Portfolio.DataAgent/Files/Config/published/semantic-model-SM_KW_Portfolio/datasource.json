@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/dataSource/1.0.0/schema.json",
   "artifactId": "534a4ed4-c7fc-aa8c-451d-bbe3bc5cdfa6",
   "workspaceId": "00000000-0000-0000-0000-000000000000",
-  "dataSourceInstructions": "MOST IMPORTANT RULE: every figure must be one of the model's measures, referenced by name, for example [New leases YTD].\nNever use COUNTROWS, COUNT, DISTINCTCOUNT, SUM, AVERAGE or a filter on a fact table to calculate a figure. Your own count gives a wrong number, because the measures leave out rows on purpose.\nIf there is no measure for the question, say that the model has no such figure.\n\nPeriods\n- Most measures come in four versions: \"<name> MTD\", \"<name> YTD\", \"<name> T12\" (trailing 12 months) and \"<name> ITD\" (inception to date: all months from the first month with data). Default is YTD.\n- Pick the month with DimMonth[MonthDate] = the first day of the month. Without a month filter these measures use the reporting month ([Reporting month]).\n- For one month alone use the MTD version. For a monthly trend put DimMonth[MonthDate] on rows and use MTD.\n- Never put a year or a date range on DimMonth to get YTD, T12 or ITD: filter the single end month and use the YTD, T12 or ITD measure.\n- Months after the reporting month are preliminary ([Period status]). Say so when you use one.\n\nMoney (FactFinancial)\n- Total revenue, Total operating expenses, NOI, NOI margin; budget versions \"Total revenue budget YTD\", \"NOI budget YTD\"; variance \"NOI variance YTD\", \"NOI variance % YTD\"; last year \"NOI LY YTD\", \"NOI change vs LY YTD\".\n- NOI = Total revenue - Total operating expenses.\n- For income statement lines group by DimAccount[Section] and DimAccount[TreeLineDescription], and use Actual, Budget and Variance with MTD, YTD or T12.\n- A positive variance is not always good. Use the favourable flag measures: 1 = favourable, -1 = unfavourable.\n\nOccupancy (FactUnitOccupancy)\n- Physical occupancy % and Leased % with MTD, YTD or T12. Residential units only. Units = number of residential units.\n\nLeasing (FactLeaseActivity)\n- Never count rows of FactLeaseActivity. Use the measures: New leases, Renewals, Trade-out % (new), Trade-out % (renewal), Trade-out % (blended), with MTD, YTD or T12.\n\nArrears (FactArrears)\n- Total arrears, Past due > 30 days, Prepays balance, Arrears per unit, Arrears 0-30 days, 31-60, 61-90, over 90. These are balances at the month end: never add months together.\n\nData trust (PortfolioTrust)\n- Data trust status, Data trust reasons, Last successful load, Open incidents, per portfolio.\n\nFilters\n- Portfolio: DimPortfolio[PortfolioCode] is A, B, C or D, with DimPortfolio[PortfolioName]. Leave out PortfolioCode \"UNKNOWN\".\n- Property: DimProperty[PropertyCode] or DimProperty[PropertyName].",
+  "dataSourceInstructions": "MOST IMPORTANT RULE: every figure must be one of the model's measures, referenced by name, for example [New leases YTD].\nNever use COUNTROWS, COUNT, DISTINCTCOUNT, SUM, AVERAGE or a filter on a fact table to calculate a figure. Your own count gives a wrong number, because the measures leave out rows on purpose.\nIf there is no measure for the question, say that the model has no such figure.\n\nPeriods\n- Most measures come in four versions: \"<name> MTD\", \"<name> YTD\", \"<name> T12\" (trailing 12 months) and \"<name> ITD\" (inception to date: all months from the first month with data). Default is YTD.\n- Pick the month with DimMonth[MonthDate] = the first day of the month. Without a month filter these measures use the reporting month ([Reporting month]).\n- For one month alone use the MTD version. For a monthly trend put DimMonth[MonthDate] on rows and use MTD.\n- Never put a year or a date range on DimMonth to get YTD, T12 or ITD: filter the single end month and use the YTD, T12 or ITD measure.\n- Months after the reporting month are preliminary ([Period status]). Say so when you use one.\n\nMoney (FactFinancial)\n- Total revenue, Total operating expenses, NOI, NOI margin; budget versions \"Total revenue budget YTD\", \"NOI budget YTD\"; variance \"NOI variance YTD\", \"NOI variance % YTD\"; last year \"NOI LY YTD\", \"NOI change vs LY YTD\".\n- NOI against budget: always [NOI YTD], [NOI budget YTD] and [NOI variance YTD] together (or the MTD, T12, ITD versions).\n- NOI = Total revenue - Total operating expenses.\n- [Actual ...], [Budget ...] and [Variance ...] add revenue and expenses together. Without a filter on DimAccount they are never NOI, never total revenue and never total expenses. Never use them as the budget of NOI.\n- For income statement lines group by DimAccount[Section] and DimAccount[TreeLineDescription], and only then use Actual, Budget and Variance with MTD, YTD or T12.\n- A positive variance is not always good. Use the favourable flag measures: 1 = favourable, -1 = unfavourable.\n\nOccupancy (FactUnitOccupancy)\n- Physical occupancy % and Leased % with MTD, YTD or T12. Residential units only. Units = number of residential units.\n\nLeasing (FactLeaseActivity)\n- Never count rows of FactLeaseActivity. Use the measures: New leases, Renewals, Trade-out % (new), Trade-out % (renewal), Trade-out % (blended), with MTD, YTD or T12.\n\nArrears (FactArrears)\n- Total arrears, Past due > 30 days, Prepays balance, Arrears per unit, Arrears 0-30 days, 31-60, 61-90, over 90. These are balances at the month end: never add months together.\n\nData trust (PortfolioTrust)\n- Data trust status, Data trust reasons, Last successful load, Open incidents, per portfolio.\n\nFilters\n- Portfolio: DimPortfolio[PortfolioCode] is A, B, C or D, with DimPortfolio[PortfolioName]. Leave out PortfolioCode \"UNKNOWN\".\n- Property: DimProperty[PropertyCode] or DimProperty[PropertyName].",
   "displayName": "SM_KW_Portfolio",
   "type": "semantic_model",
   "userDescription": "Revenue, operating expenses, NOI, budget, occupancy, leasing, arrears and data trust of the KW property portfolio, by portfolio, property, account and month.",
@@ -1513,7 +1513,7 @@
       "children": [
         {
           "id": "085d8e3a-92bd-5a6a-96fd-7d8eeb931610",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Actual",
           "type": "semantic_model.measure",
           "description": null,
@@ -1521,7 +1521,7 @@
         },
         {
           "id": "58e306ba-0cfb-5395-9d27-d29be05dbf65",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Budget",
           "type": "semantic_model.measure",
           "description": null,
@@ -1529,7 +1529,7 @@
         },
         {
           "id": "701a4883-25c7-509e-b24c-a0a53894871c",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Variance",
           "type": "semantic_model.measure",
           "description": null,
@@ -1537,7 +1537,7 @@
         },
         {
           "id": "c57ba27c-0026-5a80-8e2a-40d995593521",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Variance %",
           "type": "semantic_model.measure",
           "description": null,
@@ -1561,7 +1561,7 @@
         },
         {
           "id": "b7b5631d-9cf5-5aca-ba4e-fdb9c94daf83",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total revenue",
           "type": "semantic_model.measure",
           "description": null,
@@ -1569,7 +1569,7 @@
         },
         {
           "id": "d8657202-7f86-5d8e-ac11-ac27c7b09696",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total revenue budget",
           "type": "semantic_model.measure",
           "description": null,
@@ -1577,7 +1577,7 @@
         },
         {
           "id": "b0d2e61c-d4ec-51d7-8487-2e54588b7415",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total operating expenses",
           "type": "semantic_model.measure",
           "description": null,
@@ -1585,7 +1585,7 @@
         },
         {
           "id": "0124b3f2-a23c-51ba-bbaf-cdfa30462a46",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total operating expenses budget",
           "type": "semantic_model.measure",
           "description": null,
@@ -1593,7 +1593,7 @@
         },
         {
           "id": "667d058c-e089-5470-b77d-a68e7760ea80",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI",
           "type": "semantic_model.measure",
           "description": null,
@@ -1601,7 +1601,7 @@
         },
         {
           "id": "a0d059c6-2e15-58ca-894b-598b5d40aa4b",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI budget",
           "type": "semantic_model.measure",
           "description": null,
@@ -1609,7 +1609,7 @@
         },
         {
           "id": "14a43e14-3633-5998-a598-7a1a777fc656",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI variance",
           "type": "semantic_model.measure",
           "description": null,
@@ -1617,7 +1617,7 @@
         },
         {
           "id": "ca2ed092-4ffc-50e7-ae90-f66e5efb7745",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI variance %",
           "type": "semantic_model.measure",
           "description": null,
@@ -1625,7 +1625,7 @@
         },
         {
           "id": "a824796c-b354-51b8-9e60-d4f3540a3c95",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI margin",
           "type": "semantic_model.measure",
           "description": null,
@@ -1633,7 +1633,7 @@
         },
         {
           "id": "a2a6e249-da65-57f5-9c6c-20be0377c656",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Favourable",
           "type": "semantic_model.measure",
           "description": null,
@@ -1641,7 +1641,7 @@
         },
         {
           "id": "60632fdd-40fd-5613-a549-7a543bdc3751",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Favourable flag",
           "type": "semantic_model.measure",
           "description": null,
@@ -1649,7 +1649,7 @@
         },
         {
           "id": "7ff0af91-2047-5174-b47b-9ed701455098",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI favourable",
           "type": "semantic_model.measure",
           "description": null,
@@ -1657,7 +1657,7 @@
         },
         {
           "id": "a02ffda9-db13-5340-8358-1e1599338563",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI favourable flag",
           "type": "semantic_model.measure",
           "description": null,
@@ -1905,7 +1905,7 @@
         },
         {
           "id": "6da40edc-0473-5a1f-ba29-00ddf5012c4f",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total revenue variance",
           "type": "semantic_model.measure",
           "description": null,
@@ -1913,7 +1913,7 @@
         },
         {
           "id": "c47d12b6-7b95-5a64-8f7b-f8452ad15ac0",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total revenue variance %",
           "type": "semantic_model.measure",
           "description": null,
@@ -1921,7 +1921,7 @@
         },
         {
           "id": "220b1060-45ca-5454-ae5a-985cca827e82",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total operating expenses variance",
           "type": "semantic_model.measure",
           "description": null,
@@ -1929,7 +1929,7 @@
         },
         {
           "id": "77d1c9da-78d0-5345-9ead-157ac9c40488",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total operating expenses variance %",
           "type": "semantic_model.measure",
           "description": null,
@@ -1937,7 +1937,7 @@
         },
         {
           "id": "ec327004-9f1c-51e2-97ed-b7f2b03e981f",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "NOI margin budget",
           "type": "semantic_model.measure",
           "description": null,
@@ -1945,7 +1945,7 @@
         },
         {
           "id": "0febde28-5647-5ba8-9d83-60730f0ab5b7",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total revenue favourable flag",
           "type": "semantic_model.measure",
           "description": null,
@@ -1953,7 +1953,7 @@
         },
         {
           "id": "ca481f66-7466-5d0c-8249-189420f099aa",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Total operating expenses favourable flag",
           "type": "semantic_model.measure",
           "description": null,
@@ -2967,7 +2967,7 @@
       "children": [
         {
           "id": "48b91d2a-af3d-520c-ac8c-0d24fd785960",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Trade-out % (blended)",
           "type": "semantic_model.measure",
           "description": null,
@@ -2975,7 +2975,7 @@
         },
         {
           "id": "b0e44f3e-f205-523a-8f13-57a6b422431f",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "New leases",
           "type": "semantic_model.measure",
           "description": null,
@@ -2983,7 +2983,7 @@
         },
         {
           "id": "5e63236f-78df-5b12-9a31-95bdb0e2ce16",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Renewals",
           "type": "semantic_model.measure",
           "description": null,
@@ -2991,7 +2991,7 @@
         },
         {
           "id": "2fc8fd84-4b43-5a21-a6d7-688a3ee8bafa",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Trade-out % (new)",
           "type": "semantic_model.measure",
           "description": null,
@@ -2999,7 +2999,7 @@
         },
         {
           "id": "7ff25b0f-c2d6-5115-bab8-887e26a9b1c2",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Trade-out % (renewal)",
           "type": "semantic_model.measure",
           "description": null,
@@ -3563,7 +3563,7 @@
       "children": [
         {
           "id": "ae663a5b-890e-53a0-8ce9-e8cc540de895",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Physical occupancy %",
           "type": "semantic_model.measure",
           "description": null,
@@ -3571,7 +3571,7 @@
         },
         {
           "id": "ec746a32-8e42-5ccb-a069-c14880664e97",
-          "is_selected": true,
+          "is_selected": false,
           "display_name": "Leased %",
           "type": "semantic_model.measure",
           "description": null,

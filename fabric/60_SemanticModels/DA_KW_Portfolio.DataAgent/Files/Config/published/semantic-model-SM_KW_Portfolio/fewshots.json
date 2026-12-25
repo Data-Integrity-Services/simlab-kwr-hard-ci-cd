@@ -7,6 +7,11 @@
       "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"New leases YTD\", [New leases YTD], \"Renewals YTD\", [Renewals YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)"
     },
     {
+      "id": "bca07448-6eb9-553d-869a-1a1c5d2932a6",
+      "question": "What is NOI year to date in December 2026 against budget, for all portfolios?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"NOI YTD\", [NOI YTD], \"NOI budget YTD\", [NOI budget YTD], \"NOI variance YTD\", [NOI variance YTD], \"NOI variance % YTD\", [NOI variance % YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)"
+    },
+    {
       "id": "ac8abb7a-38e9-5ab7-bc89-de7e23507734",
       "question": "What is NOI year to date in December 2026 against budget for portfolio A?",
       "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"NOI YTD\", [NOI YTD], \"NOI budget YTD\", [NOI budget YTD], \"NOI variance YTD\", [NOI variance YTD], \"NOI variance % YTD\", [NOI variance % YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] ),\n    DimPortfolio[PortfolioCode] = \"A\"\n)"
@@ -20,6 +25,11 @@
       "id": "f28862f9-b10d-534c-9181-2feb0a12aa5a",
       "question": "Which operating expense lines are most over budget year to date in December 2026?",
       "query": "EVALUATE\nCALCULATETABLE (\n    SUMMARIZECOLUMNS ( DimAccount[Section], DimAccount[TreeLineDescription], \"Actual YTD\", [Actual YTD], \"Budget YTD\", [Budget YTD], \"Variance YTD\", [Variance YTD], \"Favourable flag YTD\", [Favourable flag YTD] ),\n    DimAccount[Section] = \"Total operating expenses\",\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)\nORDER BY [Variance YTD] ASC"
+    },
+    {
+      "id": "5d6f063f-982c-529e-91a5-8ee0e0df9b92",
+      "question": "What are physical occupancy and leased % year to date in December 2026?",
+      "query": "EVALUATE\nCALCULATETABLE (\n    ROW ( \"Physical occupancy % YTD\", [Physical occupancy % YTD], \"Leased % YTD\", [Leased % YTD] ),\n    TREATAS ( { DATE ( 2026, 12, 1 ) }, DimMonth[MonthDate] )\n)"
     },
     {
       "id": "3ceeacb0-9da1-5722-bc04-7d447f4efd97",
