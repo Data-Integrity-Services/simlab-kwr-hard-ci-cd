@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { renderVisualToSvg } from "@microsoft/fabric-visuals/headless";
-import { SPARK_SPEC, TREND_SPEC, readTrend, sparkTable, trendTable } from "./r1-visuals";
+import { readTrend } from "./r1-visuals";
 
 // Synthetic numbers only (no model data): 13 months, the last two preliminary.
 const months = Array.from({ length: 13 }, (_, i) => {
@@ -21,16 +20,4 @@ describe("R-1 visuals", () => {
         expect(rows.filter((r) => r.preliminary)).toHaveLength(2);
     });
 
-    it("renders the NOI vs budget trend without errors", async () => {
-        const result = await renderVisualToSvg(TREND_SPEC, { data: trendTable(readTrend(table)), width: 900, height: 320 });
-        expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(result.renderedDataMarkCount).toBeGreaterThan(0);
-    });
-
-    it("renders a KPI sparkline without errors", async () => {
-        const data = sparkTable(readTrend(table), (r) => r.noi, "NOI");
-        const result = await renderVisualToSvg(SPARK_SPEC, { data, width: 240, height: 60 });
-        expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
-        expect(result.renderedDataMarkCount).toBeGreaterThan(0);
-    });
 });

@@ -5,9 +5,11 @@
  *   node scripts/use-env.mjs <dev|test|prod>
  *
  * Copies the keys in rayfin/environments/<env>.vars into rayfin/.env:
- *   RAYFIN_PUBLIC_APP_ENV  banner label, built into the bundle (src/lib/kw/env.ts)
- *   KW_WORKSPACE_ID        target workspace; also the kwmodel connector's workspaceId in rayfin.yml
- *   SM_KW_PORTFOLIO_ID     the kwmodel connector's itemId in rayfin.yml
+ *   RAYFIN_PUBLIC_APP_ENV     banner label, built into the bundle (src/lib/kw/env.ts)
+ *   KW_WORKSPACE_ID           target workspace; also the kwmodel connector's workspaceId in rayfin.yml
+ *   SM_KW_PORTFOLIO_ID        the kwmodel connector's itemId in rayfin.yml
+ *   KW_DATA_AGENT_ID          the kwagent connector's itemId in rayfin.yml
+ *   RAYFIN_PUBLIC_DATA_AGENT  on | off, built into the bundle (src/lib/kw/env.ts)
  *
  * `rayfin up` builds from rayfin/.env only (it regenerates .env.local from it, whatever --env-file
  * says), so this file has to hold the target environment's values before the deploy.
@@ -20,7 +22,14 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ENVS = ['dev', 'test', 'prod'];
-const REQUIRED = ['RAYFIN_PUBLIC_APP_ENV', 'KW_WORKSPACE_ID', 'SM_KW_PORTFOLIO_ID'];
+const REQUIRED = [
+    'RAYFIN_PUBLIC_APP_ENV',
+    'KW_WORKSPACE_ID',
+    'SM_KW_PORTFOLIO_ID',
+    'KW_DATA_AGENT_ID',
+    'RAYFIN_PUBLIC_DATA_AGENT',
+];
+const ZERO_ID = '00000000-0000-0000-0000-000000000000';
 // Same list as DEPLOYMENT_PUBLIC_ENV_KEYS in @microsoft/rayfin-tools-common.
 const DEPLOYMENT_KEYS = [
     'RAYFIN_PUBLIC_API_URL',
@@ -71,6 +80,24 @@ export function applyEnv(envText, vars) {
     return { text: `${lines.join('\n')}\n`, dropped };
 }
 
+export function validateVars(env, vars) {
+    const missing = REQUIRED.filter((k) => !vars.get(k));
+    if (missing.length) {
+        return `rayfin/environments/${env}.vars is missing ${missing.join(', ')}`;
+    }
+    if (vars.get('RAYFIN_PUBLIC_APP_ENV').toLowerCase() !== env) {
+        return `rayfin/environments/${env}.vars has RAYFIN_PUBLIC_APP_ENV=${vars.get('RAYFIN_PUBLIC_APP_ENV')}`;
+    }
+    const dataAgent = vars.get('RAYFIN_PUBLIC_DATA_AGENT');
+    if (dataAgent !== 'on' && dataAgent !== 'off') {
+        return `rayfin/environments/${env}.vars has RAYFIN_PUBLIC_DATA_AGENT=${dataAgent} (must be on or off)`;
+    }
+    if (dataAgent === 'on' && vars.get('KW_DATA_AGENT_ID').toLowerCase() === ZERO_ID) {
+        return `rayfin/environments/${env}.vars has RAYFIN_PUBLIC_DATA_AGENT=on with placeholder KW_DATA_AGENT_ID (${ZERO_ID})`;
+    }
+    return null;
+}
+
 function main() {
     const env = (process.argv[2] ?? '').toLowerCase();
     if (!ENVS.includes(env)) {
@@ -79,20 +106,16 @@ function main() {
     }
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
     const vars = parseVars(readFileSync(resolve(root, 'rayfin', 'environments', `${env}.vars`), 'utf8'));
-    const missing = REQUIRED.filter((k) => !vars.get(k));
-    if (missing.length) {
-        console.error(`rayfin/environments/${env}.vars is missing ${missing.join(', ')}`);
-        process.exit(1);
-    }
-    if (vars.get('RAYFIN_PUBLIC_APP_ENV').toLowerCase() !== env) {
-        console.error(`rayfin/environments/${env}.vars has RAYFIN_PUBLIC_APP_ENV=${vars.get('RAYFIN_PUBLIC_APP_ENV')}`);
+    const err = validateVars(env, vars);
+    if (err) {
+        console.error(err);
         process.exit(1);
     }
     const envPath = resolve(root, 'rayfin', '.env');
     const before = existsSync(envPath) ? readFileSync(envPath, 'utf8') : '';
     const { text, dropped } = applyEnv(before, vars);
     writeFileSync(envPath, text, 'utf8');
-    console.log(`rayfin/.env now targets ${vars.get('RAYFIN_PUBLIC_APP_ENV')} (workspace ${vars.get('KW_WORKSPACE_ID')}, model ${vars.get('SM_KW_PORTFOLIO_ID')}).`);
+    console.log(`rayfin/.env now targets ${vars.get('RAYFIN_PUBLIC_APP_ENV')} (workspace ${vars.get('KW_WORKSPACE_ID')}, model ${vars.get('SM_KW_PORTFOLIO_ID')}, data agent ${vars.get('RAYFIN_PUBLIC_DATA_AGENT')} (${vars.get('KW_DATA_AGENT_ID')})).`);
     if (dropped.length) {
         console.log(`Removed deployment values for another workspace: ${dropped.join(', ')}. \`rayfin up\` writes the new ones.`);
         console.log(`If this environment was deployed from here before, restore its values and make it the active deployment: npx rayfin up switch --workspace-id ${vars.get('KW_WORKSPACE_ID')}`);

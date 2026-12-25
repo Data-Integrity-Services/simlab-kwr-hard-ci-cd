@@ -127,6 +127,218 @@ table FactUnitOccupancy
 		displayFolder: Occupancy\T12
 		lineageTag: aa1995bc-db9b-4487-8fe3-ec5332e59f06
 
+	/// IMP-33: residential units with Notice Unrented days in the anchor month (OccupiedDays > LeasedDays). The firm part of Units at risk.
+	measure 'Notice without replacement' =
+			VAR _a = [_Anchor month]
+			VAR _notice =
+			    CALCULATETABLE (
+			        SELECTCOLUMNS (
+			            FILTER (
+			                ADDCOLUMNS (
+			                    VALUES ( FactUnitOccupancy[UnitKey] ),
+			                    "@d", CALCULATE ( SUM ( FactUnitOccupancy[OccupiedDays] ) - SUM ( FactUnitOccupancy[LeasedDays] ) )
+			                ),
+			                [@d] > 0
+			            ),
+			            "@unit", FactUnitOccupancy[UnitKey]
+			        ),
+			        REMOVEFILTERS ( DimMonth ),
+			        DimMonth[MonthDate] = _a,
+			        FactUnitOccupancy[IsResidential] = TRUE ()
+			    )
+			RETURN IF ( NOT ISBLANK ( _a ), COUNTROWS ( _notice ) + 0 )
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: 9da8c3e7-5e13-4dae-aa30-e652a63bfe39
+
+	/// IMP-33: units on notice and not re-let, plus units whose lease ends in the 3 months with no renewal recorded (or not known yet). Each unit once.
+	measure 'Units at risk' =
+			VAR _a = [_Anchor month]
+			VAR _s = EOMONTH ( _a, 0 )
+			VAR _e = EOMONTH ( _a, 3 )
+			VAR _notice =
+			    CALCULATETABLE (
+			        SELECTCOLUMNS (
+			            FILTER (
+			                ADDCOLUMNS (
+			                    VALUES ( FactUnitOccupancy[UnitKey] ),
+			                    "@d", CALCULATE ( SUM ( FactUnitOccupancy[OccupiedDays] ) - SUM ( FactUnitOccupancy[LeasedDays] ) )
+			                ),
+			                [@d] > 0
+			            ),
+			            "@unit", FactUnitOccupancy[UnitKey]
+			        ),
+			        REMOVEFILTERS ( DimMonth ),
+			        DimMonth[MonthDate] = _a,
+			        FactUnitOccupancy[IsResidential] = TRUE ()
+			    )
+			VAR _leases =
+			    CALCULATETABLE (
+			            VALUES ( FactLeaseActivity[LeaseKey] ),
+			            REMOVEFILTERS ( DimMonth ),
+			            FactLeaseActivity[IsResidential] = TRUE (),
+			            FactLeaseActivity[LeaseKey] <> -1,
+			            KEEPFILTERS ( DimLease[LeaseEndDate] > _s && DimLease[LeaseEndDate] <= _e ),
+			            KEEPFILTERS ( DimLease[LeaseStartDate] <= _s ),
+			            KEEPFILTERS ( DimLease[LeaseStatus] <> "Canceled" ),
+			            KEEPFILTERS ( ISBLANK ( DimLease[MoveOutDate] ) || DimLease[MoveOutDate] > _s )
+			    )
+			VAR _renewed =
+			    CALCULATETABLE (
+			            VALUES ( FactLeaseActivity[LeaseKey] ),
+			            REMOVEFILTERS ( DimMonth ),
+			            FactLeaseActivity[IsResidential] = TRUE (),
+			            FactLeaseActivity[LeaseKey] <> -1,
+			            KEEPFILTERS ( DimLease[LeaseEndDate] > _s && DimLease[LeaseEndDate] <= _e ),
+			            KEEPFILTERS ( DimLease[LeaseStartDate] <= _s ),
+			            KEEPFILTERS ( DimLease[LeaseStatus] <> "Canceled" ),
+			            KEEPFILTERS ( ISBLANK ( DimLease[MoveOutDate] ) || DimLease[MoveOutDate] > _s ),
+			            FactLeaseActivity[LeaseEvent] = "Expiring",
+			            FactLeaseActivity[HasRenewal] = TRUE ()
+			    )
+			VAR _open = EXCEPT ( _leases, _renewed )
+			VAR _expiring =
+			    CALCULATETABLE (
+			        SELECTCOLUMNS ( VALUES ( FactLeaseActivity[UnitKey] ), "@unit", FactLeaseActivity[UnitKey] ),
+			        REMOVEFILTERS ( DimMonth ),
+			        FactLeaseActivity[IsResidential] = TRUE (),
+			        _open
+			    )
+			VAR _units = DISTINCT ( UNION ( _notice, _expiring ) )
+			RETURN IF ( NOT ISBLANK ( _a ), COUNTROWS ( _units ) + 0 )
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: 53bbb168-3534-47ef-9926-fe0b1414d8e0
+
+	/// IMP-33: the possible part of Units at risk: lease ends in the 3 months, no renewal recorded, not on notice.
+	measure 'Units at risk (expiring only)' = [Units at risk] - [Notice without replacement]
+		formatString: #,0
+		displayFolder: Vacancy outlook
+		lineageTag: 8a9fbd08-f549-4a44-9802-3c37c4e2b47d
+
+	/// IMP-33: Units at risk divided by residential units in the anchor month.
+	measure 'Vacancy risk %' = DIVIDE ( [Units at risk], [Units] )
+		formatString: 0.0%
+		displayFolder: Vacancy outlook
+		lineageTag: 8d7560fb-db97-4e8b-9015-2ad631d180ac
+
+	/// IMP-33: Notice without replacement divided by residential units. The red and amber colours use this measure only.
+	measure 'On notice %' = DIVIDE ( [Notice without replacement], [Units] )
+		formatString: 0.0%
+		displayFolder: Vacancy outlook
+		lineageTag: fce3d4d6-8068-46be-85a2-354dd262a2f1
+
+	/// IMP-33: monthly effective rent (rent + concession) of the Units at risk, from each unit's latest lease row up to the anchor month.
+	measure 'Rent at risk' =
+			VAR _a = [_Anchor month]
+			VAR _s = EOMONTH ( _a, 0 )
+			VAR _e = EOMONTH ( _a, 3 )
+			VAR _notice =
+			    CALCULATETABLE (
+			        SELECTCOLUMNS (
+			            FILTER (
+			                ADDCOLUMNS (
+			                    VALUES ( FactUnitOccupancy[UnitKey] ),
+			                    "@d", CALCULATE ( SUM ( FactUnitOccupancy[OccupiedDays] ) - SUM ( FactUnitOccupancy[LeasedDays] ) )
+			                ),
+			                [@d] > 0
+			            ),
+			            "@unit", FactUnitOccupancy[UnitKey]
+			        ),
+			        REMOVEFILTERS ( DimMonth ),
+			        DimMonth[MonthDate] = _a,
+			        FactUnitOccupancy[IsResidential] = TRUE ()
+			    )
+			VAR _leases =
+			    CALCULATETABLE (
+			            VALUES ( FactLeaseActivity[LeaseKey] ),
+			            REMOVEFILTERS ( DimMonth ),
+			            FactLeaseActivity[IsResidential] = TRUE (),
+			            FactLeaseActivity[LeaseKey] <> -1,
+			            KEEPFILTERS ( DimLease[LeaseEndDate] > _s && DimLease[LeaseEndDate] <= _e ),
+			            KEEPFILTERS ( DimLease[LeaseStartDate] <= _s ),
+			            KEEPFILTERS ( DimLease[LeaseStatus] <> "Canceled" ),
+			            KEEPFILTERS ( ISBLANK ( DimLease[MoveOutDate] ) || DimLease[MoveOutDate] > _s )
+			    )
+			VAR _renewed =
+			    CALCULATETABLE (
+			            VALUES ( FactLeaseActivity[LeaseKey] ),
+			            REMOVEFILTERS ( DimMonth ),
+			            FactLeaseActivity[IsResidential] = TRUE (),
+			            FactLeaseActivity[LeaseKey] <> -1,
+			            KEEPFILTERS ( DimLease[LeaseEndDate] > _s && DimLease[LeaseEndDate] <= _e ),
+			            KEEPFILTERS ( DimLease[LeaseStartDate] <= _s ),
+			            KEEPFILTERS ( DimLease[LeaseStatus] <> "Canceled" ),
+			            KEEPFILTERS ( ISBLANK ( DimLease[MoveOutDate] ) || DimLease[MoveOutDate] > _s ),
+			            FactLeaseActivity[LeaseEvent] = "Expiring",
+			            FactLeaseActivity[HasRenewal] = TRUE ()
+			    )
+			VAR _open = EXCEPT ( _leases, _renewed )
+			VAR _expiring =
+			    CALCULATETABLE (
+			        SELECTCOLUMNS ( VALUES ( FactLeaseActivity[UnitKey] ), "@unit", FactLeaseActivity[UnitKey] ),
+			        REMOVEFILTERS ( DimMonth ),
+			        FactLeaseActivity[IsResidential] = TRUE (),
+			        _open
+			    )
+			VAR _units = DISTINCT ( UNION ( _notice, _expiring ) )
+			VAR _rows =
+			    CALCULATETABLE (
+			        SUMMARIZE ( FactLeaseActivity, FactLeaseActivity[UnitKey], FactLeaseActivity[MonthDate] ),
+			        REMOVEFILTERS ( DimMonth ),
+			        TREATAS ( _units, FactLeaseActivity[UnitKey] ),
+			        FactLeaseActivity[MonthDate] <= _a,
+			        FactLeaseActivity[EffectiveRent] > 0,
+			        DimLease[LeaseStatus] <> "Canceled"
+			    )
+			VAR _last = GROUPBY ( _rows, FactLeaseActivity[UnitKey], "@m", MAXX ( CURRENTGROUP (), FactLeaseActivity[MonthDate] ) )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ),
+			        SUMX (
+			            _last,
+			            VAR _u = FactLeaseActivity[UnitKey]
+			            VAR _m = [@m]
+			            RETURN
+			                CALCULATE (
+			                    MAX ( FactLeaseActivity[EffectiveRent] ),
+			                    REMOVEFILTERS ( DimMonth ),
+			                    FactLeaseActivity[UnitKey] = _u,
+			                    FactLeaseActivity[MonthDate] = _m,
+			                    DimLease[LeaseStatus] <> "Canceled"
+			                )
+			        ) + 0
+			    )
+		formatString: #,0.00
+		displayFolder: Vacancy outlook
+		lineageTag: 13712b37-ca22-417d-a6d0-1dfe11985714
+
+	/// BR-12: Physical occupancy % from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Physical occupancy % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Physical occupancy %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\ITD
+		lineageTag: d6d7eb90-02c6-43bd-b88d-ee6047aebf05
+
+	/// BR-12: Leased % from the first month with actuals to the anchor month (inception to date). Occupancy and leasing data start later than the financials.
+	measure 'Leased % ITD' =
+			VAR _a = [_Anchor month]
+			VAR _f = [First month with actuals]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _a ) && NOT ISBLANK ( _f ),
+			        CALCULATE ( [Leased %], REMOVEFILTERS ( DimMonth ), DimMonth[MonthDate] >= _f && DimMonth[MonthDate] <= _a )
+			    )
+		formatString: 0.0%
+		displayFolder: Occupancy\ITD
+		lineageTag: 26067440-55c9-4eab-821f-1c9a1ece0c76
+
 	column PortfolioKey
 		dataType: int64
 		isHidden

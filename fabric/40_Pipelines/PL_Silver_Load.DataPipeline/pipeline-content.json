@@ -19,7 +19,7 @@
                 "type": "DataWarehouse",
                 "typeProperties": {
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
                 },
                 "annotations": []
@@ -60,7 +60,7 @@
                 "type": "DataWarehouse",
                 "typeProperties": {
                   "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
                   "workspaceId": "00000000-0000-0000-0000-000000000000"
                 },
                 "annotations": []
@@ -136,8 +136,8 @@
               },
               "policy": {
                 "timeout": "0.02:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
+                "retry": 2,
+                "retryIntervalInSeconds": 60,
                 "secureInput": false,
                 "secureOutput": false
               },
@@ -222,7 +222,7 @@
             "type": "DataWarehouse",
             "typeProperties": {
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "annotations": []
@@ -279,7 +279,7 @@
             "type": "DataWarehouse",
             "typeProperties": {
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "annotations": []
@@ -305,16 +305,13 @@
     ],
     "parameters": {
       "run_id": {
-        "type": "string",
-        "defaultValue": ""
+        "type": "string"
       },
       "from_override": {
-        "type": "string",
-        "defaultValue": ""
+        "type": "string"
       },
       "to_override": {
-        "type": "string",
-        "defaultValue": ""
+        "type": "string"
       }
     },
     "variables": {

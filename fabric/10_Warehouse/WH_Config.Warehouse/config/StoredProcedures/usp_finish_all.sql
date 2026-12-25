@@ -1,9 +1,10 @@
-CREATE   PROCEDURE config.usp_finish_all
+CREATE PROCEDURE config.usp_finish_all
     @run_id VARCHAR(100), @results VARCHAR(8000), @due VARCHAR(MAX) = NULL
 AS
 BEGIN
     -- @due = Lookup_Due output (the portfolios and windows of THIS run, incl. backfill).
     -- Empty = old behaviour: all due portfolios from the view.
+    -- Dates logged: the ones in @results (used by the run), else @due, else the view.
     WITH d AS (
         SELECT portfolio_id, load_mode, from_date, to_date
         FROM config.v_portfolio_due
@@ -15,11 +16,14 @@ BEGIN
              WITH (portfolio_id VARCHAR(10), load_mode VARCHAR(20), from_date VARCHAR(30), to_date VARCHAR(30))
     )
     INSERT INTO log.etl_log
-    SELECT @run_id, d.portfolio_id, d.load_mode, d.from_date, d.to_date,
+    SELECT @run_id, d.portfolio_id, d.load_mode,
+           COALESCE(TRY_CAST(LEFT(r.from_date, 10) AS DATE), d.from_date),
+           COALESCE(TRY_CAST(LEFT(r.to_date, 10) AS DATE), d.to_date),
            COALESCE(r.status, 'Failed'), NULL,
            CASE WHEN r.portfolio_id IS NULL THEN 'No result from the Bronze loop' ELSE r.error END, SYSUTCDATETIME()
     FROM d
-    LEFT JOIN OPENJSON(@results) WITH (portfolio_id VARCHAR(10), status VARCHAR(20), error VARCHAR(1000)) r
+    LEFT JOIN OPENJSON(@results) WITH (portfolio_id VARCHAR(10), status VARCHAR(20), error VARCHAR(1000),
+              from_date VARCHAR(30), to_date VARCHAR(30)) r
            ON r.portfolio_id = d.portfolio_id;
 
     DECLARE @failed VARCHAR(200);

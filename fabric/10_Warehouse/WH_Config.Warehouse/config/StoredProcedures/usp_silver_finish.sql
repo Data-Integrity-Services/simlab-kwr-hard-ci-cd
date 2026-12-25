@@ -1,26 +1,24 @@
--- Same as the live body except: one transaction (log row, window and flag together or not at all), and rows_loaded
--- joined on portfolio_id only (the notebook's per-portfolio result has no run_id, so the old join was always NULL).
-CREATE   PROCEDURE config.usp_silver_finish
+CREATE   PROC [config].[usp_silver_finish]
     @run_id VARCHAR(100), @portfolios VARCHAR(MAX), @results VARCHAR(MAX), @backfill BIT = 0
 AS
 BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        WITH res AS (
-            SELECT r2.portfolio_id, SUM(r2.rows_written) AS rows_written,
+        WITH res AS (   -- rows and warnings per portfolio AND Bronze run
+            SELECT r2.portfolio_id, r2.run_id, SUM(r2.rows_written) AS rows_written,
                    STRING_AGG(CASE WHEN r2.warning IS NOT NULL THEN CONCAT(r.entity, ': ', r2.warning) END, '; ') AS warnings
             FROM OPENJSON(@results) WITH (entity VARCHAR(100), portfolios NVARCHAR(MAX) AS JSON) r
             CROSS APPLY OPENJSON(r.portfolios)
-                 WITH (portfolio_id VARCHAR(10), rows_written BIGINT, warning VARCHAR(1000)) r2
-            GROUP BY r2.portfolio_id
+                 WITH (portfolio_id VARCHAR(10), run_id VARCHAR(100), rows_written BIGINT, warning VARCHAR(1000)) r2
+            GROUP BY r2.portfolio_id, r2.run_id
         )
         INSERT INTO log.etl_log (run_id, portfolio_id, load_mode, from_date, to_date, status, rows_loaded, error, log_ts)
         SELECT p.run_id, p.portfolio_id, CASE WHEN @backfill = 1 THEN 'backfill' ELSE p.load_mode END,
                p.from_date, p.to_date, 'Silver succeeded', r.rows_written, r.warnings, SYSUTCDATETIME()
         FROM OPENJSON(@portfolios)
              WITH (portfolio_id VARCHAR(10), run_id VARCHAR(100), load_mode VARCHAR(20), from_date DATE, to_date DATE) p
-        LEFT JOIN res r ON r.portfolio_id = p.portfolio_id;
+        LEFT JOIN res r ON r.portfolio_id = p.portfolio_id AND r.run_id = p.run_id;
 
         IF @backfill = 0
         BEGIN
@@ -51,6 +49,41 @@ BEGIN
             WHERE portfolio_id IN (SELECT portfolio_id FROM OPENJSON(@portfolios)
                                    WITH (portfolio_id VARCHAR(10), load_mode VARCHAR(20)) WHERE load_mode = 'full');
         END
+
+        -- DR-11 / BR-21: a rejected kw_is tree opens a TREE incident (read by the alert and R-8, like DQ incidents);
+        -- a trusted tree (loaded with rows) closes it. An empty answer changes nothing.
+        DECLARE @today DATE = CAST(SYSUTCDATETIME() AS DATE);
+
+        WITH tree AS (
+            SELECT r2.portfolio_id,
+                   MAX(CASE WHEN r2.status = 'Rejected' THEN 1 ELSE 0 END) AS rejected,
+                   MAX(CASE WHEN r2.status = 'Succeeded' AND r2.rows_written > 0 THEN 1 ELSE 0 END) AS trusted,
+                   MAX(CASE WHEN r2.status = 'Rejected' THEN r2.warning END) AS warning
+            FROM OPENJSON(@results) WITH (entity VARCHAR(100), portfolios NVARCHAR(MAX) AS JSON) r
+            CROSS APPLY OPENJSON(r.portfolios)
+                 WITH (portfolio_id VARCHAR(10), status VARCHAR(20), rows_written BIGINT, warning VARCHAR(1000)) r2
+            WHERE r.entity = 'Dim_AccountTree'
+            GROUP BY r2.portfolio_id)
+        INSERT INTO config.incident (incident_id, portfolio_id, opened_date, title, status, closed_date)
+        SELECT CONCAT('TREE-', t.portfolio_id, '-', FORMAT(@today, 'yyyyMMdd')), t.portfolio_id, @today,
+               LEFT(CONCAT('Account tree rejected (BR-21): ', t.warning), 200), 'Open', NULL
+        FROM tree t
+        WHERE t.rejected = 1
+          AND NOT EXISTS (SELECT 1 FROM config.incident i
+                          WHERE i.portfolio_id = t.portfolio_id AND i.incident_id LIKE 'TREE-%' AND i.status = 'Open');
+
+        WITH tree AS (
+            SELECT r2.portfolio_id,
+                   MAX(CASE WHEN r2.status = 'Rejected' THEN 1 ELSE 0 END) AS rejected,
+                   MAX(CASE WHEN r2.status = 'Succeeded' AND r2.rows_written > 0 THEN 1 ELSE 0 END) AS trusted
+            FROM OPENJSON(@results) WITH (entity VARCHAR(100), portfolios NVARCHAR(MAX) AS JSON) r
+            CROSS APPLY OPENJSON(r.portfolios)
+                 WITH (portfolio_id VARCHAR(10), status VARCHAR(20), rows_written BIGINT) r2
+            WHERE r.entity = 'Dim_AccountTree'
+            GROUP BY r2.portfolio_id)
+        UPDATE config.incident SET status = 'Closed', closed_date = @today
+        WHERE incident_id LIKE 'TREE-%' AND status = 'Open'
+          AND portfolio_id IN (SELECT portfolio_id FROM tree WHERE trusted = 1 AND rejected = 0);
 
         COMMIT TRANSACTION;
     END TRY

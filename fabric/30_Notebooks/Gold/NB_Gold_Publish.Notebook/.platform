@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "NB_Gold_Publish",
+    "description": "Gold load: copies the checked staging tables to LH_Gold.dbo"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "0ff27eef-baf3-b11b-4d60-b9ba0ef715b2"
+  }
+}

@@ -27,9 +27,12 @@ ref table FactUnitOccupancy
 ref table PortfolioTrust
 ref table DataQualityIssue
 ref table Incident
+ref table UserPortfolioAccess
 
 ref role Portfolio_A
 ref role Portfolio_B
 ref role Portfolio_C
 ref role AllPortfolios
-
+ref role Portfolio_D
+ref role Dynamic_Portfolio_RLS
+ref role Business_Reader_NoOps
