@@ -56,3 +56,9 @@ export const APP_ENV: AppEnv = APP_ENV_CHECK.env;
 
 export const APP_VERSION: string = __APP_VERSION__;
 export const APP_COMMIT: string = __APP_COMMIT__;
+
+export function isDataAgentOn(value: string | undefined): boolean {
+    return (value ?? "").trim().toLowerCase() === "on";
+}
+
+export const dataAgentOn: boolean = isDataAgentOn(import.meta.env.VITE_RAYFIN_DATA_AGENT);

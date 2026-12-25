@@ -6,12 +6,10 @@
 //-----------------------------------------------------------------------
 
 import { createContext, useContext } from "react";
-import type { VisualTheme } from "@microsoft/fabric-visuals-core";
 
 interface ThemeContextValue {
     isDark: boolean;
     toggleTheme: () => void;
-    theme: VisualTheme;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);

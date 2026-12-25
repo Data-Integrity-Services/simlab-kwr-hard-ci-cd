@@ -59,7 +59,7 @@ BEGIN
     WHERE ki_rn = 1
       AND NOT (
           severity <> 'error'
-          AND ki_action = 'Suppress'
+          AND ISNULL(ki_action, '') = 'Suppress'  -- no known issue = NULL, which would drop the row
           AND (ki_cap IS NULL OR COALESCE(failed_rows, 0) <= ki_cap)
       );
 

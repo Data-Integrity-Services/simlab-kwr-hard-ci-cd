@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_FABRIC_PORTAL_URL?: string;
   /** Banner label DEV | TEST | PROD, projected from RAYFIN_PUBLIC_APP_ENV in rayfin/.env (app_plan.md section 7). */
   readonly VITE_RAYFIN_APP_ENV?: string;
+  /** Whether the data agent chat is shown ("on" | "off"), projected from RAYFIN_PUBLIC_DATA_AGENT. */
+  readonly VITE_RAYFIN_DATA_AGENT?: string;
 }
 
 /** Injected by vite.config.ts: version from rayfin/rayfin.yml and the git short commit. */

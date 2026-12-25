@@ -45,7 +45,7 @@ async function executeSemanticModelQuery(
     try {
         // The generated schema lists only the scaffolded names (none in the template); the hook
         // takes any name, and an unknown one throws, which is reported below.
-        const connectors = getRayfinClient().connectors as SemanticModelConnectors;
+        const connectors = getRayfinClient().connectors as unknown as SemanticModelConnectors;
         return await connectors[connection].executeQuery({ query });
     } catch (err) {
         return toThrownQueryResult(err, connection);

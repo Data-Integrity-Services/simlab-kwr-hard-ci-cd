@@ -8,7 +8,6 @@
 import type { ReactElement } from 'react';
 import { createRoot, type Root as ReactRoot } from 'react-dom/client';
 import { ErrorBoundary } from "react-error-boundary";
-import { useCssTheme } from "@microsoft/fabric-visuals";
 
 import App from './App.tsx';
 import { ErrorFallback } from './ErrorFallback';
@@ -18,17 +17,20 @@ import { AuthProvider } from './hooks/use-auth';
 import { bootstrapAuth, type IAuthService } from './services/rayfin-auth.service';
 import { bootstrapLanguage } from './services/language.service';
 import { AuthGate } from './components/auth-gate.component';
+import { configureQueryCache } from './lib/query-cache';
 
 import "./global.css"
+
+// Keep only good answers: a failed query must be able to succeed later without reloading the app.
+configureQueryCache({ isCacheableError: () => false });
 
 const rayfinAuthService: IAuthService = bootstrapAuth();
 
 function Root(): ReactElement {
     const { isDark, toggleTheme } = useAppTheme();
-    const theme = useCssTheme();
 
     return (
-        <ThemeContext.Provider value={{ isDark, toggleTheme, theme }}>
+        <ThemeContext.Provider value={{ isDark, toggleTheme }}>
             <ErrorBoundary FallbackComponent={ErrorFallback}>
                 <AuthProvider rayfinAuthService={rayfinAuthService}>
                     <AuthGate>

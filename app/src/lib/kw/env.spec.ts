@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAppEnv, resolveAppEnv } from "./env";
+import { checkAppEnv, isDataAgentOn, resolveAppEnv } from "./env";
 
 const DEV_WS = "e1d71b26-153a-4bee-b3dc-268e88b35967";
 const TEST_WS = "38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60";
@@ -28,5 +28,21 @@ describe("resolveAppEnv", () => {
         expect(resolveAppEnv(undefined, DEV_WS)).toBe("UNKNOWN");
         expect(resolveAppEnv("", DEV_WS)).toBe("UNKNOWN");
         expect(resolveAppEnv("staging", TEST_WS)).toBe("UNKNOWN");
+    });
+});
+
+describe("isDataAgentOn", () => {
+    it("returns true only for on", () => {
+        expect(isDataAgentOn("on")).toBe(true);
+        expect(isDataAgentOn(" on ")).toBe(true);
+        expect(isDataAgentOn("ON")).toBe(true);
+    });
+    it("returns false for off, other truthy strings, and empty values", () => {
+        expect(isDataAgentOn("off")).toBe(false);
+        expect(isDataAgentOn("true")).toBe(false);
+        expect(isDataAgentOn("yes")).toBe(false);
+        expect(isDataAgentOn("1")).toBe(false);
+        expect(isDataAgentOn("")).toBe(false);
+        expect(isDataAgentOn(undefined)).toBe(false);
     });
 });
