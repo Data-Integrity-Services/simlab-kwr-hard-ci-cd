@@ -1,5 +1,6 @@
 import type { DashboardKpis } from "@/components/kw/dashboard/data";
 import { Kpi, KpiRow } from "@/components/kw/kpi";
+import { MessageCard } from "@/components/kw/message-card";
 import { Sparkline } from "@/components/kw/sparkline";
 import { formatChangePercent, formatMoneyShort, formatPercent, formatPoints } from "@/lib/kw/format";
 import type { TrendRow } from "@/lib/kw/r1-visuals";
@@ -28,13 +29,24 @@ function ChangeLine({ change, flag, text }: { change: string; flag: number | nul
 const pointsFlag = (diff: number) => (formatPoints(diff) === "0.0 pts" ? 0 : diff > 0 ? 1 : -1);
 
 /** Revenue, opex, NOI (change against budget and last year, sparkline) and NOI margin. */
-export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | undefined; trend: TrendRow[] }) {
+export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | null | undefined; trend: TrendRow[] }) {
+    if (k === null) return <MessageCard>No data for this selection.</MessageCard>;
+    const fallbackMonth = trend.length ? trend[trend.length - 1].month : null;
+    const marginBudget =
+        k && k.noiMargin !== null && k.noiMarginBudget !== null
+            ? `${formatPoints(k.noiMargin - k.noiMarginBudget)} vs budget ${formatPercent(k.noiMarginBudget)}`
+            : null;
+    const marginLy = k && k.noiMarginLyChange !== null ? `${formatPoints(k.noiMarginLyChange)} vs last year ${formatPercent(k.noiMarginLy)}` : null;
+    const marginDetail = [marginBudget, marginLy].filter(Boolean).join("; ") || undefined;
     return (
         <KpiRow loading={!k} count={4}>
             {k && (
                 <>
                     {MONEY_CARDS.map(({ key, title, rule }) => {
                         const lyPct = k[`${key}LyChangePct`];
+                        const budgetText = `${formatChangePercent(k[`${key}VariancePct`])} ${formatMoneyShort(k[`${key}Variance`], { signed: true })} vs budget`;
+                        const lyText = lyPct !== null ? `${formatChangePercent(lyPct)} ${formatMoneyShort(k[`${key}LyChange`], { signed: true })} vs last year` : null;
+                        const detail = [budgetText, lyText].filter(Boolean).join("; ");
                         return (
                             <Kpi
                                 key={key}
@@ -42,6 +54,8 @@ export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | un
                                 value={formatMoneyShort(k[key])}
                                 help={`Budget ${formatMoneyShort(k[`${key}Budget`])}${lyPct === null ? "" : `, same period last year ${formatMoneyShort(k[`${key}Ly`])}`}. The line shows the last 13 months.`}
                                 visual={trend.length > 0 && <Sparkline values={trend.map((r) => r[key])} label={`${title}, last 13 months`} />}
+                                fallbackMonth={fallbackMonth}
+                                detail={detail}
                             >
                                 <ChangeLine change={formatChangePercent(k[`${key}VariancePct`])} flag={k[`${key}Favourable`]} text={`${formatMoneyShort(k[`${key}Variance`], { signed: true })} vs budget`} />
                                 {lyPct !== null && (
@@ -50,7 +64,13 @@ export function DashboardKpiCards({ kpis: k, trend }: { kpis: DashboardKpis | un
                             </Kpi>
                         );
                     })}
-                    <Kpi title="NOI margin" value={formatPercent(k.noiMargin)} help="NOI divided by total revenue. The change is in percentage points.">
+                    <Kpi
+                        title="NOI margin"
+                        value={formatPercent(k.noiMargin)}
+                        help="NOI divided by total revenue. The change is in percentage points."
+                        fallbackMonth={fallbackMonth}
+                        detail={marginDetail}
+                    >
                         {k.noiMargin !== null && k.noiMarginBudget !== null && (
                             <ChangeLine
                                 change={formatPoints(k.noiMargin - k.noiMarginBudget)}

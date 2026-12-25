@@ -19,22 +19,37 @@ const PERIOD_HELP: Record<Period, string> = {
 
 /** Shared filters (app_plan.md section 5). Each page shows only the ones it uses; the others keep their value. */
 export function FilterBar() {
-    const { filters, reportingMonth, firstMonth, portfolios, properties, months, setPortfolio, setProperty, setMonth, setPeriod, page } =
-        useFilters();
+    const {
+        filters,
+        reportingMonth,
+        firstMonth,
+        portfolios,
+        properties,
+        months,
+        setPortfolio,
+        setProperty,
+        setMonth,
+        setPeriod,
+        page,
+        reportingMonthLoading,
+        noAccess,
+    } = useFilters();
     const uses = (f: FilterId) => PAGE_FILTERS[page].includes(f);
     const visibleProperties = filters.portfolio ? properties.filter((p) => p.portfolio === filters.portfolio) : properties;
+    /** With one portfolio "All portfolios" says nothing. */
+    const onlyPortfolio = portfolios.length === 1 ? portfolios[0].value : undefined;
     const preliminary = !!(filters.month && reportingMonth && filters.month > reportingMonth);
 
     return (
         <div className="sticky top-0 z-10 flex flex-wrap items-end gap-3 border-b border-dis-border bg-white px-6 py-3">
             <SidebarTrigger className="mb-1 text-dis-navy" />
             <Field label="Portfolio">
-                <Select value={filters.portfolio ?? ALL} onValueChange={(v) => setPortfolio(v === ALL ? null : v)}>
+                <Select value={filters.portfolio ?? onlyPortfolio ?? ALL} onValueChange={(v) => setPortfolio(v === ALL ? null : v)}>
                     <SelectTrigger className="w-52" aria-label="Portfolio">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>All portfolios</SelectItem>
+                        {!onlyPortfolio && <SelectItem value={ALL}>All portfolios</SelectItem>}
                         {portfolios.map((p) => (
                             <SelectItem key={p.value} value={p.value}>
                                 {p.label}
@@ -65,9 +80,13 @@ export function FilterBar() {
             )}
             {uses("month") && (
                 <Field label="Month">
-                    <Select value={filters.month ?? undefined} onValueChange={setMonth} disabled={!filters.month}>
+                    <Select
+                        value={filters.month ?? ""}
+                        onValueChange={setMonth}
+                        disabled={noAccess || (!filters.month && (reportingMonthLoading || months.length === 0))}
+                    >
                         <SelectTrigger className="w-52" aria-label="Month">
-                            <SelectValue placeholder="Loading…" />
+                            <SelectValue placeholder={reportingMonthLoading ? "Loading…" : "No reporting month"} />
                         </SelectTrigger>
                         <SelectContent>
                             {months.map((m) => (

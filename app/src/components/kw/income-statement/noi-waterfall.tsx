@@ -10,7 +10,7 @@ import { exportTable, type ExportColumn } from "@/lib/kw/export";
 import { formatAmount, formatMoneyShort } from "@/lib/kw/format";
 import { NO_AMOUNTS, waterfallLinks, waterfallSteps, type WaterfallStep } from "@/lib/kw/statement";
 
-const COLOUR = { total: COLOURS.actual, cost: COLOURS.notRenewed };
+const COLOUR = { total: COLOURS.actual, cost: COLOURS.second };
 
 const tip = (s: WaterfallStep) => ({
     title: s.label,
@@ -25,7 +25,11 @@ const PRIOR_COLUMNS: ExportColumn<WaterfallStep>[] = [{ label: "Last year", kind
 /** Total revenue, down by each operating expense line, to NOI. */
 export function NoiWaterfall({ lines, totals, noi, hasPrior, isLoading }: IncomeStatementData) {
     const steps = useMemo(
-        () => waterfallSteps(lines["Total operating expenses"], totals["Total revenue"], noi ?? NO_AMOUNTS).map((s) => ({ ...s, text: `${s.kind === "cost" ? "-" : ""}${formatMoneyShort(s.amount)}` })),
+        () =>
+            waterfallSteps(lines["Total operating expenses"], totals["Total revenue"], noi ?? NO_AMOUNTS).map((s) => ({
+                ...s,
+                text: s.kind === "cost" ? formatMoneyShort(-s.amount, { signed: true }) : formatMoneyShort(s.amount),
+            })),
         [lines, totals, noi],
     );
     const axis = useMemo(() => fittedAxis(steps.flatMap((s) => s.range), { zero: true }), [steps]);

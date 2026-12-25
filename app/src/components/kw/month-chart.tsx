@@ -15,6 +15,7 @@ const shortMonth = (key: string) => formatMonth(key).replace(" 20", " ");
 export function MonthChart<K extends string>({
     title,
     help,
+    period,
     rows,
     series,
     loading,
@@ -26,6 +27,7 @@ export function MonthChart<K extends string>({
 }: {
     title: string;
     help: string;
+    period?: string;
     rows: MonthRow<K>[];
     series: ChartSeries<K>[];
     loading: boolean;
@@ -54,6 +56,7 @@ export function MonthChart<K extends string>({
         <ChartPanel
             title={title}
             help={`${help} The axis does not start at zero.`}
+            period={period}
             loading={loading}
             message={rows.length === 0 ? "No months for this selection." : undefined}
             minHeight={minHeight}

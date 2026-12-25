@@ -30,22 +30,27 @@ export type SemanticModelConnectors = TypedConnectorsApi<Record<string, FabricSe
 // line above; the CLI will then print the required wiring instead of
 // rewriting it.
 
+import { fabricDataAgent } from '@microsoft/rayfin-connector-fabric-dataagent';
 import { fabricSemanticModel } from '@microsoft/rayfin-connector-fabric-semanticmodel';
 import type {
   ConnectorConfigs,
   ConnectorsRuntime,
 } from '@microsoft/rayfin-connectors';
 
+import { connectorConfig as kwagentConfig, type KwagentSchema as kwagentSchema } from '../../rayfin/connectors/kwagent/schema';
 import { connectorConfig as kwmodelConfig, type KwmodelSchema as kwmodelSchema } from '../../rayfin/connectors/kwmodel/schema';
 
 export type AppConnectorsSchema = {
+  'kwagent': kwagentSchema;
   'kwmodel': kwmodelSchema;
 };
 
 export const connectorConfigs = {
+  'kwagent': kwagentConfig,
   'kwmodel': kwmodelConfig,
 } satisfies ConnectorConfigs<AppConnectorsSchema>;
 
 export const connectorRuntimes: ConnectorsRuntime = {
+  'kwagent': fabricDataAgent(),
   'kwmodel': fabricSemanticModel(),
 };

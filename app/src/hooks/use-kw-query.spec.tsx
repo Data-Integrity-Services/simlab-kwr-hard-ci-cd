@@ -10,7 +10,7 @@ vi.mock("@/lib/rayfin-client", () => ({ getRayfinClient: () => ({ connectors: { 
 const good = (value: number) => ({ status: "success", table: { columns: [{ name: "[v]" }], rows: [[value]] }, requestId: "r" });
 const evicted = { status: "error", error: { category: "query", message: "the database was evicted" }, requestId: "r" };
 
-function Page({ query = "Q" }: { query?: string }) {
+function Page({ query = "Q" }: { query?: string | null }) {
     const q = useKwQuery(query);
     if (q.error) return <ErrorCard message={q.error} />;
     return <p>{q.isLoading ? "Loading" : `value ${String(q.table?.rows[0][0])}`}</p>;
@@ -88,5 +88,25 @@ describe("useKwQuery when a query fails", () => {
         page.unmount();
         await wait(RETRY_DELAY_MS * 2);
         expect(executeQuery).toHaveBeenCalledTimes(1);
+    });
+    it("shows Loading instead of a stale error when a failed query switches to null and back", async () => {
+        executeQuery.mockResolvedValue(evicted);
+        const { rerender } = render(<Page query="Q" />);
+        await wait(RETRY_DELAY_MS);
+        expect(screen.getByRole("alert").textContent).toContain("the database was evicted");
+
+        rerender(<Page query={null} />);
+        expect(screen.queryByRole("alert")).toBeNull();
+
+        let resolveNext!: (value: unknown) => void;
+        executeQuery.mockImplementation(() => new Promise((r) => { resolveNext = r; }));
+        rerender(<Page query="Q" />);
+        expect(screen.getByText("Loading")).toBeTruthy();
+        expect(screen.queryByRole("alert")).toBeNull();
+
+        await act(async () => {
+            resolveNext(good(5));
+        });
+        expect(screen.getByText("value 5")).toBeTruthy();
     });
 });

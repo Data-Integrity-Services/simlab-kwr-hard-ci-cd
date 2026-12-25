@@ -33,3 +33,17 @@ connectors:
     version: "1"
     operations:
       - name: executeQuery
+  - name: kwagent
+    type: fabric-dataagent
+    config:
+      workspaceId: ${KW_WORKSPACE_ID}
+      itemId: ${KW_DATA_AGENT_ID}
+    auth:
+      type: delegated
+    version: "1"
+    operations:
+      - name: getInfo
+      - name: startTask
+      - name: getTask
+      - name: getTaskResult
+      - name: cancelTask

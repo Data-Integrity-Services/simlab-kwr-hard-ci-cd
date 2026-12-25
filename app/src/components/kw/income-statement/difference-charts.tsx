@@ -18,7 +18,7 @@ function DifferenceChart({ title, help, baseLabel, bars, loading, message }: { t
     const data = useMemo(() => bars.map((b) => ({ ...b, text: signed(b.value) })), [bars]);
     // Room for the amounts beside the longest bars.
     const [low, high] = [Math.min(0, ...bars.map((b) => b.value)), Math.max(0, ...bars.map((b) => b.value))];
-    const room = (high - low) * 0.22;
+    const room = (high - low) * 0.45;
     const tip = (b: DifferenceBar) => ({
         title: b.label,
         note: b.favourable === 0 ? undefined : b.favourable === 1 ? "favourable" : "unfavourable",

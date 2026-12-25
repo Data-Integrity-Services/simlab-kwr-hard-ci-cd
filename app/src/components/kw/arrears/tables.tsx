@@ -21,9 +21,9 @@ const PROPERTY_COLUMNS: Column<PropertyRow>[] = [
 ];
 
 /** Age buckets as rows, so the table fits under the donut. "All tenants" comes from the model totals. */
-export function ArrearsByAgeTable({ tenants, total }: { tenants: TenantRow[]; total: TenantRow | undefined }) {
+export function ArrearsByAgeTable({ tenants, total, loading, error }: { tenants: TenantRow[]; total: TenantRow | undefined; loading?: boolean; error?: string }) {
     const groups = total ? [...tenants, total] : tenants;
-    if (groups.length === 0) return null;
+    if (!loading && !error && groups.length === 0) return null;
     return (
         <SimpleTable
             title="Age buckets"
@@ -32,13 +32,15 @@ export function ArrearsByAgeTable({ tenants, total }: { tenants: TenantRow[]; to
                 { key: "bucket", label: "Days past due", value: (r) => r.label },
                 ...groups.map((g) => ({ key: g.name, label: g.name, kind: "amount" as const, value: (r: AgeRow) => g.values[r.key] })),
             ]}
-            rows={AGE_ROWS}
+            rows={error ? [] : AGE_ROWS}
             rowKey={(r) => r.key}
-            footer={{ key: "TotalArrears", label: "Total arrears" }}
+            footer={error ? undefined : { key: "TotalArrears", label: "Total arrears" }}
+            loading={loading}
+            error={error}
         />
     );
 }
 
-export function ArrearsByPropertyTable({ rows }: { rows: PropertyRow[] }) {
-    return <SimpleTable title="By property" help="Highest total arrears first." columns={PROPERTY_COLUMNS} rows={rows} rowKey={(r) => r.code} />;
+export function ArrearsByPropertyTable({ rows, loading, error }: { rows: PropertyRow[]; loading?: boolean; error?: string }) {
+    return <SimpleTable title="By property" help="Highest total arrears first." columns={PROPERTY_COLUMNS} rows={rows} rowKey={(r) => r.code} loading={loading} error={error} />;
 }

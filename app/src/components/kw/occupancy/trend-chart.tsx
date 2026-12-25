@@ -7,8 +7,8 @@ import type { MonthRow } from "@/lib/kw/operations";
 export function OccupancyTrendChart({ trend, loading }: { trend: MonthRow<"Physical" | "Leased">[]; loading: boolean }) {
     return (
         <MonthChart
-            title="Occupancy, last 13 months"
-            help="Share of residential unit-days, each month on its own."
+            title="Occupancy trend"
+            help="Last 13 months. Share of residential unit-days, each month on its own."
             rows={trend}
             series={OCCUPANCY_CHART}
             loading={loading}

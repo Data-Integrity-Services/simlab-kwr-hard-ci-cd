@@ -18,9 +18,14 @@ export function PortfolioDashboard() {
             >
                 <UnmappedBadge amount={kpis?.unmapped} title="Actuals on unmapped accounts" />
             </PageHeader>
-            {error && <ErrorCard message={error} />}
-            <DashboardKpiCards kpis={kpis} trend={trend} />
-            <DashboardTrendChart trend={trend} loading={isLoading} />
+            {error ? (
+                <ErrorCard message={error} />
+            ) : (
+                <>
+                    <DashboardKpiCards kpis={kpis} trend={trend} />
+                    <DashboardTrendChart trend={trend} loading={isLoading} />
+                </>
+            )}
         </PageBody>
     );
 }

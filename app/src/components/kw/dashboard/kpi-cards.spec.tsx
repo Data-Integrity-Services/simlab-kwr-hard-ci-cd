@@ -45,4 +45,11 @@ describe("dashboard KPI cards", () => {
         expect(screen.queryByText(/vs last year/)).toBeNull();
         expect(screen.getAllByText(/vs budget/)).toHaveLength(4);
     });
+    it("returns null from readKpis for an empty table and renders a message instead of skeletons", () => {
+        expect(readKpis(undefined)).toBeUndefined();
+        expect(readKpis({ columns: [], rows: [] })).toBeNull();
+        const { container } = render(<TooltipProvider><DashboardKpiCards kpis={null} trend={[]} /></TooltipProvider>);
+        expect(screen.getByText("No data for this selection.")).toBeInTheDocument();
+        expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0);
+    });
 });

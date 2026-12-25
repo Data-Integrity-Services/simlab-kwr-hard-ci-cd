@@ -37,7 +37,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
     return (
         <RankBars
             title="Sorted by vacancy risk, coloured by on notice %"
-            help="Properties, highest vacancy risk first. On notice %: red above 7%, amber above 5.5%. Click a bar to list that property's leases below."
+            help="Properties, highest vacancy risk first. On notice %: yellow above 7%, navy above 5.5%, grey below. Click a bar to list that property's leases below."
             rows={rows}
             loading={isLoading}
             tip={(r) => ({ ...tip(r), footer: "Click to list the leases below" })}
@@ -50,6 +50,7 @@ export function PropertyRiskChart({ rows, isLoading, error, onPick }: VacancyOut
 
 export function UnitTypeRiskChart({ rows, isLoading, error }: VacancyOutlookData["unitTypes"]) {
     if (error) return <ErrorCard what="Unit types" message={error} />;
+    if (!isLoading && rows.length === 0) return <MessageCard>No unit types for this selection.</MessageCard>;
     return <RankBars title="Vacancy risk % by unit type" help="Highest first, coloured by on notice %." rows={rows} loading={isLoading} tip={tip} columns={riskColumns("Unit type")} minHeight={320} {...RISK_LOOK} />;
 }
 

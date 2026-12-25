@@ -1,5 +1,6 @@
 import { columnIndex, numberOrNull, type TableLike } from "@/lib/kw/dax";
 import { labelRepeatedNames } from "@/lib/kw/names";
+import { isPlaceholderCode } from "@/lib/kw/operations";
 
 /** R-3 data shaping (pure, unit tested). */
 
@@ -18,7 +19,7 @@ export function readProperties(t: TableLike | undefined): PropertyRow[] {
     const c = columnIndex(t, "PropertyCode"), n = columnIndex(t, "PropertyName");
     const a = columnIndex(t, "NOI"), b = columnIndex(t, "NOI budget"), v = columnIndex(t, "NOI variance");
     const vp = columnIndex(t, "NOI variance %"), m = columnIndex(t, "NOI margin");
-    const rows = t.rows.map((row) => ({
+    const rows = t.rows.filter((row) => !isPlaceholderCode(row[c])).map((row) => ({
         code: String(row[c]),
         name: String(row[n]),
         noi: numberOrNull(row[a]),

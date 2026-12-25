@@ -15,10 +15,15 @@ export function Trend() {
                 title={PAGE_TITLE.R4}
                 help={`NOI against budget for the ${TREND_MONTHS} months up to the selected month. Shaded months are preliminary (after the reporting month).`}
             />
-            {error && <ErrorCard message={error} />}
-            <TrailingNoiChart rows={rows} loading={isLoading} />
-            <MonthlyNoiChart rows={rows} loading={isLoading} />
-            <PropertyCountNote points={rows} />
+            {error ? (
+                <ErrorCard message={error} />
+            ) : (
+                <>
+                    <TrailingNoiChart rows={rows} loading={isLoading} />
+                    <MonthlyNoiChart rows={rows} loading={isLoading} />
+                    <PropertyCountNote points={rows} />
+                </>
+            )}
         </PageBody>
     );
 }

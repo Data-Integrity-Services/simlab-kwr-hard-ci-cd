@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { QueryTable } from "@microsoft/rayfin-connector-fabric-semanticmodel";
 import { querySemanticModel } from "@/hooks/use-semantic-model-query";
+import { queryErrorText } from "@/lib/kw/query-error";
 
 /** Connector name in rayfin/rayfin.yml (the CLI normalised "kwModel" to "kwmodel"). */
 export const KW_CONNECTION = "kwmodel";
@@ -29,7 +30,7 @@ async function ask(query: string): Promise<Answer> {
     try {
         const result = await querySemanticModel(KW_CONNECTION, query, false);
         if (result.status === "success") return { table: result.table, error: undefined };
-        return { table: undefined, error: `${result.error.category}: ${result.error.message}` };
+        return { table: undefined, error: queryErrorText(result.error) };
     } catch (err: unknown) {
         return { table: undefined, error: String(err) };
     }
@@ -55,6 +56,11 @@ export async function queryOnce(query: string): Promise<QueryTable> {
 export function useKwQuery(query: string | null): KwQueryState {
     const [settled, setSettled] = useState<(Answer & { query: string }) | undefined>(undefined);
     const [round, setRound] = useState(0);
+    const [prevQuery, setPrevQuery] = useState<string | null>(query);
+    if (prevQuery !== query) {
+        setPrevQuery(query);
+        setSettled(undefined);
+    }
 
     useEffect(() => {
         if (query === null) return;

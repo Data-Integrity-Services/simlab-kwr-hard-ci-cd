@@ -24,8 +24,8 @@ export interface ChartSeries<K extends string = string> {
 
 export type NoiKey = "actual" | "budget";
 export const NOI_SERIES: ChartSeries<NoiKey>[] = [
-    { key: "actual", label: "NOI", colour: COLOURS.accent, kind: "area" },
-    { key: "budget", label: "NOI budget", colour: COLOURS.actual, kind: "dashed" },
+    { key: "actual", label: "NOI", colour: COLOURS.actual, kind: "area" },
+    { key: "budget", label: "NOI budget", colour: COLOURS.second, kind: "dashed" },
 ];
 
 /** Monthly NOI against budget (Dashboard and Trend). */
@@ -39,16 +39,16 @@ export const trailingNoi = (rows: Pick<NoiMonth, "month" | "preliminary" | "noiT
 /** Occupancy: physical as an area, leased as a line; the dots by name use the same two series. */
 export const OCCUPANCY_CHART: ChartSeries<"Physical" | "Leased">[] = [
     { key: "Physical", label: OCCUPANCY_LABEL.Physical, colour: COLOURS.actual, kind: "area" },
-    { key: "Leased", label: OCCUPANCY_LABEL.Leased, colour: COLOURS.accent, kind: "line" },
+    { key: "Leased", label: OCCUPANCY_LABEL.Leased, colour: COLOURS.second, kind: "line" },
 ];
 
 /** Leasing: new leases and renewals stacked, and trade-out % as lines with dots. */
 export const LEASE_CHART: ChartSeries<"New" | "Renewals">[] = [
     { key: "New", label: "New leases", colour: COLOURS.actual, kind: "line" },
-    { key: "Renewals", label: "Renewals", colour: COLOURS.budget, kind: "line" },
+    { key: "Renewals", label: "Renewals", colour: COLOURS.second, kind: "line" },
 ];
 export const TRADE_OUT_CHART: ChartSeries<"TradeOutNew" | "TradeOutRenewal" | "TradeOutBlended">[] = [
-    { key: "TradeOutNew", label: "New", colour: COLOURS.accent, kind: "dots" },
+    { key: "TradeOutNew", label: "New", colour: COLOURS.second, kind: "dots" },
     { key: "TradeOutRenewal", label: "Renewal", colour: COLOURS.budget, kind: "dots" },
     { key: "TradeOutBlended", label: "Blended", colour: COLOURS.actual, kind: "dots" },
 ];
@@ -56,7 +56,7 @@ export const TRADE_OUT_CHART: ChartSeries<"TradeOutNew" | "TradeOutRenewal" | "T
 /** Arrears by property: current and former tenants stacked. */
 export const TENANT_CHART: ChartSeries<"Current" | "Former">[] = [
     { key: "Current", label: TENANT_LABEL.current, colour: COLOURS.actual, kind: "line" },
-    { key: "Former", label: TENANT_LABEL.former, colour: COLOURS.budget, kind: "line" },
+    { key: "Former", label: TENANT_LABEL.former, colour: COLOURS.second, kind: "line" },
 ];
 
 export interface AgePart {
@@ -67,7 +67,7 @@ export interface AgePart {
 
 /** Donut parts for one group of tenants: the model amount per age bucket, darker = older. */
 export const ageParts = (values: Record<(typeof BUCKET_KEYS)[number], number | null>): AgePart[] =>
-    BUCKET_KEYS.map((k, i) => ({ bucket: `${AGE_BUCKETS[i]} days`, amount: values[k], colour: shade((i + 1) / BUCKET_KEYS.length) }));
+    BUCKET_KEYS.map((k, i) => ({ bucket: `${AGE_BUCKETS[i]} days`, amount: values[k], colour: i === 0 ? COLOURS.second : shade((i + 1) / BUCKET_KEYS.length) }));
 
 /** Data trust: the limit that the hours since the last load have passed. */
 export const loadAgeBand = (hours: number) => LOAD_AGE_SERIES[hours > LOAD_AGE_RED ? 2 : hours > LOAD_AGE_AMBER ? 1 : 0];

@@ -8,25 +8,44 @@ const FORMAT: Partial<Record<ValueKind, string>> = { amount: "#,##0.00", percent
 
 function cell(v: ExportValue, kind: ValueKind): Cell {
     if (v === null) return null;
-    if (typeof v === "number") return { value: v, type: Number, format: FORMAT[kind] };
-    if ((kind === "month" || kind === "date") && /^\d{4}-\d{2}-\d{2}/.test(v)) return { value: new Date(`${v.slice(0, 10)}T00:00:00Z`), type: Date, format: FORMAT[kind] };
+    if (typeof v === "number") return !Number.isFinite(v) ? null : { value: v, type: Number, format: FORMAT[kind] };
+    if ((kind === "month" || kind === "date") && /^\d{4}-\d{2}-\d{2}/.test(v)) {
+        const date = new Date(`${v.slice(0, 10)}T00:00:00Z`);
+        if (!Number.isNaN(date.getTime())) return { value: date, type: Date, format: FORMAT[kind] };
+    }
     return { value: v, type: String };
 }
 
-export const sheetName = (title: string) => title.replace(/[[\]:*?/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31).replace(/^'+|'+$/g, "") || "Export";
+export const sheetName = (title: string) => title.replace(/[[\]:*?/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31).replace(/^['\s]+|['\s]+$/g, "") || "Export";
+
+/** Excel refuses two sheets with one name (upper and lower case count as the same): the second gets " (2)". */
+export function sheetNames(titles: string[]): string[] {
+    const used = new Set<string>();
+    return titles.map((title) => {
+        const base = sheetName(title);
+        let name = base;
+        for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base.slice(0, 31 - ` (${n})`.length)} (${n})`;
+        used.add(name.toLowerCase());
+        return name;
+    });
+}
+
+/** Characters a value needs; numbers with thousands separators and 2 decimals. */
+const textWidth = (v: ExportValue) => (typeof v === "string" ? v.length : typeof v === "number" ? Math.round(Math.abs(v)).toLocaleString("en-US").length + 4 : 0);
 
 /** One file with one sheet per table; every sheet starts with its own line of filters. */
 export function toXlsxBook(sheets: ExportSheet[], c: ExportContext): Promise<Blob> {
+    const names = sheetNames(sheets.map((s) => s.name));
     return writeExcelFile(
-        sheets.map(({ name, title, table: t }) => ({
-            sheet: sheetName(name),
+        sheets.map(({ title, table: t }, s) => ({
+            sheet: names[s],
             data: [
                 [{ value: filterLine(title, c, t), type: String }],
                 t.columns.map((x) => ({ value: x.label, type: String, fontWeight: "bold" as const })),
                 ...t.rows.map((r) => r.map((v, i) => cell(v, t.columns[i].kind))),
             ],
             columns: t.columns.map(({ label }, i) => ({
-                width: t.rows.reduce((w, r) => Math.max(w, typeof r[i] === "string" ? Math.min(48, r[i].length + 2) : 0), Math.max(12, label.length + 2)),
+                width: t.rows.reduce((w, r) => Math.max(w, Math.min(48, textWidth(r[i]) + 2)), Math.max(12, label.length + 2)),
             })),
             stickyRowsCount: 2,
         })),

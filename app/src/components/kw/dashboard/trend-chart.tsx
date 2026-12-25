@@ -11,8 +11,8 @@ export function DashboardTrendChart({ trend, loading }: { trend: TrendRow[]; loa
     return (
         <section className="flex flex-1 flex-col" aria-label="13-month trend">
             <MonthChart
-                title="NOI vs budget, last 13 months"
-                help="NOI for each single month. Shaded months are preliminary (after the reporting month)."
+                title="NOI vs budget"
+                help="Last 13 months. NOI for each single month. Shaded months are preliminary (after the reporting month)."
                 rows={rows}
                 series={NOI_SERIES}
                 loading={loading}

@@ -7,6 +7,7 @@ import { StatementTable } from "@/components/kw/income-statement/statement-table
 import { PageBody } from "@/components/kw/page-body";
 import { PageHeader } from "@/components/kw/page-header";
 import { UnmappedBadge } from "@/components/kw/unmapped-badge";
+import { UnlessFailed } from "@/components/kw/unless-failed";
 import { PAGE_TITLE } from "@/lib/kw/constants";
 
 /** R-2 Income statement (kw_is tree), app_plan.md section 6. */
@@ -22,12 +23,14 @@ export function IncomeStatement() {
                 <UnmappedBadge amount={data.noi?.unmapped} />
             </PageHeader>
             {data.error && <ErrorCard message={data.error} />}
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
-                <NoiWaterfall {...data} />
-                <BudgetVarianceChart {...data} />
-                <LastYearChart {...data} />
-            </div>
-            <LikeForLikeNote {...data} />
+            <UnlessFailed error={data.error} what="The charts">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+                    <NoiWaterfall {...data} />
+                    <BudgetVarianceChart {...data} />
+                    <LastYearChart {...data} />
+                </div>
+                <LikeForLikeNote {...data} />
+            </UnlessFailed>
             <StatementTable {...data} />
         </PageBody>
     );
