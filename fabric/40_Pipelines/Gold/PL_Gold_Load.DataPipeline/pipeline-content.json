@@ -224,7 +224,7 @@
             "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             }
@@ -269,7 +269,7 @@
             "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             }
@@ -304,7 +304,7 @@
             "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             }
@@ -356,7 +356,7 @@
             "annotations": [],
             "type": "DataWarehouse",
             "typeProperties": {
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-g4qp7qxl5f7u5c5yexd7zcun24.datawarehouse.fabric.microsoft.com",
               "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
               "workspaceId": "00000000-0000-0000-0000-000000000000"
             }
