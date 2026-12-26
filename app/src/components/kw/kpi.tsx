@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { MessageSquare } from "lucide-react";
+import { AiIcon } from "@/components/kw/ai-icon";
 import { AskDialog } from "@/components/kw/ask-dialog";
 import { Gauge } from "@/components/kw/gauge";
 import { InfoTip } from "@/components/kw/info-tip";
@@ -122,7 +122,7 @@ function KpiWithAsk(props: KpiProps) {
                         onClick={() => setOpen(true)}
                         className="flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-dis-muted-text transition-colors hover:bg-secondary hover:text-dis-navy focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                        <MessageSquare className="size-3.5" aria-hidden />
+                        <AiIcon className="size-4" aria-hidden />
                         Ask AI
                     </button>
                 </div>

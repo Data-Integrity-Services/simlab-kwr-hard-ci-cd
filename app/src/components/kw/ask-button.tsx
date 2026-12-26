@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { MessageSquare } from "lucide-react";
+import { AiIcon } from "@/components/kw/ai-icon";
 import { AskDialog } from "@/components/kw/ask-dialog";
 import { useAskContext } from "@/hooks/use-ask-context";
 import { formatExportTable } from "@/lib/kw/ask";
@@ -54,7 +54,7 @@ function AskButtonControl({ title, help, kind, data, preview, period, month }: A
                 onClick={() => setOpen(true)}
                 className="-my-1 flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-dis-muted-text transition-colors hover:bg-secondary hover:text-dis-navy focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <MessageSquare className="size-3.5" aria-hidden />
+                <AiIcon className="size-4" aria-hidden />
                 Ask AI
             </button>
             <AskDialog
