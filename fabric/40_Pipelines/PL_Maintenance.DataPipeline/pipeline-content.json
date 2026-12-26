@@ -247,7 +247,7 @@
               "typeProperties": {
                 "variableName": "message",
                 "value": {
-                  "value": "@concat('**KWR maintenance FAILED in ', if(equals(pipeline().DataFactory, '38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60'), 'TEST', if(equals(pipeline().DataFactory, 'c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7'), 'PROD', 'DEV')), '**\n\nTables: ', string(coalesce(activity('Lookup_Tables').output?.count, 0)), ', results: ', string(length(variables('results'))), ', failed: ', string(length(variables('failures'))), '\n\n', join(variables('failures'), '\n\n'), if(equals(coalesce(activity('Lookup_Tables').output?.count, 0), 0), 'No table was selected.\n\n', ''), string(take(coalesce(activity('Lookup_Tables').error?.message, ''), 500)), string(take(coalesce(activity('SP_Maintenance_Log').error?.message, ''), 500)), '\n\nRun ', pipeline().RunId, '. Details: WH_Config log.maintenance_log')",
+                  "value": "@concat('**KWR maintenance FAILED in ', if(startswith(pipeline().DataFactory, '38a13fb2'), 'TEST', if(startswith(pipeline().DataFactory, 'c2ff2037'), 'PROD', 'DEV')), '**\n\nTables: ', string(coalesce(activity('Lookup_Tables').output?.count, 0)), ', results: ', string(length(variables('results'))), ', failed: ', string(length(variables('failures'))), '\n\n', join(variables('failures'), '\n\n'), if(equals(coalesce(activity('Lookup_Tables').output?.count, 0), 0), 'No table was selected.\n\n', ''), string(take(coalesce(activity('Lookup_Tables').error?.message, ''), 500)), string(take(coalesce(activity('SP_Maintenance_Log').error?.message, ''), 500)), '\n\nRun ', pipeline().RunId, '. Details: WH_Config log.maintenance_log')",
                   "type": "Expression"
                 }
               },
