@@ -71,9 +71,9 @@ jobs:
                       if "<SET_" in t:
                           errors.append(f"Unresolved <SET_ placeholder in {p}")
 
-          # 5. No Teams activity: its connection cannot be shared, so TEST and PROD cannot use it
+          # 5. Teams activity only in PL_Nightly: its connection cannot be shared, so only its owner can update that pipeline
           for p in sorted(pathlib.Path("fabric").rglob("pipeline-content.json")):
-              if '"MicrosoftTeams"' in p.read_text(encoding="utf-8-sig"):
+              if p.parent.name != "PL_Nightly.DataPipeline" and '"MicrosoftTeams"' in p.read_text(encoding="utf-8-sig"):
                   errors.append(f"Teams activity in {p}: use the e-mail alert")
 
           if errors:

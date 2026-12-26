@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataAgent",
+    "displayName": "DA_KW_Portfolio",
+    "description": "Answers questions about the KW property portfolio: revenue, operating expenses, NOI against budget and last year, occupancy, leasing and trade-out, arrears and data trust, by portfolio, property and month. Uses the semantic model SM_KW_Portfolio as the si"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8156f713-b55d-a048-4660-ca25b6f46b8f"
+  }
+}
