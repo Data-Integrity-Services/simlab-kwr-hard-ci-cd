@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { MessageSquare, X } from "lucide-react";
+import { X } from "lucide-react";
+import { AiIcon } from "@/components/kw/ai-icon";
 import { AskDialog } from "@/components/kw/ask-dialog";
 import { AuthContext } from "@/hooks/auth.context";
 import { getCard, getThread, getUnread, markRead, openChat, restoreChats, subscribe } from "@/lib/kw/ask-store";
@@ -42,7 +43,7 @@ export function AskHost() {
                                 onClick={() => open(key)}
                                 className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 text-left hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
-                                <MessageSquare className="mt-0.5 size-4 shrink-0 text-dis-navy" aria-hidden />
+                                <AiIcon className="mt-0.5 size-4 shrink-0 text-dis-navy" aria-hidden />
                                 <span className="min-w-0">
                                     <span className="block text-sm font-semibold text-dis-navy">{failed ? "The AI could not answer" : "Your AI answer is ready"}</span>
                                     <span className="block truncate text-xs text-dis-muted-text">
