@@ -31,7 +31,7 @@ Notes:
 - "Export to Excel" on Vacancy outlook (IMP-69) saves the whole page: a sheet per chart and one with the leases of every
   property in the filters, each with a total row from the model. The leases are asked for on the click, as the signed-in user.
 - "Ask AI" on every card (not on Data trust) and the page "Ask the data" send questions to the Fabric data agent `DA_KW_Portfolio`, as the
-  signed-in user, so RLS applies (IMP-71). `RAYFIN_PUBLIC_DATA_AGENT` in `rayfin/environments/<env>.vars` switches it: on in DEV and TEST, off in PROD.
+  signed-in user, so RLS applies (IMP-71). `RAYFIN_PUBLIC_DATA_AGENT` in `rayfin/environments/<env>.vars` switches it: on in DEV, TEST and PROD.
   Chats are kept in the browser's session storage per user: they stay after a reload and are gone when the tab is closed.
 - R-8 reads the trust snapshot (`log.usp_trust_snapshot` in WH_Config, through LH_Gold shortcuts; model v5).
   The status is worked out in the model when the page loads; the snapshot is only as fresh as its last run.
