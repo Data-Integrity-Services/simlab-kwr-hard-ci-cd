@@ -6,7 +6,10 @@
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT lakehouse_name, table_name, do_optimize, do_vacuum, retain_hours,\n       retention_days, date_column, zorder_by\nFROM config.maintenance_table\nWHERE enabled = 1;",
+            "sqlReaderQuery": {
+              "value": "SELECT lakehouse_name, table_name, do_optimize, do_vacuum, retain_hours,\n       retention_days, date_column, zorder_by\nFROM config.maintenance_table\nWHERE enabled = 1\n  AND ('@{replace(coalesce(pipeline().parameters.tables, ''), '''', '''''')}' = '' OR CONCAT(lakehouse_name, '.', table_name) IN (SELECT TRIM(value) FROM STRING_SPLIT('@{replace(coalesce(pipeline().parameters.tables, ''), '''', '''''')}', ',')))",
+              "type": "Expression"
+            },
             "partitionOption": "None",
             "queryTimeout": "02:00:00"
           },
@@ -112,68 +115,15 @@
               "dependsOn": []
             },
             {
-              "type": "SqlServerStoredProcedure",
+              "type": "AppendVariable",
               "typeProperties": {
-                "storedProcedureName": "[log].[usp_maintenance_log]",
-                "storedProcedureParameters": {
-                  "duration_sec": {
-                    "value": "@json(activity('Run_Maintenance').output.result.exitValue).duration_sec",
-                    "type": "Int32"
-                  },
-                  "error_message": {
-                    "value": null,
-                    "type": "String"
-                  },
-                  "files_after": {
-                    "value": "@json(activity('Run_Maintenance').output.result.exitValue).files_after",
-                    "type": "Int32"
-                  },
-                  "files_before": {
-                    "value": "@json(activity('Run_Maintenance').output.result.exitValue).files_before",
-                    "type": "Int32"
-                  },
-                  "lakehouse_name": {
-                    "value": "@item().lakehouse_name",
-                    "type": "String"
-                  },
-                  "rows_deleted": {
-                    "value": "@json(activity('Run_Maintenance').output.result.exitValue).rows_deleted",
-                    "type": "Int64"
-                  },
-                  "run_id": {
-                    "value": "@pipeline().RunId",
-                    "type": "String"
-                  },
-                  "status": {
-                    "value": "Succeeded",
-                    "type": "String"
-                  },
-                  "table_name": {
-                    "value": "@item().table_name",
-                    "type": "String"
-                  }
+                "variableName": "results",
+                "value": {
+                  "value": "@json(replace(activity('Run_Maintenance').output.result.exitValue, '{', concat('{\"lakehouse_name\":\"', item().lakehouse_name, '\",\"table_name\":\"', item().table_name, '\",\"status\":\"Succeeded\",')))",
+                  "type": "Expression"
                 }
               },
-              "linkedService": {
-                "name": "WH_Config",
-                "properties": {
-                  "type": "DataWarehouse",
-                  "typeProperties": {
-                    "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                    "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
-                }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Log_Success",
+              "name": "Append_Success",
               "dependsOn": [
                 {
                   "activity": "Run_Maintenance",
@@ -184,68 +134,15 @@
               ]
             },
             {
-              "type": "SqlServerStoredProcedure",
+              "type": "AppendVariable",
               "typeProperties": {
-                "storedProcedureName": "[log].[usp_maintenance_log]",
-                "storedProcedureParameters": {
-                  "duration_sec": {
-                    "value": null,
-                    "type": "Int32"
-                  },
-                  "error_message": {
-                    "value": "@take(activity('Run_Maintenance').error.message, 3900)",
-                    "type": "String"
-                  },
-                  "files_after": {
-                    "value": null,
-                    "type": "Int32"
-                  },
-                  "files_before": {
-                    "value": null,
-                    "type": "Int32"
-                  },
-                  "lakehouse_name": {
-                    "value": "@item().lakehouse_name",
-                    "type": "String"
-                  },
-                  "rows_deleted": {
-                    "value": null,
-                    "type": "Int64"
-                  },
-                  "run_id": {
-                    "value": "@pipeline().RunId",
-                    "type": "String"
-                  },
-                  "status": {
-                    "value": "Failed",
-                    "type": "String"
-                  },
-                  "table_name": {
-                    "value": "@item().table_name",
-                    "type": "String"
-                  }
+                "variableName": "results",
+                "value": {
+                  "value": "@json(concat('{\"lakehouse_name\":\"', item().lakehouse_name, '\",\"table_name\":\"', item().table_name, '\",\"status\":\"Failed\",', '\"error\":', string(createArray(take(coalesce(activity('Run_Maintenance').error?.message, 'no error text'), 1000))), '}'))",
+                  "type": "Expression"
                 }
               },
-              "linkedService": {
-                "name": "WH_Config",
-                "properties": {
-                  "type": "DataWarehouse",
-                  "typeProperties": {
-                    "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-                    "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
-                  },
-                  "annotations": []
-                }
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Log_Failed",
+              "name": "Append_Failed",
               "dependsOn": [
                 {
                   "activity": "Run_Maintenance",
@@ -256,20 +153,20 @@
               ]
             },
             {
-              "type": "Fail",
+              "type": "AppendVariable",
               "typeProperties": {
-                "message": {
-                  "value": "@concat('Maintenance failed: ', item().table_name)",
+                "variableName": "failures",
+                "value": {
+                  "value": "@concat('**', item().lakehouse_name, '.', item().table_name, '**: ', take(replace(last(split(coalesce(activity('Run_Maintenance').error?.message, 'no error text'), '\"errorValue\":\"')), '\\n', ' '), 300))",
                   "type": "Expression"
-                },
-                "errorCode": "MAINT_FAILED"
+                }
               },
-              "name": "Fail_Table",
+              "name": "Append_Failure_Text",
               "dependsOn": [
                 {
-                  "activity": "Log_Failed",
+                  "activity": "Run_Maintenance",
                   "dependencyConditions": [
-                    "Succeeded"
+                    "Failed"
                   ]
                 }
               ]
@@ -285,7 +182,165 @@
             ]
           }
         ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[log].[usp_maintenance_log]",
+          "storedProcedureParameters": {
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "results": {
+              "value": {
+                "value": "@string(variables('results'))",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-wi72codevsbevlbmdvvtuj6kma.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SP_Maintenance_Log",
+        "dependsOn": [
+          {
+            "activity": "ForEach_Table",
+            "dependencyConditions": [
+              "Completed",
+              "Skipped"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@or(or(greater(length(variables('failures')), 0), less(length(variables('results')), max(coalesce(activity('Lookup_Tables').output?.count, 0), 1))), not(equals(activity('SP_Maintenance_Log').Status, 'Succeeded')))",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "message",
+                "value": {
+                  "value": "@concat('**KWR maintenance FAILED in ', if(startswith(pipeline().DataFactory, '38a13fb2'), 'TEST', if(startswith(pipeline().DataFactory, 'c2ff2037'), 'PROD', 'DEV')), '**\n\nTables: ', string(coalesce(activity('Lookup_Tables').output?.count, 0)), ', results: ', string(length(variables('results'))), ', failed: ', string(length(variables('failures'))), '\n\n', join(variables('failures'), '\n\n'), if(equals(coalesce(activity('Lookup_Tables').output?.count, 0), 0), 'No table was selected.\n\n', ''), string(take(coalesce(activity('Lookup_Tables').error?.message, ''), 500)), string(take(coalesce(activity('SP_Maintenance_Log').error?.message, ''), 500)), '\n\nRun ', pipeline().RunId, '. Details: WH_Config log.maintenance_log')",
+                  "type": "Expression"
+                }
+              },
+              "name": "Set_Message",
+              "dependsOn": []
+            },
+            {
+              "type": "WebActivity",
+              "typeProperties": {
+                "method": "POST",
+                "relativeUrl": "",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "value": "@concat('{\"type\":\"message\",\"attachments\":[{\"contentType\":\"application/vnd.microsoft.card.adaptive\",\"content\":{\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"msteams\":{\"width\":\"Full\"},\"body\":[{\"type\":\"TextBlock\",\"wrap\":true,\"text\":', substring(string(createArray(variables('message'))), 1, sub(length(string(createArray(variables('message')))), 2)), '}]}}]}')",
+                  "type": "Expression"
+                },
+                "turnOffAsync": true
+              },
+              "externalReferences": {
+                "connection": "00c3beaa-b8e8-40af-8aa6-86ac8b8faee6"
+              },
+              "policy": {
+                "timeout": "0.00:10:00",
+                "retry": 1,
+                "retryIntervalInSeconds": 30,
+                "secureInput": true,
+                "secureOutput": true
+              },
+              "name": "Send_Teams_Alert",
+              "description": "Teams chat Lab E01 | Black Bulls, through connection KWR_Teams_Alert (the webhook link is a secret and lives only there)",
+              "dependsOn": [
+                {
+                  "activity": "Set_Message",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Fail",
+              "typeProperties": {
+                "message": {
+                  "value": "@take(variables('message'), 4000)",
+                  "type": "Expression"
+                },
+                "errorCode": "MAINT_FAILED"
+              },
+              "name": "Mark_Failed",
+              "dependsOn": [
+                {
+                  "activity": "Send_Teams_Alert",
+                  "dependencyConditions": [
+                    "Completed",
+                    "Skipped"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "If_Something_Failed",
+        "description": "A table failed, a result is missing, nothing was selected or read, or the log write failed",
+        "dependsOn": [
+          {
+            "activity": "SP_Maintenance_Log",
+            "dependencyConditions": [
+              "Completed",
+              "Skipped"
+            ]
+          }
+        ]
       }
-    ]
+    ],
+    "parameters": {
+      "tables": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
+    "variables": {
+      "results": {
+        "type": "Array"
+      },
+      "failures": {
+        "type": "Array"
+      },
+      "message": {
+        "type": "String"
+      }
+    },
+    "concurrency": 1
   }
 }
