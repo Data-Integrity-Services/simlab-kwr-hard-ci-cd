@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { Building2, Home, KeyRound, LayoutDashboard, LineChart, MessageSquare, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
+import { Building2, Home, KeyRound, LayoutDashboard, LineChart, ShieldCheck, TableProperties, TrendingDown, Wallet } from "lucide-react";
+import { AiIcon } from "@/components/kw/ai-icon";
 import {
     Sidebar,
     SidebarContent,
@@ -31,7 +32,7 @@ const PAGES: { id: PageId; icon: typeof LayoutDashboard }[] = [
     { id: "R6", icon: KeyRound },
     { id: "R7", icon: Wallet },
     { id: "VO", icon: TrendingDown },
-    { id: "ASK", icon: MessageSquare },
+    { id: "ASK", icon: AiIcon },
 ];
 
 /** At the bottom of the sidebar. */
