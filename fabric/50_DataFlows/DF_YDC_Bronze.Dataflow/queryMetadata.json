@@ -69,7 +69,7 @@
     {
       "path": "Lakehouse",
       "kind": "Lakehouse",
-      "connectionId": "{\"ClusterId\":\"7bd39345-adc9-415f-81d5-65fa4f268bbe\",\"DatasourceId\":\"7fc1d2cb-8260-4f8b-a807-8a58c2ca5e48\"}"
+      "connectionId": "{\"ClusterId\":\"7bd39345-adc9-415f-81d5-65fa4f268bbe\",\"DatasourceId\":\"5037f641-b064-4b4c-a294-6fef919414c9\"}"
     }
   ],
   "allowNativeQueries": false,
