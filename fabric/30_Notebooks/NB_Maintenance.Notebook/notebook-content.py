@@ -46,6 +46,7 @@ zorder_by = ""
 
 # CELL ********************
 
+# Table maintenance: compacts small files and removes old ones
 import json, time
 
 start = time.time()
@@ -94,6 +95,16 @@ result = {
     "duration_sec": int(time.time() - start)
 }
 notebookutils.notebook.exit(json.dumps(result))
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 
 # METADATA ********************
 
