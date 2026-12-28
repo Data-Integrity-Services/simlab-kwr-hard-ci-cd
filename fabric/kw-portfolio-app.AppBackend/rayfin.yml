@@ -31,17 +31,3 @@ connectors:
     config:
       workspaceId: 38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60
       itemId: 9552d20c-b378-4b5f-a480-01aa24f99c27
-  kwagent:
-    connector: fabric-dataagent
-    version: 1
-    operations:
-    - name: getInfo
-    - name: startTask
-    - name: getTask
-    - name: getTaskResult
-    - name: cancelTask
-    auth:
-      type: delegated
-    config:
-      workspaceId: 38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60
-      itemId: b6f46b8f-ca25-4660-a048-b55d8156f713
