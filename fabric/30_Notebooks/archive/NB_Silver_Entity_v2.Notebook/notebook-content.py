@@ -49,11 +49,19 @@ from pyspark.sql import functions as F
 
 spark.conf.set("spark.sql.ansi.enabled", "false")
 started = time.time()
-dues = json.loads(portfolios)
+dues = json.loads(portfolios)            # one row per (portfolio, Bronze run), oldest first
 backfill = bool(from_override and to_override)
-pid, p, raw, win_from, win_to = None, None, None, None, None
+pid, p, raw, win_from, win_to, rid = None, None, None, None, None, None
+
+INT_COLS = {"Days","DaysInMonth","Indent","Beds","SquareFeet","TotalRooms","MarketRentRangeSort","SquareFeetRangeSort",
+            "LeaseTermLengthInDays","PreviousLeaseTerm","LeaseArea"}
+DEC_COLS = {"Baths","LeaseTermLengthInMonths"}
 
 def rule(col):
+    if col in INT_COLS:
+        return "int"
+    if col in DEC_COLS:
+        return "decimal"
     if col.endswith("Id") or col == "TotalInto":
         return "id"
     if col == "Month" or col.endswith("Date") or col.endswith("Period"):
@@ -70,6 +78,8 @@ def typed(col):
     if kind == "id":
         n = v.cast("bigint")
         out = F.lit(100000000000 * p) * F.when(n < 0, -1).otherwise(1) + n      # BR-01
+    elif kind == "int":
+        out = F.when(v.rlike(r"^-?\d+(\.0+)?$"), v.cast("double").cast("int"))                         # a fraction is flagged, not cut
     elif kind == "date":
         out = F.when(v.rlike(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$"), F.to_date(v.substr(1, 10), "yyyy-MM-dd"))
     elif kind == "bool":
@@ -88,16 +98,34 @@ def parsed(entity_name):
 
 def load(e):
     entity_name, name = e["entity"], e["entity"].lower()
+    target = f"LH_Silver.dbo.{name}{target_suffix}"
+    keys = [k.strip() for k in e["key_columns"].split(",")]
+    is_fact = e["load_type"] == "fact"
+    m_from = datetime.date.fromisoformat(str(win_from)[:7] + "-01")
+    m_to = datetime.date.fromisoformat(str(win_to)[:10])
     rows = raw.where(F.col("entity") == entity_name)
+
     err = rows.where(F.col("error").isNotNull()).select("error").first()
     if err:
         raise ValueError(err["error"])
+    # T3: every Bronze row must belong to this portfolio and database, or nothing is written
+    if rows.where((F.col("portfolio") != pid) | (F.col("database_id").cast("int") != p)).limit(1).count():
+        raise ValueError(f"{entity_name}: rows of another portfolio in {pid}'s load; write refused (DP-03)")
+
     bronze_rows = rows.count()
-    if bronze_rows == 0:
-        return {"bronze_rows": 0, "duplicates": 0, "silver_rows_written": 0}
+    if bronze_rows == 0:                                                         # T5: delete nothing, warn
+        had = 0
+        if spark.catalog.tableExists(target):
+            t = spark.read.table(target).where(F.col("_portfolio") == pid)
+            if is_fact:
+                t = t.where((F.col("Month") >= F.lit(m_from)) & (F.col("Month") <= F.lit(m_to)))
+            had = t.limit(1).count()
+        warn = f"0 rows for portfolio {pid}, months {m_from}..{m_to}; nothing deleted" if had else None
+        return {"bronze_rows": 0, "duplicates": 0, "silver_rows_written": 0, "warning": warn}
+
     df = parsed(entity_name)
     source_cols = [c for c in df.columns if c not in ("_portfolio", "_run_id")]
-    df = df.dropDuplicates(source_cols)                                         # BR-15
+    df = df.dropDuplicates(source_cols)                                          # BR-15
     dupes = bronze_rows - df.count()
     exprs, bad = [], []
     for c in source_cols:
@@ -109,54 +137,53 @@ def load(e):
         failed = {c: n for c, n in df.select(*bad).first().asDict().items() if n}
         if failed:
             raise ValueError(f"values that do not cast: {failed}")
-    silver = df.select(*exprs, "_portfolio", "_run_id", F.lit(run_id).alias("last_seen_run")).cache()
+    silver = df.select(*exprs, "_portfolio", "_run_id", F.lit(rid).alias("last_seen_run")).cache()
     n = silver.count()
-    target = f"LH_Silver.dbo.{name}{target_suffix}"
-    keys = [k.strip() for k in e["key_columns"].split(",")]
+
     if not spark.catalog.tableExists(target):
         silver.write.format("delta").saveAsTable(target)
-    elif e["load_type"] in ("dim", "windowed"):
+    elif not is_fact:                                                            # dims: merge, never delete (BR-13)
         on = " AND ".join(f"t.`{k}` = s.`{k}`" for k in keys)
         (DeltaTable.forName(spark, target).alias("t").merge(silver.alias("s"), on)
-         .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())           # BR-13
-    else:
-        in_window = (spark.read.table(target)
-                     .where((F.col("_portfolio") == pid) & (F.col("Month") >= F.trunc(F.lit(win_from).cast("date"), "month"))
-                            & (F.col("Month") <= F.lit(win_to).cast("date")))
-                     .select("_portfolio", *keys))
-        scope = silver.select("_portfolio", *keys).unionByName(in_window).distinct().cache()
-        scope.count()
+         .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())
+    else:                                                                        # T2: facts in ONE commit
+        call_month = rows.agg(F.trunc(F.max("load_ts"), "month")).first()[0]
+        scope = f"t._portfolio = '{pid}' AND t.Month >= '{m_from}'"
+        if call_month is None or m_to < call_month:      # window in the past: stop at its end
+            scope += f" AND t.Month <= '{m_to}'"         # window reaches this month: future budgets too (T4)
         on = "t._portfolio = s._portfolio AND " + " AND ".join(f"t.`{k}` = s.`{k}`" for k in keys)
-        DeltaTable.forName(spark, target).alias("t").merge(scope.alias("s"), on).whenMatchedDelete().execute()
-        silver.write.format("delta").mode("append").saveAsTable(target)
-    return {"bronze_rows": bronze_rows, "duplicates": dupes, "silver_rows_written": n}
+        (DeltaTable.forName(spark, target).alias("t").merge(silver.alias("s"), on)
+         .whenMatchedUpdateAll().whenNotMatchedInsertAll()
+         .whenNotMatchedBySourceDelete(condition=scope).execute())
+    return {"bronze_rows": bronze_rows, "duplicates": dupes, "silver_rows_written": n, "warning": None}
 
-# ---- one entity, all due portfolios ----
+# ---- one entity, every (portfolio, Bronze run) in order ----
 e = json.loads(entity)
 if force_fail and force_fail == e["entity"]:
     raise ValueError(f"forced failure for {e['entity']} (test)")
+run_ids = sorted({d["run_id"] for d in dues})
 run_rows = (spark.read.table("LH_Bronze.dbo.bronze_raw")
-            .where((F.col("run_id") == run_id) & (F.col("entity") == e["entity"])).cache())
+            .where(F.col("run_id").isin(run_ids) & (F.col("entity") == e["entity"])).cache())
 results = []
-for due in dues:
-    pid, p = due["portfolio_id"], int(due["database_id"])
+for due in dues:                                         # Lookup_Run gives them oldest first (T1)
+    pid, p, rid = due["portfolio_id"], int(due["database_id"]), due["run_id"]
     win_from, win_to = (from_override, to_override) if backfill else (due["from_date"], due["to_date"])
-    raw = run_rows.where(F.col("portfolio") == pid)
+    raw = run_rows.where((F.col("run_id") == rid) & (F.col("portfolio") == pid))
     r = load(e)
-    res = {"portfolio_id": pid, "rows_written": r["silver_rows_written"], "warning": r.get("warning"), **r}
-    if e["entity"] == "Dim_Property":          # the procedure takes next_from_date from this entity
+    res = {"portfolio_id": pid, "run_id": rid, "rows_written": r["silver_rows_written"], **r}
+    if e["entity"] == "Dim_Property":
         m = (spark.read.table(f"LH_Silver.dbo.dim_property{target_suffix}").where(F.col("_portfolio") == pid)
              .agg(F.add_months(F.min("PropertyLastClosedPeriod"), 1).alias("m")).first()["m"])
         res["next_from_date"] = m.isoformat() if m else None
     results.append(res)
 
 seconds = round(time.time() - started, 1)
-(spark.createDataFrame([(run_id, timing_tag, e["entity"], seconds, sum(x["rows_written"] for x in results),
-                         datetime.datetime.utcnow())],
-                       "run_id string, timing_tag string, entity string, seconds double, rows_written long, logged_utc timestamp")
- .write.format("delta").mode("append").saveAsTable("LH_Silver.dbo.silver_v2_timing"))
-out = {"entity": e["entity"], "table": e["entity"].lower() + target_suffix, "status": "Succeeded",
-       "seconds": seconds, "portfolios": results}
+(spark.createDataFrame([(run_id, timing_tag, e["entity"], x["portfolio_id"], x["run_id"], x["rows_written"],
+                         x["warning"], seconds, datetime.datetime.utcnow()) for x in results],
+                       "pipeline_run string, timing_tag string, entity string, portfolio string, bronze_run string, "
+                       "rows_written long, warning string, seconds double, logged_utc timestamp")
+ .write.format("delta").mode("append").saveAsTable("LH_Silver.dbo.silver_load_log"))
+out = {"entity": e["entity"], "status": "Succeeded", "seconds": seconds, "portfolios": results}
 print(json.dumps(out, indent=1, default=str))
 notebookutils.notebook.exit(json.dumps(out, default=str))
 

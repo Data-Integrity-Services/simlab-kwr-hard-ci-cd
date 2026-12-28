@@ -1,0 +1,422 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": "SELECT '[' + STRING_AGG(CONCAT('{\"entity\":\"', entity, '\",\"load_type\":\"', load_type, '\",\"key_columns\":\"', key_columns, '\"}'), ',') + ']' AS detail\nFROM config.source_control\nWHERE enabled = 1",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": true
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Entities",
+        "dependsOn": [
+          {
+            "activity": "Filter_OK",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "WITH bronze AS (\n  SELECT l.run_id, l.portfolio_id, p.database_id, l.load_mode,\n         MIN(l.from_date) AS from_date, MAX(l.to_date) AS to_date, MIN(l.log_ts) AS landed\n  FROM log.etl_log l JOIN config.portfolio p ON p.portfolio_id = l.portfolio_id\n  WHERE l.status = 'Succeeded' AND p.enabled = 1\n  GROUP BY l.run_id, l.portfolio_id, p.database_id, l.load_mode),\ntodo AS (\n  SELECT b.* FROM bronze b\n  WHERE ('@{pipeline().parameters.run_id}' = ''\n         AND NOT EXISTS (SELECT 1 FROM log.etl_log s WHERE s.run_id = b.run_id AND s.portfolio_id = b.portfolio_id\n                         AND s.status = 'Silver succeeded'))\n     OR b.run_id = '@{pipeline().parameters.run_id}'),\nlanded AS (SELECT DISTINCT run_id, portfolio FROM LH_Bronze.dbo.bronze_raw WHERE run_id IN (SELECT run_id FROM todo)),\ndb AS (\n  SELECT b.run_id, b.portfolio, COUNT(DISTINCT JSON_VALUE(b.row_json, '$.DatabaseId')) AS n_db,\n         MIN(JSON_VALUE(b.row_json, '$.DatabaseId')) AS db_id\n  FROM LH_Bronze.dbo.bronze_raw b\n  WHERE b.entity = 'Dim_Database' AND b.error IS NULL AND b.run_id IN (SELECT run_id FROM todo)\n  GROUP BY b.run_id, b.portfolio)\nSELECT t.run_id, t.portfolio_id, t.database_id, t.load_mode,\n       CONVERT(VARCHAR(10), t.from_date, 23) AS from_date, CONVERT(VARCHAR(10), t.to_date, 23) AS to_date,\n       CASE WHEN db.n_db = 1 AND db.db_id = CAST(t.database_id AS VARCHAR(20)) THEN 1 ELSE 0 END AS dp05_ok\nFROM todo t\nJOIN landed x ON x.run_id = t.run_id AND x.portfolio = t.portfolio_id\nLEFT JOIN db ON db.run_id = t.run_id AND db.portfolio = t.portfolio_id\nORDER BY t.landed;",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "WH_Config",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+                  "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Lookup_Loaded",
+        "dependsOn": []
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": false,
+          "batchCount": 12,
+          "items": {
+            "value": "@if(equals(activity('Filter_OK').output.FilteredItemsCount, 0), json('[]'), json(activity('Lookup_Entities').output.firstRow.detail))",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "TridentNotebook",
+              "typeProperties": {
+                "notebookId": "64a1f754-61f7-96b3-4566-b82703c49a8c",
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "parameters": {
+                  "entity": {
+                    "value": {
+                      "value": "@string(item())",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "portfolios": {
+                    "value": {
+                      "value": "@string(activity('Filter_OK').output.Value)",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "run_id": {
+                    "value": {
+                      "value": "@pipeline().RunId",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "from_override": {
+                    "value": {
+                      "value": "@pipeline().parameters.from_override",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "to_override": {
+                    "value": {
+                      "value": "@pipeline().parameters.to_override",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  }
+                },
+                "sessionTag": "silver"
+              },
+              "policy": {
+                "timeout": "0.02:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "NB_Silver_Entity",
+              "dependsOn": []
+            },
+            {
+              "type": "AppendVariable",
+              "typeProperties": {
+                "variableName": "silver_results",
+                "value": {
+                  "value": "@json(activity('NB_Silver_Entity').output.result.exitValue)",
+                  "type": "Expression"
+                }
+              },
+              "name": "Append_Result",
+              "dependsOn": [
+                {
+                  "activity": "NB_Silver_Entity",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "ForEach_Entity",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Entities",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[config].[usp_silver_finish]",
+          "storedProcedureParameters": {
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolios": {
+              "value": {
+                "value": "@string(activity('Filter_OK').output.Value)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "results": {
+              "value": {
+                "value": "@string(variables('silver_results'))",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "backfill": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.from_override), '0', '1')",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SP_Silver_Finish",
+        "dependsOn": [
+          {
+            "activity": "ForEach_Entity",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[config].[usp_silver_log_failed]",
+          "storedProcedureParameters": {
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "portfolios_json": {
+              "value": {
+                "value": "@string(activity('Filter_OK').output.Value)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "reason": {
+              "value": {
+                "value": "@{activity('ForEach_Entity').error?.message}",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SP_Silver_Failed",
+        "dependsOn": [
+          {
+            "activity": "ForEach_Entity",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Lookup_Loaded').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(item().dp05_ok, 1)",
+            "type": "Expression"
+          }
+        },
+        "name": "Filter_OK",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Loaded",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Lookup_Loaded').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(item().dp05_ok, 0)",
+            "type": "Expression"
+          }
+        },
+        "name": "Filter_Failed",
+        "dependsOn": [
+          {
+            "activity": "Lookup_Loaded",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SqlServerStoredProcedure",
+        "typeProperties": {
+          "storedProcedureName": "[config].[usp_silver_log_failed]",
+          "storedProcedureParameters": {
+            "portfolios_json": {
+              "value": {
+                "value": "@string(activity('Filter_Failed').output.Value)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "reason": {
+              "value": "DP-05: Dim_Database does not match the portfolio's database_id",
+              "type": "String"
+            },
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        },
+        "linkedService": {
+          "name": "WH_Config",
+          "properties": {
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
+              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
+            },
+            "annotations": []
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SP_Log_DP05",
+        "dependsOn": [
+          {
+            "activity": "Filter_Failed",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "run_id": {
+        "type": "string"
+      },
+      "from_override": {
+        "type": "string"
+      },
+      "to_override": {
+        "type": "string"
+      }
+    },
+    "variables": {
+      "silver_results": {
+        "type": "Array"
+      }
+    }
+  }
+}

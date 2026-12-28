@@ -6,10 +6,7 @@
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
-            "sqlReaderQuery": {
-              "value": "WITH e AS (\n    SELECT entity, load_type, key_columns,\n           CASE entity WHEN 'Fact_UnitMeasures' THEN 1 WHEN 'Fact_FinancialMeasures' THEN 2\n                       WHEN 'Fact_TenantAging' THEN 3 WHEN 'Fact_LeaseMeasures' THEN 4\n                       WHEN 'Dim_Lease' THEN 5 WHEN 'Dim_Tenant' THEN 6 WHEN 'Dim_Unit' THEN 7\n                       ELSE 99 END AS load_order\n    FROM config.source_control WHERE enabled = 1\n)\nSELECT STRING_AGG(entity, ',') WITHIN GROUP (ORDER BY load_order, entity) AS entities,\n       '[' + STRING_AGG(CONCAT('{\"entity\":\"', entity, '\",\"load_type\":\"', load_type, '\",\"key_columns\":\"', key_columns, '\"}'), ',')\n             WITHIN GROUP (ORDER BY load_order, entity) + ']' AS detail\nFROM e",
-              "type": "Expression"
-            },
+            "sqlReaderQuery": "SELECT '[' + STRING_AGG(CONCAT('{\"entity\":\"', entity, '\",\"load_type\":\"', load_type, '\",\"key_columns\":\"', key_columns, '\"}'), ',') + ']' AS detail\nFROM config.source_control\nWHERE enabled = 1",
             "partitionOption": "None",
             "queryTimeout": "02:00:00"
           },
@@ -48,7 +45,7 @@
           "source": {
             "type": "DataWarehouseSource",
             "sqlReaderQuery": {
-              "value": "WITH due AS (\n    SELECT l.portfolio_id, p.database_id, l.load_mode, l.from_date, l.to_date, l.run_id\n    FROM log.etl_log l JOIN config.portfolio p ON p.portfolio_id = l.portfolio_id\n    WHERE l.status = 'Succeeded' AND l.run_id = COALESCE(NULLIF('@{pipeline().parameters.bronze_run_id}', ''),\n          (SELECT TOP 1 run_id FROM log.etl_log WHERE status = 'Succeeded' AND portfolio_id <> 'T' ORDER BY log_ts DESC))\n),\ndb AS (\n    SELECT b.portfolio,\n           COUNT(DISTINCT JSON_VALUE(b.row_json, '$.DatabaseId')) AS n_db,\n           MIN(JSON_VALUE(b.row_json, '$.DatabaseId'))            AS db_id\n    FROM LH_Bronze.dbo.bronze_raw b\n    WHERE b.entity = 'Dim_Database' AND b.error IS NULL\n      AND b.run_id IN (SELECT run_id FROM due)\n    GROUP BY b.portfolio\n)\nSELECT d.portfolio_id, d.database_id, d.load_mode, d.from_date, d.to_date, d.run_id,\n       CASE WHEN db.n_db = 1 AND db.db_id = CAST(d.database_id AS VARCHAR(20)) THEN 1 ELSE 0 END AS dp05_ok\nFROM due d LEFT JOIN db ON db.portfolio = d.portfolio_id",
+              "value": "SELECT l.run_id, l.portfolio_id, p.database_id, l.load_mode,\n       CONVERT(VARCHAR(10), l.from_date, 23) AS from_date, CONVERT(VARCHAR(10), l.to_date, 23) AS to_date\nFROM log.etl_log l JOIN config.portfolio p ON p.portfolio_id = l.portfolio_id\nWHERE l.status = 'Succeeded' AND l.run_id = COALESCE(NULLIF('@{pipeline().parameters.run_id}', ''),\n      (SELECT TOP 1 run_id FROM log.etl_log WHERE status = 'Succeeded' ORDER BY log_ts DESC))",
               "type": "Expression"
             },
             "partitionOption": "None",
@@ -80,22 +77,23 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Lookup_Run",
+        "name": "Lookup_Loaded",
         "dependsOn": []
       },
       {
         "type": "ForEach",
         "typeProperties": {
+          "isSequential": false,
           "batchCount": 8,
           "items": {
-            "value": "@json(activity('Lookup_Entities').output.firstRow.detail)",
+            "value": "@if(equals(activity('Lookup_Loaded').output.count, 0), json('[]'), json(activity('Lookup_Entities').output.firstRow.detail))",
             "type": "Expression"
           },
           "activities": [
             {
               "type": "TridentNotebook",
               "typeProperties": {
-                "notebookId": "0ff63f52-f657-ab16-41e2-1ade776b37a3",
+                "notebookId": "64a1f754-61f7-96b3-4566-b82703c49a8c",
                 "workspaceId": "00000000-0000-0000-0000-000000000000",
                 "parameters": {
                   "entity": {
@@ -103,59 +101,62 @@
                       "value": "@string(item())",
                       "type": "Expression"
                     },
-                    "type": "string"
+                    "type": "String"
                   },
                   "portfolios": {
                     "value": {
-                      "value": "@string(activity('Filter_OK').output.Value)",
+                      "value": "@string(activity('Lookup_Loaded').output.value)",
                       "type": "Expression"
                     },
-                    "type": "string"
+                    "type": "String"
                   },
                   "run_id": {
                     "value": {
-                      "value": "@activity('Lookup_Run').output.value[0].run_id",
+                      "value": "@activity('Lookup_Loaded').output.value[0].run_id",
                       "type": "Expression"
                     },
-                    "type": "string"
+                    "type": "String"
                   },
-                  "timing_tag": {
+                  "from_override": {
                     "value": {
-                      "value": "@pipeline().parameters.timing_tag",
+                      "value": "@pipeline().parameters.from_override",
                       "type": "Expression"
                     },
-                    "type": "string"
+                    "type": "String"
                   },
-                  "force_fail": {
+                  "to_override": {
                     "value": {
-                      "value": "@pipeline().parameters.force_fail",
+                      "value": "@pipeline().parameters.to_override",
                       "type": "Expression"
                     },
-                    "type": "string"
+                    "type": "String"
                   }
                 },
-                "sessionTag": "silver_v2"
+                "sessionTag": "silver"
               },
               "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 1,
+                "timeout": "0.02:00:00",
+                "retry": 0,
                 "retryIntervalInSeconds": 30,
                 "secureInput": false,
                 "secureOutput": false
               },
-              "name": "Load_Entity",
+              "name": "NB_Silver_Entity",
               "dependsOn": []
             },
             {
               "type": "AppendVariable",
               "typeProperties": {
-                "variableName": "results",
-                "value": "@json(activity('Load_Entity').output.result.exitValue)"
+                "variableName": "silver_results",
+                "value": {
+                  "value": "@json(activity('NB_Silver_Entity').output.result.exitValue)",
+                  "type": "Expression"
+                }
               },
-              "name": "results",
+              "name": "Append_Result",
               "dependsOn": [
                 {
-                  "activity": "Load_Entity",
+                  "activity": "NB_Silver_Entity",
                   "dependencyConditions": [
                     "Succeeded"
                   ]
@@ -164,108 +165,16 @@
             }
           ]
         },
-        "name": "ForEach1",
+        "name": "ForEach_Entity",
         "dependsOn": [
-          {
-            "activity": "Filter_OK",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
           {
             "activity": "Lookup_Entities",
             "dependencyConditions": [
               "Succeeded"
             ]
-          }
-        ]
-      },
-      {
-        "type": "Filter",
-        "typeProperties": {
-          "items": {
-            "value": "@activity('Lookup_Run').output.value",
-            "type": "Expression"
           },
-          "condition": {
-            "value": "@equals(item().dp05_ok, 1)",
-            "type": "Expression"
-          }
-        },
-        "name": "Filter_OK",
-        "dependsOn": [
           {
-            "activity": "Lookup_Run",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "Filter",
-        "typeProperties": {
-          "items": {
-            "value": "@activity('Lookup_Run').output.value",
-            "type": "Expression"
-          },
-          "condition": {
-            "value": "@equals(item().dp05_ok, 0)",
-            "type": "Expression"
-          }
-        },
-        "name": "Filter_Failed",
-        "dependsOn": [
-          {
-            "activity": "Lookup_Run",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "SqlServerStoredProcedure",
-        "typeProperties": {
-          "storedProcedureName": "[config].[usp_silver_log_failed]",
-          "storedProcedureParameters": {
-            "portfolios_json": {
-              "value": "@string(activity('Filter_Failed').output.Value)",
-              "type": "String"
-            },
-            "reason": {
-              "value": "DP-05: Dim_Database does not match the portfolio's database_id",
-              "type": "String"
-            },
-            "run_id": {
-              "value": "@activity('Lookup_Run').output.value[0].run_id",
-              "type": "String"
-            }
-          }
-        },
-        "linkedService": {
-          "name": "WH_Config",
-          "properties": {
-            "type": "DataWarehouse",
-            "typeProperties": {
-              "artifactId": "f648229b-e7a4-8752-4474-b9f23ff0dd48",
-              "endpoint": "aef3bku7ecfe5e3w3vgnrgsdye-eyn5pyj2cxxexm64e2hirm2zm4.datawarehouse.fabric.microsoft.com",
-              "workspaceId": "00000000-0000-0000-0000-000000000000"
-            },
-            "annotations": []
-          }
-        },
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "SP_Log_DP05",
-        "dependsOn": [
-          {
-            "activity": "Filter_Failed",
+            "activity": "Lookup_Loaded",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -277,20 +186,32 @@
         "typeProperties": {
           "storedProcedureName": "[config].[usp_silver_finish]",
           "storedProcedureParameters": {
-            "backfill": {
-              "value": "false",
-              "type": "Boolean"
+            "run_id": {
+              "value": {
+                "value": "@coalesce(first(activity('Lookup_Loaded').output.value)?.run_id, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
             },
             "portfolios": {
-              "value": "@string(activity('Filter_OK').output.Value)",
+              "value": {
+                "value": "@string(activity('Lookup_Loaded').output.value)",
+                "type": "Expression"
+              },
               "type": "String"
             },
             "results": {
-              "value": "@string(variables('results'))",
+              "value": {
+                "value": "@string(variables('silver_results'))",
+                "type": "Expression"
+              },
               "type": "String"
             },
-            "run_id": {
-              "value": "@activity('Lookup_Run').output.value[0].run_id",
+            "backfill": {
+              "value": {
+                "value": "@if(empty(pipeline().parameters.from_override), '0', '1')",
+                "type": "Expression"
+              },
               "type": "String"
             }
           }
@@ -317,7 +238,7 @@
         "name": "SP_Silver_Finish",
         "dependsOn": [
           {
-            "activity": "ForEach1",
+            "activity": "ForEach_Entity",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -329,19 +250,25 @@
         "typeProperties": {
           "storedProcedureName": "[config].[usp_silver_log_failed]",
           "storedProcedureParameters": {
+            "run_id": {
+              "value": {
+                "value": "@coalesce(first(activity('Lookup_Loaded').output.value)?.run_id, pipeline().parameters.run_id)",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
             "portfolios_json": {
               "value": {
-                "value": "@string(activity('Filter_OK').output.Value)",
+                "value": "@string(activity('Lookup_Loaded').output.value)",
                 "type": "Expression"
               },
               "type": "String"
             },
             "reason": {
-              "value": "Silver entity load failed; window not moved",
-              "type": "String"
-            },
-            "run_id": {
-              "value": "@activity('Lookup_Run').output.value[0].run_id",
+              "value": {
+                "value": "@{activity('ForEach_Entity').error?.message}",
+                "type": "Expression"
+              },
               "type": "String"
             }
           }
@@ -368,7 +295,7 @@
         "name": "SP_Silver_Failed",
         "dependsOn": [
           {
-            "activity": "ForEach1",
+            "activity": "ForEach_Entity",
             "dependencyConditions": [
               "Failed"
             ]
@@ -377,18 +304,18 @@
       }
     ],
     "parameters": {
-      "bronze_run_id": {
+      "run_id": {
         "type": "string"
       },
-      "timing_tag": {
+      "from_override": {
         "type": "string"
       },
-      "force_fail": {
+      "to_override": {
         "type": "string"
       }
     },
     "variables": {
-      "results": {
+      "silver_results": {
         "type": "Array"
       }
     }

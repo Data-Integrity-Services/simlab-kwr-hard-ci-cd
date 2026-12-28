@@ -1,0 +1,45 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "Lakehouse Maintenance",
+        "type": "LakehouseMaintenance",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "connectionSettings": {
+          "name": "LH_Silver",
+          "objectId": "c1a8d81c-d212-4414-a69b-31135da35739",
+          "properties": {
+            "annotations": [],
+            "type": "Lakehouse",
+            "typeProperties": {
+              "workspaceId": "e1d71b26-153a-4bee-b3dc-268e88b35967",
+              "artifactId": "c1a8d81c-d212-4414-a69b-31135da35739",
+              "rootFolder": "Tables"
+            },
+            "externalReferences": {
+              "connection": "d843f0ba-6525-43a5-9b20-fa870e4331bf"
+            }
+          }
+        },
+        "typeProperties": {
+          "schema": "dbo",
+          "table": "",
+          "optimizeEnabled": true,
+          "vOrderEnabled": false,
+          "zOrderEnabled": false,
+          "vacuumEnabled": true,
+          "waitOnCompletion": true
+        }
+      }
+    ]
+  }
+}
