@@ -29,5 +29,5 @@ connectors:
     auth:
       type: delegated
     config:
-      workspaceId: 38a13fb2-ac64-4a82-ac2c-1d6b3a27ca60
-      itemId: 9552d20c-b378-4b5f-a480-01aa24f99c27
+      workspaceId: c2ff2037-e9eb-4e7f-8bb8-25c7fc8a8dd7
+      itemId: d1f72fa9-35a7-4cad-901e-47201a24ce4e
